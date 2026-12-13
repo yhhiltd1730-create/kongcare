@@ -115,7 +115,10 @@ button{font-family:inherit;font-size:1rem;cursor:pointer}
   border:2px solid rgba(255,255,255,.45);border-radius:12px;
   font-weight:800;line-height:1;padding:0 .4rem
 }
-html[data-contrast="high"] .a11y button{background:#000;border-color:var(--brand)}
+html[data-contrast="high"] .a11y button{background:#000;border-color:var(--brand);color:var(--brand)}
+html[data-contrast="high"] .a11y button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#000}
+html[data-contrast="high"] .urgent .u-act a,
+html[data-contrast="high"] .urgent .u-act button{color:#000;border-color:var(--accent);background:var(--accent)}
 .a11y button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .a11y .font-btn{font-size:1.05rem}
 .a11y .font-btn small{font-size:.62rem;font-weight:700}
@@ -358,6 +361,15 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
 .step .body b{font-weight:800}
 .dev-note{font-size:.82rem;color:var(--muted);margin:.7rem 0 0}
 .tagline{font-size:.8rem;color:var(--muted);text-align:center;margin:1.2rem 0 .4rem;line-height:1.7}
+
+/* 아주 좁은 화면(소형 폰)에서는 한 줄씩 */
+@media (max-width: 23rem){
+  .quick{grid-template-columns:1fr}
+  .share-card .sc-acts{grid-template-columns:1fr}
+  .card-head{flex-direction:column}
+  .link-row{flex-wrap:wrap}
+  .qr-btn{min-width:100%;min-height:2.9rem}
+}
 
 /* 인쇄 */
 #printArea{display:none}
@@ -1219,9 +1231,10 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
     bind();
 
     var params = new URLSearchParams(location.search);
+    var isInstallEntry = params.get('install') === '1';
     var tabParam = params.get('tab');
     var savedTab = store(LS.tab);
-    setTab(tabParam || savedTab || 'home', { silent:true, instant:true });
+    setTab(isInstallEntry ? 'home' : (tabParam || savedTab || 'home'), { silent:true, instant:true });
 
     $('#installQr').innerHTML = qrSvg(INSTALL_URL);
     $('#installUrlText').textContent = INSTALL_URL;
