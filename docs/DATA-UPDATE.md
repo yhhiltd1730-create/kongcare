@@ -48,8 +48,10 @@ python3 scripts/verify.py           # 구조·QR 주소·버전 일관성
 python3 scripts/verify.py --links   # + 공식 링크가 아직 열리는지
 ```
 
-GitHub Actions(`.github/workflows/verify.yml`)가 push·PR마다 구조 검사를 하고,
-매주 일요일 07:00(KST)에 공식 링크 점검을 돌립니다. 링크가 죽으면 Actions 결과가 실패로 표시됩니다.
+자동 검사를 켜려면 `docs/workflows/verify.yml` 을 저장소의 `.github/workflows/verify.yml` 로 옮기면 됩니다.
+그 파일이 push·PR마다 구조 검사를 하고, 매주 일요일 07:00(KST)에 공식 링크 점검을 돌립니다.
+(지금 만든 GitHub 연결에는 workflow 파일 쓰기 권한이 없어 `.github/workflows/` 에 바로 넣지 못했습니다.
+GitHub 웹에서 파일을 추가하거나, 연결 설정에서 Actions 권한을 켜면 됩니다.)
 
 ## 5. 설치·PWA 확인
 
