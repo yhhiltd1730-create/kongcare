@@ -1,9 +1,9 @@
 {
-  "appVersion": "2.0.0",
+  "appVersion": "2.0.1",
   "dataVersion": "2026.12.13.1",
   "checkedAt": "2026-12-13",
-  "builtAt": "2026-12-13T10:30:00+09:00",
+  "builtAt": "2026-12-13T10:45:00+09:00",
   "installUrl": "https://kongcare.vercel.app/?install=1",
-  "swVersion": "kongcare-v2.0.0",
-  "notes": "글자 크기·고대비·하단 탭, PWA 설치(QR 주소 유지), 자동 업데이트(앱·정보 데이터)"
+  "swVersion": "kongcare-v2.0.1",
+  "notes": "설치 안내가 먼저 떠도 설치 버튼이 나타나도록 보완"
 }
