@@ -601,7 +601,7 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
   var DATA_INFO   = 'data/info.json';
   var DATA_NEWS   = 'data/news.json';
   var VERSION_URL = 'version.json';
-  var APP_VERSION = '2.0.0';
+  var APP_VERSION = '2.0.1';
   var LS = {
     font:'kc.font', contrast:'kc.contrast', info:'kc.info', news:'kc.news',
     infoVer:'kc.infoVer', installClosed:'kc.installBarClosed', tab:'kc.tab'
@@ -611,7 +611,7 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
   var TAB_ORDER = ['home','medical','living','transport','care','app'];
   var TAB_BUTTONS = ['home','medical','living','transport','care'];
 
-  var state = { info:null, news:null, deferredPrompt:null, qrUrl:'', qrLabel:'', activeTab:'home' };
+  var state = { info:null, news:null, deferredPrompt:null, qrUrl:'', qrLabel:'', activeTab:'home', sheetMode:null };
 
   function $(sel, root){ return (root || document).querySelector(sel); }
   function $all(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -699,7 +699,8 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
     }
   }
 
-  function openSheet(title, html){
+  function openSheet(title, html, mode){
+    state.sheetMode = mode || null;
     $('#sheetTitle').textContent = title;
     $('#sheetBody').innerHTML = html;
     $('#sheetBack').setAttribute('data-open', '1');
@@ -710,7 +711,9 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
   function closeSheet(){
     $('#sheetBack').removeAttribute('data-open');
     document.body.style.overflow = '';
+    state.sheetMode = null;
   }
+  function isSheetOpen(){ return $('#sheetBack').getAttribute('data-open') === '1'; }
 
   function openQR(url, label){
     state.qrUrl = url; state.qrLabel = label || '';
@@ -815,6 +818,8 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
     }else{
       if(canPrompt){
         body.push('<div class="btn-row"><button class="btn" type="button" data-act="install-prompt">지금 설치하기</button></div>');
+      }else{
+        body.push('<p class="dev-note" style="font-size:.9rem;color:var(--text)">설치 버튼이 곧 나타납니다. 잠시 뒤에도 안 보이면 아래 순서대로 해 주세요.</p>');
       }
       body.push(installStepsHTML());
     }
@@ -822,7 +827,7 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
       '<button class="btn ghost" type="button" data-act="copy-install">설치 주소 복사</button>',
       '<button class="btn ghost" type="button" data-act="share-install">다른 사람에게 보내기</button>',
       '</div>');
-    openSheet(head, body.join(''));
+    openSheet(head, body.join(''), reason || 'menu');
   }
 
   async function doInstallPrompt(){
@@ -1208,6 +1213,12 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
       state.deferredPrompt = e;
       var st = $('#installState');
       if(st) st.textContent = '설치 버튼을 누르면 바로 홈 화면에 추가할 수 있습니다.';
+      // 설치 안내가 이미 떠 있는데 설치 버튼이 없었다면, 이제 버튼이 생기도록 다시 그립니다.
+      if(isSheetOpen() && state.sheetMode){
+        var keepScroll = $('#sheet') ? $('#sheet').scrollTop : 0;
+        showInstallSheet(state.sheetMode);
+        if($('#sheet')) $('#sheet').scrollTop = keepScroll;
+      }
       showInstallBarOnce();
     });
     window.addEventListener('appinstalled', function(){
