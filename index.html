@@ -7,10 +7,10 @@
 <meta name="description" content="투석·신장이식 환자와 가족을 위한 의료비·생활비·교통·돌봄 지원 정보를 한 화면에. 공식 안내 확인일 표시, 여수시 기준.">
 <meta name="theme-color" content="#0f3d6e">
 <meta name="color-scheme" content="light dark">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/favicon-32.png" sizes="32x32">
-<link rel="icon" href="/icons/icon-192.png" sizes="192x192">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -364,7 +364,7 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
 <a class="skip" href="#main">본문으로 바로 가기</a>
 
 <header class="appbar">
-  <span class="mark" aria-hidden="true"><img src="/icons/icon-192.png" alt=""></span>
+  <span class="mark" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span>
   <div class="titles">
     <h1>콩케어</h1>
     <p class="sub">신장장애인 생활지원 안내</p>
@@ -551,7 +551,7 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
   <p style="padding:1rem">콩케어를 쓰려면 브라우저에서 자바스크립트를 허용해 주세요. 급하면 보건복지상담센터 129로 전화하세요.</p>
 </noscript>
 
-<script src="/vendor/qrcode.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script>
 (function(){
   'use strict';
@@ -561,9 +561,9 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
      QR을 새로 인쇄하더라도 이 주소는 절대 바꾸지 마세요.
      ========================================================= */
   var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
-  var DATA_INFO   = '/data/info.json';
-  var DATA_NEWS   = '/data/news.json';
-  var VERSION_URL = '/version.json';
+  var DATA_INFO   = 'data/info.json';
+  var DATA_NEWS   = 'data/news.json';
+  var VERSION_URL = 'version.json';
   var APP_VERSION = '2.0.0';
   var LS = {
     font:'kc.font', contrast:'kc.contrast', info:'kc.info', news:'kc.news',
@@ -826,7 +826,7 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
   function registerSW(){
     if(!('serviceWorker' in navigator)) return;
     if(location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
-    navigator.serviceWorker.register('/sw.js', { scope:'/' }).then(function(reg){
+    navigator.serviceWorker.register('sw.js', { scope: './' }).then(function(reg){
       swReg = reg;
       if(reg.waiting && navigator.serviceWorker.controller) showUpdateBar();
       reg.addEventListener('updatefound', function(){

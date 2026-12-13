@@ -147,7 +147,7 @@ def check_version_and_sw():
             fail("sw.js: VERSION 상수를 찾지 못했습니다")
         elif version.get("swVersion") and not version["swVersion"].endswith(m.group(1)):
             fail(f"sw.js VERSION({m.group(1)}) 과 version.json swVersion({version.get('swVersion')}) 이 다릅니다")
-        for asset in ("/index.html", "/data/info.json", "/data/news.json"):
+        for asset in ("index.html", "data/info.json", "data/news.json"):
             if asset not in sw:
                 fail(f"sw.js: 미리 저장 목록에 {asset} 이 없습니다")
     return version
@@ -157,10 +157,10 @@ def check_manifest():
     manifest = load_json("manifest.webmanifest")
     if not manifest:
         return
-    if manifest.get("start_url") != "/":
-        fail(f"manifest.webmanifest: start_url 은 '/' 여야 합니다 — {manifest.get('start_url')}")
-    if manifest.get("scope") != "/":
-        fail("manifest.webmanifest: scope 는 '/' 여야 합니다")
+    if manifest.get("start_url") not in ("/", "./"):
+        fail(f"manifest.webmanifest: start_url 은 '/' 또는 './' 여야 합니다 — {manifest.get('start_url')}")
+    if manifest.get("scope") not in ("/", "./"):
+        fail("manifest.webmanifest: scope 는 '/' 또는 './' 여야 합니다")
     if manifest.get("display") not in ("standalone", "fullscreen", "minimal-ui"):
         fail("manifest.webmanifest: display 가 설치형이 아닙니다")
     icons = manifest.get("icons", [])
@@ -196,8 +196,8 @@ def check_html(info):
         'rel="manifest"',
         "manifest.webmanifest",
         "serviceWorker",
-        "/sw.js",
-        "/vendor/qrcode.js",
+        "sw.js",
+        "vendor/qrcode.js",
         "data/info.json",
         "beforeinstallprompt",
         "apple-touch-icon",
@@ -205,8 +205,8 @@ def check_html(info):
         if need not in html:
             fail(f"index.html: '{need}' 가 없습니다")
 
-    for asset in re.findall(r'(?:src|href)="(/[^"#?]+)"', html):
-        rel = asset.lstrip("/")
+    for asset in re.findall(r'(?:src|href)="((?:/|\./)?[A-Za-z0-9_./-]+\.(?:js|png|json|webmanifest))"', html):
+        rel = asset.lstrip("./").lstrip("/")
         if rel.endswith(".js") or rel.endswith(".png") or rel.endswith(".json"):
             if not os.path.exists(os.path.join(ROOT, rel)):
                 fail(f"index.html: 참조 파일이 없습니다 — {asset}")

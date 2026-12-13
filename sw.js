@@ -7,20 +7,22 @@
 const VERSION = '2.0.0';
 const CACHE = 'kongcare-' + VERSION;
 
-const PRECACHE = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/version.json',
-  '/data/info.json',
-  '/data/news.json',
-  '/vendor/qrcode.js',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
-  '/icons/apple-touch-icon-180.png',
-  '/icons/favicon-32.png'
+// 어느 경로에 배포되어도(루트·하위 폴더) 동작하도록 등록 범위 기준 상대 경로를 씁니다.
+const SCOPE = self.registration.scope;
+const relative = [
+  'index.html',
+  'manifest.webmanifest',
+  'version.json',
+  'data/info.json',
+  'data/news.json',
+  'vendor/qrcode.js',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon-180.png',
+  'icons/favicon-32.png'
 ];
+const PRECACHE = relative.map(function (p) { return new URL(p, SCOPE).href; });
 
 const NETWORK_TIMEOUT = 3500;
 
@@ -106,7 +108,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return; // 외부 공식 사이트 링크는 브라우저가 직접 엽니다.
 
   if (isNavigation(request)) {
-    event.respondWith(networkFirst(request, '/index.html'));
+    event.respondWith(networkFirst(request, new URL('index.html', SCOPE).href));
     return;
   }
   if (cacheablePath(url.pathname)) {

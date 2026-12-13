@@ -36,7 +36,7 @@ scripts/verify.py     배포 전 검사(빌드 대신)
 병원에 이미 붙어 있는 QR은 **`https://kongcare.vercel.app/?install=1`** 을 가리킵니다.
 이 주소가 바뀌면 종이 QR이 모두 죽습니다.
 
-- `index.html` 의 `INSTALL_URL`, `version.json` 의 `installUrl`, `manifest.webmanifest` 의 `start_url` 을 건드리지 마세요.
+- `index.html` 의 `INSTALL_URL`, `version.json` 의 `installUrl`, `manifest.webmanifest` 의 `start_url`(`./`) 을 건드리지 마세요.
 - `?install=1` 로 들어오면 **곧바로 설치 안내**가 뜨도록 되어 있습니다(안드로이드: 설치 버튼, 아이폰: 공유→홈 화면에 추가 2단계).
 - 화면 안의 링크별 QR은 그 링크 주소로 **앱에서 직접** 그립니다. 외부 QR 이미지 서버가 죽어도 깨지지 않습니다.
 - 새로 인쇄할 때는 화면 안의 **"QR 인쇄하기"** 를 쓰면 같은 주소의 QR이 그대로 나옵니다.
