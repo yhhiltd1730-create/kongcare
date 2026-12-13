@@ -1,0 +1,44 @@
+# 이 파일은 GitHub Actions 워크플로입니다.
+# 저장소의 `.github/workflows/verify.yml` 로 옮기면 자동 검사가 켜집니다.
+# (Pickle의 GitHub 연결에는 workflow 파일 쓰기 권한이 없어 여기에 두었습니다.
+#  GitHub 웹에서 .github/workflows/ 폴더를 만들어 이 내용을 붙여 넣거나,
+#  연결 설정에서 Actions 권한을 켜면 그대로 커밋할 수 있습니다.)
+name: verify
+
+# 정적 사이트라 빌드가 없습니다. 대신 구조·QR 주소·버전 일관성을 검사하고,
+# 주 1회는 공식 링크가 아직 열리는지도 확인합니다.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  schedule:
+    - cron: "0 22 * * 0" # 매주 일요일 07:00 (KST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  structure:
+    name: 구조 검사
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 콩케어 검증 (구조·QR 주소·버전)
+        run: python3 scripts/verify.py
+
+  links:
+    name: 공식 링크 점검
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 공식 링크 응답 확인
+        run: python3 scripts/verify.py --links

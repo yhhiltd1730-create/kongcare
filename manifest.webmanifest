@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "콩케어 — 신장장애인 생활지원 안내",
+  "short_name": "콩케어",
+  "description": "투석·신장이식 환자와 가족을 위한 의료비·생활비·교통·돌봄 지원 정보를 한 화면에. 여수시 기준, 공식 안내 확인일 표시.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0f3d6e",
+  "categories": ["health", "medical", "government", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "의료비 지원", "short_name": "의료비", "url": "./?tab=medical", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "생활비 감면", "short_name": "생활비", "url": "./?tab=living", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "설치·공유", "short_name": "설치", "url": "./?install=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
