@@ -18,11 +18,36 @@
     ]
   },
   "categories": [
-    { "id": "medical", "name": "의료비", "icon": "🏥", "desc": "투석·이식 병원비 줄이기" },
-    { "id": "living", "name": "생활비", "icon": "💡", "desc": "전기·가스·수도·통신·난방" },
-    { "id": "transport", "name": "교통·차량", "icon": "🚗", "desc": "통행료·세금·이동지원" },
-    { "id": "care", "name": "돌봄·연금", "icon": "🤝", "desc": "연금·활동지원·긴급복지" },
-    { "id": "health", "name": "투석 생활", "icon": "💧", "desc": "식사·수분·칼륨 관리" }
+    {
+      "id": "medical",
+      "name": "의료비",
+      "icon": "🏥",
+      "desc": "투석·이식 병원비 줄이기"
+    },
+    {
+      "id": "living",
+      "name": "생활비",
+      "icon": "💡",
+      "desc": "전기·가스·수도·통신·난방"
+    },
+    {
+      "id": "transport",
+      "name": "교통·차량",
+      "icon": "🚗",
+      "desc": "통행료·세금·이동지원"
+    },
+    {
+      "id": "care",
+      "name": "돌봄·연금",
+      "icon": "🤝",
+      "desc": "연금·활동지원·긴급복지"
+    },
+    {
+      "id": "health",
+      "name": "투석 생활",
+      "icon": "💧",
+      "desc": "식사·수분·칼륨 관리"
+    }
   ],
   "items": [
     {
@@ -34,14 +59,29 @@
       "money": "본인부담 20~60% → 10%",
       "where": "병원 원무과에 '산정특례 등록 신청서' 제출(병원 대행) 또는 국민건강보험공단 지사",
       "links": [
-        { "label": "산정특례 안내 (건강보험공단)", "url": "https://www.nhis.or.kr/nhis/policy/wbhada15400m01.do" },
-        { "label": "질환별 본인부담률·적용기간 표", "url": "https://www.nhis.or.kr/renewal_popup/poster/20260608_poster_longdesc_1.html" },
-        { "label": "산정특례 안내 (기존 링크)", "url": "https://www.nhis.or.kr/nhis/policy/wbhada01600m01.do" }
+        {
+          "label": "산정특례 안내 (건강보험공단)",
+          "url": "https://www.nhis.or.kr/nhis/policy/wbhada15400m01.do"
+        },
+        {
+          "label": "질환별 본인부담률·적용기간 표",
+          "url": "https://www.nhis.or.kr/renewal_popup/poster/20260608_poster_longdesc_1.html"
+        },
+        {
+          "label": "산정특례 안내 (기존 링크)",
+          "url": "https://www.nhis.or.kr/nhis/policy/wbhada01600m01.do"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "국민건강보험공단 「본인일부부담금 산정특례에 관한 기준」",
       "caution": "비급여, 전액 본인부담, 선별급여는 특례 대상이 아닙니다. 등록 내역은 공단 홈페이지·앱(건강보험 25시)에서 확인할 수 있습니다.",
-      "tags": ["산정특례", "본인부담", "투석", "이식", "10%"]
+      "tags": [
+        "산정특례",
+        "본인부담",
+        "투석",
+        "이식",
+        "10%"
+      ]
     },
     {
       "id": "copay-cap",
@@ -52,12 +92,19 @@
       "money": "소득 구간별 연간 상한 초과분 환급",
       "where": "국민건강보험공단 지사 또는 홈페이지·앱",
       "links": [
-        { "label": "본인부담상한제 안내 (건강보험공단)", "url": "https://www.nhis.or.kr/static/html/wbma/c/wbmac0209.html" }
+        {
+          "label": "본인부담상한제 안내 (건강보험공단)",
+          "url": "https://www.nhis.or.kr/static/html/wbma/c/wbmac0209.html"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "국민건강보험공단",
       "caution": "전년도 진료분을 기준으로 계산합니다. 대상자 안내를 받았는데 아직 못 받았다면 공단에 조회해 보세요.",
-      "tags": ["본인부담상한제", "환급", "병원비"]
+      "tags": [
+        "본인부담상한제",
+        "환급",
+        "병원비"
+      ]
     },
     {
       "id": "disaster-medical",
@@ -68,12 +115,19 @@
       "money": "가구 소득 구간에 따라 연간 한도가 다릅니다(심사로 결정)",
       "where": "국민건강보험공단 지사",
       "links": [
-        { "label": "재난적 의료비 지원 안내 (건강보험공단)", "url": "https://www.nhis.or.kr/static/html/wbma/c/wbmac0222.html" }
+        {
+          "label": "재난적 의료비 지원 안내 (건강보험공단)",
+          "url": "https://www.nhis.or.kr/static/html/wbma/c/wbmac0222.html"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "국민건강보험공단",
       "caution": "소득과 연간 의료비 부담 비율이 기준을 넘어야 합니다. 한도·지원율은 매년 바뀌므로 신청 전 공단 확인이 필요합니다.",
-      "tags": ["재난적의료비", "고액", "의료비"]
+      "tags": [
+        "재난적의료비",
+        "고액",
+        "의료비"
+      ]
     },
     {
       "id": "rare-disease",
@@ -84,13 +138,24 @@
       "money": "요양급여 본인부담금 + 만성신장병 요양비",
       "where": "주소지 보건소 방문 또는 희귀질환 헬프라인 온라인 신청",
       "links": [
-        { "label": "희귀질환 헬프라인 (질병관리청)", "url": "https://helpline.kdca.go.kr/" },
-        { "label": "희귀질환자 의료비 지원사업 (정부24)", "url": "https://www.gov.kr/portal/service/serviceInfo/429000000646" }
+        {
+          "label": "희귀질환 헬프라인 (질병관리청)",
+          "url": "https://helpline.kdca.go.kr/"
+        },
+        {
+          "label": "희귀질환자 의료비 지원사업 (정부24)",
+          "url": "https://www.gov.kr/portal/service/serviceInfo/429000000646"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "질병관리청 희귀질환관리과",
       "caution": "여수시 신장장애인 의료비 지원과는 중복 지원이 되지 않습니다. 어느 쪽이 유리한지 보건소·주민센터에서 먼저 상담하세요.",
-      "tags": ["희귀질환", "만성신장병", "요양비", "보건소"]
+      "tags": [
+        "희귀질환",
+        "만성신장병",
+        "요양비",
+        "보건소"
+      ]
     },
     {
       "id": "yeosu-kidney",
@@ -101,15 +166,33 @@
       "money": "투석비 본인부담 50% · 이식검사비 2년 1회 최대 100만 원 · 혈관수술비 2년 1회 최대 20만 원",
       "where": "주민센터(행정복지센터) 방문 신청 → 여수시 노인장애인과 061-659-3732",
       "links": [
-        { "label": "복지로 서비스 안내", "url": "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00003509" },
-        { "label": "여수시 누리집", "url": "https://www.yeosu.go.kr/" },
-        { "label": "전라남도 신장장애인 지원 조례", "url": "https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=1399050" },
-        { "label": "여수시 보도자료 (기존 링크)", "url": "https://www.yeosu.go.kr/www/govt/news/release/press?category_1=%EA%B4%80%EA%B4%91&idx=549721&mode=view&page=10" }
+        {
+          "label": "복지로 서비스 안내",
+          "url": "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00003509"
+        },
+        {
+          "label": "여수시 누리집",
+          "url": "https://www.yeosu.go.kr/"
+        },
+        {
+          "label": "전라남도 신장장애인 지원 조례",
+          "url": "https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=1399050"
+        },
+        {
+          "label": "여수시 보도자료 (기존 링크)",
+          "url": "https://www.yeosu.go.kr/www/govt/news/release/press?category_1=%EA%B4%80%EA%B4%91&idx=549721&mode=view&page=10"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "여수시 노인장애인과 / 복지로",
       "caution": "진료받은 날의 다음 달 말일까지 의료비 지출서류와 건강보험료 납부확인서를 주민센터에 내야 합니다. 의료급여·희귀질환 의료비 대상자는 제외됩니다.",
-      "tags": ["여수", "투석비", "이식검사비", "신장장애", "지자체"]
+      "tags": [
+        "여수",
+        "투석비",
+        "이식검사비",
+        "신장장애",
+        "지자체"
+      ]
     },
     {
       "id": "transplant",
@@ -120,13 +203,23 @@
       "money": "검사·수술 비용은 보험·지원에 따라 다릅니다(병원 상담)",
       "where": "이식 예정 병원 장기이식센터",
       "links": [
-        { "label": "이식 절차 안내 (KONOS)", "url": "https://www.konos.go.kr/page/subPage.do?page=sub1_1_2_1" },
-        { "label": "대기자 등록·선정 기준 (KONOS)", "url": "https://www.konos.go.kr/page/subPage.do?page=sub1_1_2_6" }
+        {
+          "label": "이식 절차 안내 (KONOS)",
+          "url": "https://www.konos.go.kr/page/subPage.do?page=sub1_1_2_1"
+        },
+        {
+          "label": "대기자 등록·선정 기준 (KONOS)",
+          "url": "https://www.konos.go.kr/page/subPage.do?page=sub1_1_2_6"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "질병관리청 장기이식관리센터(KONOS)",
       "caution": "이식 후에도 산정특례(면역억제제)와 장애 등록 상태가 달라질 수 있으니 병원·주민센터에 함께 확인하세요.",
-      "tags": ["이식", "대기자", "KONOS"]
+      "tags": [
+        "이식",
+        "대기자",
+        "KONOS"
+      ]
     },
     {
       "id": "electricity",
@@ -137,12 +230,20 @@
       "money": "월 최대 16,000원 (7~9월은 20,000원)",
       "where": "한전 고객센터 123 · 한전ON · 주민센터",
       "links": [
-        { "label": "전기요금 복지할인 (정부24 보조금24)", "url": "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/B41000200003" }
+        {
+          "label": "전기요금 복지할인 (정부24 보조금24)",
+          "url": "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/B41000200003"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "한국전력공사 (정부24 보조금24 최종수정 2026.08.14)",
       "caution": "TV 수신료 면제는 시각·청각 장애인이 대상이라 신장장애인은 해당되지 않습니다. 이사하면 새 주소의 고객번호로 다시 신청해야 합니다.",
-      "tags": ["전기", "한전", "요금감면", "복지할인"]
+      "tags": [
+        "전기",
+        "한전",
+        "요금감면",
+        "복지할인"
+      ]
     },
     {
       "id": "gas",
@@ -153,12 +254,20 @@
       "money": "동절기 월 18,000~148,000원 범위(자격·에너지바우처 수급 여부에 따라) · 4~11월 2,470~9,900원",
       "where": "도시가스사 · 주민센터 · 정부24 · 복지로",
       "links": [
-        { "label": "도시가스 요금 경감 (정부24 보조금24)", "url": "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/B55121000003" }
+        {
+          "label": "도시가스 요금 경감 (정부24 보조금24)",
+          "url": "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/B55121000003"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "한국가스공사 (정부24 보조금24 최종수정 2026.12.02)",
       "caution": "자격이 생긴 때부터 신청한 날까지만 적용되고 지난 요금은 소급되지 않습니다. 장애인 가구의 정확한 금액은 신청할 때 도시가스사에 확인하세요.",
-      "tags": ["도시가스", "난방", "요금감면", "겨울"]
+      "tags": [
+        "도시가스",
+        "난방",
+        "요금감면",
+        "겨울"
+      ]
     },
     {
       "id": "water",
@@ -169,13 +278,24 @@
       "money": "월 가정용 5톤 상당",
       "where": "주민센터 방문 신청 · 여수시 수도행정과 061-659-5286",
       "links": [
-        { "label": "여수시 장애인 상하수도 감면 (정부24 보조금24)", "url": "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/481000000369" },
-        { "label": "여수시 수도요금 감면 확대 소식", "url": "https://news.yeosu.go.kr/news/articleView.html?idxno=41677" }
+        {
+          "label": "여수시 장애인 상하수도 감면 (정부24 보조금24)",
+          "url": "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/481000000369"
+        },
+        {
+          "label": "여수시 수도요금 감면 확대 소식",
+          "url": "https://news.yeosu.go.kr/news/articleView.html?idxno=41677"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "여수시 수도행정과 / 여수시 수도급수 조례",
       "caution": "신청한 다음 달 수도요금부터 적용됩니다. 감면 사유가 여러 개여도 하나만 적용됩니다.",
-      "tags": ["수도", "상하수도", "여수", "감면"]
+      "tags": [
+        "수도",
+        "상하수도",
+        "여수",
+        "감면"
+      ]
     },
     {
       "id": "telecom",
@@ -186,13 +306,24 @@
       "money": "휴대폰 35% · 인터넷 30% (1회선)",
       "where": "통신사 대리점 · 주민센터 · ARS 1523 · 복지로",
       "links": [
-        { "label": "취약계층 통신요금감면 (정부24)", "url": "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/172100000012" },
-        { "label": "KT 복지할인 안내", "url": "https://help.kt.com/disabledInfo/DisabledProdGuide3.do" }
+        {
+          "label": "취약계층 통신요금감면 (정부24)",
+          "url": "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/172100000012"
+        },
+        {
+          "label": "KT 복지할인 안내",
+          "url": "https://help.kt.com/disabledInfo/DisabledProdGuide3.do"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "과학기술정보통신부 · 한국정보통신진흥협회",
       "caution": "복지할인은 여러 개를 겹쳐 받을 수 없습니다. 쓰는 요금제에 따라 유리한 쪽을 골라 신청하세요.",
-      "tags": ["통신", "휴대폰", "인터넷", "감면"]
+      "tags": [
+        "통신",
+        "휴대폰",
+        "인터넷",
+        "감면"
+      ]
     },
     {
       "id": "energy-voucher",
@@ -203,14 +334,26 @@
       "money": "1인 295,200원 · 2인 407,500원 · 3인 532,700원 · 4인 이상 701,300원 (2026년 총액)",
       "where": "주민센터 또는 복지로 · 문의 1600-3190",
       "links": [
-        { "label": "에너지바우처 안내 (한국에너지공단)", "url": "https://www.energyv.or.kr/info/support_info.do?tab=1" },
-        { "label": "2026년도 에너지바우처 보도자료", "url": "https://www.energy.or.kr/front/board/View3.do?boardMngNo=3&boardNo=10025025" }
+        {
+          "label": "에너지바우처 안내 (한국에너지공단)",
+          "url": "https://www.energyv.or.kr/info/support_info.do?tab=1"
+        },
+        {
+          "label": "2026년도 에너지바우처 보도자료",
+          "url": "https://www.energy.or.kr/front/board/View3.do?boardMngNo=3&boardNo=10025025"
+        }
       ],
       "checkedAt": "2026-12-13",
       "deadline": "2026-12-31",
       "source": "한국에너지공단 (2026.09.30 보도자료)",
       "caution": "거동이 불편하면 가족이 대신 신청하거나 담당 공무원이 직권으로 신청할 수 있습니다. 긴급복지 연료비를 받은 경우는 겹쳐 받을 수 없습니다.",
-      "tags": ["에너지바우처", "난방", "전기", "가스", "신청마감"]
+      "tags": [
+        "에너지바우처",
+        "난방",
+        "전기",
+        "가스",
+        "신청마감"
+      ]
     },
     {
       "id": "toll",
@@ -221,14 +364,28 @@
       "money": "통행료 50% · 감면단말기 구입비 지원(일반 자부담 3천~3만 원, 지문형 4만 2천 원)",
       "where": "통합복지카드 발급·지문등록은 주민센터, 단말기·감면서비스는 도로공사 영업소와 하이패스 홈페이지",
       "links": [
-        { "label": "하이패스 감면단말기 안내 (한국도로공사)", "url": "https://www.hipass.co.kr/info/OBUIntro.do" },
-        { "label": "장애인 공공요금·교통 감면 (보건복지부)", "url": "https://www.mohw.go.kr/menu.es?mid=a10710010500" },
-        { "label": "통행료 50% 감면 기준 (찾기 쉬운 생활법령)", "url": "https://easylaw.go.kr/CSP/CnpClsMain.laf?ccfNo=5&cciNo=1&cnpClsNo=2&csmSeq=916&popMenu=ov" }
+        {
+          "label": "하이패스 감면단말기 안내 (한국도로공사)",
+          "url": "https://www.hipass.co.kr/info/OBUIntro.do"
+        },
+        {
+          "label": "장애인 공공요금·교통 감면 (보건복지부)",
+          "url": "https://www.mohw.go.kr/menu.es?mid=a10710010500"
+        },
+        {
+          "label": "통행료 50% 감면 기준 (찾기 쉬운 생활법령)",
+          "url": "https://easylaw.go.kr/CSP/CnpClsMain.laf?ccfNo=5&cciNo=1&cnpClsNo=2&csmSeq=916&popMenu=ov"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "한국도로공사 · 보건복지부",
       "caution": "2,000cc 이하 승용차, 12인승 이하 승합차, 1톤 이하 화물차 등 정해진 차량만 됩니다. 지문 인증은 4시간이 지나면 다시 해야 합니다.",
-      "tags": ["통행료", "하이패스", "감면단말기", "도로공사"]
+      "tags": [
+        "통행료",
+        "하이패스",
+        "감면단말기",
+        "도로공사"
+      ]
     },
     {
       "id": "vehicle-tax",
@@ -239,13 +396,24 @@
       "money": "취득세 + 자동차세 면제 (1대)",
       "where": "차량 등록할 때 시청 세무과·등록대행사에 함께 신청",
       "links": [
-        { "label": "장애인 차량 취득세·자동차세 감면 (정부24)", "url": "https://www.gov.kr/portal/service/serviceInfo/131200000004" },
-        { "label": "장애인 자동차 세제혜택 (보건복지부)", "url": "https://www.mohw.go.kr/menu.es?mid=a10710010600" }
+        {
+          "label": "장애인 차량 취득세·자동차세 감면 (정부24)",
+          "url": "https://www.gov.kr/portal/service/serviceInfo/131200000004"
+        },
+        {
+          "label": "장애인 자동차 세제혜택 (보건복지부)",
+          "url": "https://www.mohw.go.kr/menu.es?mid=a10710010600"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "행정안전부 「지방세특례제한법」 제17조",
       "caution": "등록하고 1년 안에 다른 사람에게 넘기거나 세대를 분리하면 면제받은 취득세를 다시 냅니다.",
-      "tags": ["자동차세", "취득세", "차량", "면제"]
+      "tags": [
+        "자동차세",
+        "취득세",
+        "차량",
+        "면제"
+      ]
     },
     {
       "id": "rail",
@@ -256,12 +424,20 @@
       "money": "KTX 포함 50% (보호자 1인 포함)",
       "where": "코레일 앱·홈페이지 또는 역 창구",
       "links": [
-        { "label": "철도 공공할인 안내 (한국철도공사)", "url": "https://www.korail.com/ticket/discountSystem/discount" }
+        {
+          "label": "철도 공공할인 안내 (한국철도공사)",
+          "url": "https://www.korail.com/ticket/discountSystem/discount"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "한국철도공사",
       "caution": "온라인 예매 때는 인원 선택 후 '장애인 좌석 인증'을 거쳐야 할인가가 적용됩니다. 병원 가는 길에 보호자와 함께 탈 때 꼭 챙기세요.",
-      "tags": ["기차", "KTX", "코레일", "할인"]
+      "tags": [
+        "기차",
+        "KTX",
+        "코레일",
+        "할인"
+      ]
     },
     {
       "id": "yeosu-transport",
@@ -272,14 +448,29 @@
       "money": "이용 요금·지원 횟수는 이동지원센터에 확인",
       "where": "여수시교통약자이동지원센터 · 콜센터 1588-0199",
       "links": [
-        { "label": "바우처콜택시 안내 (기존 링크)", "url": "https://www.doumcall.kr/guide/voucherinfo" },
-        { "label": "섬섬여수콜 안내 (여수시, 기존 링크)", "url": "https://m.yeosu.go.kr/www/govt/news/hotnews?idx=568746&mode=view" },
-        { "label": "여수시 장애인 이동지원 확대 소식", "url": "http://www.yeosutimes.com/news/27995" }
+        {
+          "label": "바우처콜택시 안내 (기존 링크)",
+          "url": "https://www.doumcall.kr/guide/voucherinfo"
+        },
+        {
+          "label": "섬섬여수콜 안내 (여수시, 기존 링크)",
+          "url": "https://m.yeosu.go.kr/www/govt/news/hotnews?idx=568746&mode=view"
+        },
+        {
+          "label": "여수시 장애인 이동지원 확대 소식",
+          "url": "http://www.yeosutimes.com/news/27995"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "여수시 · 여수시교통약자이동지원센터",
       "caution": "투석실에 가는 시간이 정해져 있다면 미리 예약하세요. 배차와 이용 조건은 센터에 직접 확인하는 것이 가장 정확합니다.",
-      "tags": ["여수", "콜택시", "특별교통수단", "바우처택시", "이동지원"]
+      "tags": [
+        "여수",
+        "콜택시",
+        "특별교통수단",
+        "바우처택시",
+        "이동지원"
+      ]
     },
     {
       "id": "register",
@@ -290,14 +481,28 @@
       "money": "등록 자체엔 현금이 없지만, 모든 감면의 출발점입니다",
       "where": "주민센터에 장애진단서·투석기록지 제출 → 국민연금공단 심사(3~4주)",
       "links": [
-        { "label": "장애인 등록 신청 (정부24)", "url": "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14600000117" },
-        { "label": "장애인증명서 발급 (정부24)", "url": "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14600000273" },
-        { "label": "등록 절차·장애정도 심사 (보건복지부)", "url": "https://www.mohw.go.kr/menu.es?mid=a10710010900" }
+        {
+          "label": "장애인 등록 신청 (정부24)",
+          "url": "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14600000117"
+        },
+        {
+          "label": "장애인증명서 발급 (정부24)",
+          "url": "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14600000273"
+        },
+        {
+          "label": "등록 절차·장애정도 심사 (보건복지부)",
+          "url": "https://www.mohw.go.kr/menu.es?mid=a10710010900"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "보건복지부 · 국민연금공단",
       "caution": "병원에서 '장애 정도 심사용 진단서'와 투석 시작 후 3개월 치 투석기록지를 먼저 받아 두면 한 번에 처리됩니다.",
-      "tags": ["장애등록", "복지카드", "신장장애", "진단서"]
+      "tags": [
+        "장애등록",
+        "복지카드",
+        "신장장애",
+        "진단서"
+      ]
     },
     {
       "id": "pension",
@@ -308,14 +513,28 @@
       "money": "기초급여 349,700원 + 부가급여 30,000~90,000원 = 월 최대 439,700원 (2026년)",
       "where": "주민센터 또는 복지로",
       "links": [
-        { "label": "장애인연금 제도 안내 (보건복지부)", "url": "https://www.mohw.go.kr/menu.es?mid=a10710030100" },
-        { "label": "장애인연금 (복지로)", "url": "https://www.bokjiro.go.kr/pension" },
-        { "label": "장애연금 제도 안내 (국민연금공단)", "url": "https://www.nps.or.kr/pnsinfo/ntpsklg/getOHAF0065M0.do" }
+        {
+          "label": "장애인연금 제도 안내 (보건복지부)",
+          "url": "https://www.mohw.go.kr/menu.es?mid=a10710030100"
+        },
+        {
+          "label": "장애인연금 (복지로)",
+          "url": "https://www.bokjiro.go.kr/pension"
+        },
+        {
+          "label": "장애연금 제도 안내 (국민연금공단)",
+          "url": "https://www.nps.or.kr/pnsinfo/ntpsklg/getOHAF0065M0.do"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "보건복지부 2026.01.05 보도자료",
       "caution": "장애인연금은 매달 20일에 들어옵니다. 65세가 되면 기초연금으로 바뀌므로 따로 신청해야 합니다(장애연금은 국민연금 가입 이력이 있어야 합니다).",
-      "tags": ["장애인연금", "연금", "기초급여", "소득"]
+      "tags": [
+        "장애인연금",
+        "연금",
+        "기초급여",
+        "소득"
+      ]
     },
     {
       "id": "activity",
@@ -326,13 +545,24 @@
       "money": "월 1,004,000원(15구간)~8,293,000원(1구간) · 본인부담 상한 216,200원, 생계·의료 수급자는 면제",
       "where": "주민센터 또는 복지로 신청 → 방문조사 → 활동지원기관과 계약",
       "links": [
-        { "label": "활동지원 급여·본인부담 안내 (활동지원 포털)", "url": "https://www.ableservice.or.kr/regm/info/getOHGC0011M0.do" },
-        { "label": "장애인활동지원 제도 안내 (보건복지부)", "url": "https://www.mohw.go.kr/menu.es?mid=a10710040700" }
+        {
+          "label": "활동지원 급여·본인부담 안내 (활동지원 포털)",
+          "url": "https://www.ableservice.or.kr/regm/info/getOHGC0011M0.do"
+        },
+        {
+          "label": "장애인활동지원 제도 안내 (보건복지부)",
+          "url": "https://www.mohw.go.kr/menu.es?mid=a10710040700"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "보건복지부 · 한국사회보장정보원",
       "caution": "65세가 넘으면 노인장기요양보험으로 넘어가는 경우가 있어 급여량이 줄 수 있습니다. 계속 받으려면 미리 상담하세요.",
-      "tags": ["활동지원", "활동보조", "방문목욕", "방문간호"]
+      "tags": [
+        "활동지원",
+        "활동보조",
+        "방문목욕",
+        "방문간호"
+      ]
     },
     {
       "id": "emergency",
@@ -343,14 +573,28 @@
       "money": "사례별 지원 (생계·의료·주거)",
       "where": "주민센터 또는 보건복지상담센터 129",
       "links": [
-        { "label": "긴급복지 의료지원 (복지로)", "url": "https://www.bokjiro.go.kr/ssis-teu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00003179" },
-        { "label": "긴급복지 생계지원 (복지로)", "url": "https://www.bokjiro.go.kr/ssis-teu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00003180" },
-        { "label": "129 상담 안내 (보건복지상담센터)", "url": "https://www.129.go.kr/counsel/counsel01.do" }
+        {
+          "label": "긴급복지 의료지원 (복지로)",
+          "url": "https://www.bokjiro.go.kr/ssis-teu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00003179"
+        },
+        {
+          "label": "긴급복지 생계지원 (복지로)",
+          "url": "https://www.bokjiro.go.kr/ssis-teu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00003180"
+        },
+        {
+          "label": "129 상담 안내 (보건복지상담센터)",
+          "url": "https://www.129.go.kr/counsel/counsel01.do"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "보건복지부 · 복지로",
       "caution": "129는 평일 09:00~18:00 상담이고, 긴급지원 상담은 24시간입니다. 통화가 어려우면 주민센터 복지팀에 직접 가도 됩니다.",
-      "tags": ["긴급복지", "129", "생계", "의료비"]
+      "tags": [
+        "긴급복지",
+        "129",
+        "생계",
+        "의료비"
+      ]
     },
     {
       "id": "diet",
@@ -361,7 +605,10 @@
       "money": "",
       "where": "담당 의료진·영양사와 상담해 나에게 맞는 기준을 정하기",
       "links": [
-        { "label": "투석환자의 식사요법 (질병관리청 국가건강정보포털)", "url": "https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6860" }
+        {
+          "label": "투석환자의 식사요법 (질병관리청 국가건강정보포털)",
+          "url": "https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6860"
+        }
       ],
       "checkedAt": "2026-12-13",
       "source": "질병관리청 국가건강정보포털 (2026.12.11 업데이트)",
@@ -374,13 +621,36 @@
         "잡곡밥·견과류·유제품은 인이 많아 많이 먹지 않기",
         "부종·숨참·혈압 상승이 있으면 바로 투석실에 알리기"
       ],
-      "tags": ["식이", "수분", "칼륨", "인", "나트륨", "단백질"]
+      "tags": [
+        "식이",
+        "수분",
+        "칼륨",
+        "인",
+        "나트륨",
+        "단백질"
+      ]
     }
   ],
   "quick": [
-    { "label": "보건복지상담 129", "tel": "129", "desc": "복지·의료비 상담" },
-    { "label": "여수시 노인장애인과", "tel": "061-659-3732", "desc": "신장장애인 의료비" },
-    { "label": "교통약자 콜센터", "tel": "1588-0199", "desc": "특별교통수단·바우처택시" },
-    { "label": "응급 119", "tel": "119", "desc": "응급 상황" }
+    {
+      "label": "보건복지상담센터",
+      "tel": "129",
+      "desc": "복지·의료비 상담(24시간 긴급)"
+    },
+    {
+      "label": "여수시 노인장애인과",
+      "tel": "061-659-3732",
+      "desc": "신장장애인 의료비"
+    },
+    {
+      "label": "교통약자 콜센터",
+      "tel": "1588-0199",
+      "desc": "특별교통수단·바우처택시"
+    },
+    {
+      "label": "응급 상황",
+      "tel": "119",
+      "desc": "바로 신고"
+    }
   ]
 }
