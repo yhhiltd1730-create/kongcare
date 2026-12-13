@@ -1,0 +1,59 @@
+{
+  "updatedAt": "2026-12-13T10:30:00+09:00",
+  "changeLog": [
+    "• 앱 2.0 — 글자 크기 3단계·고대비 모드, 화면 아래 탭 이동",
+    "• 병원 QR(https://kongcare.vercel.app/?install=1)로 바로 설치 안내가 뜹니다",
+    "• 새 버전이 나오면 앱이 알려 주고, 누르면 바로 적용됩니다"
+  ],
+  "news": [
+    {
+      "date": "2026-12-13",
+      "source": "콩케어",
+      "title": "앱을 새로 단장했습니다. 설치 QR 주소는 그대로입니다",
+      "money": "설치 QR: kongcare.vercel.app/?install=1",
+      "url": "https://kongcare.vercel.app/?install=1"
+    },
+    {
+      "date": "2026-12-31 마감",
+      "source": "한국에너지공단",
+      "title": "2026년 에너지바우처 신청 마감이 12월 31일입니다",
+      "money": "1인 295,200원 ~ 4인 이상 701,300원",
+      "url": "https://www.energyv.or.kr/info/support_info.do?tab=1"
+    },
+    {
+      "date": "2026-12-11",
+      "source": "질병관리청",
+      "title": "투석환자의 식사요법 안내가 새로 정리되었습니다",
+      "money": "소금 하루 5g 이하 · 수분·칼륨은 의료진과 상담",
+      "url": "https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6860"
+    },
+    {
+      "date": "2026-12-02",
+      "source": "정부24",
+      "title": "도시가스 요금 경감 안내가 갱신되었습니다(동절기 단가)",
+      "money": "동절기 월 18,000~148,000원 범위",
+      "url": "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/B55121000003"
+    },
+    {
+      "date": "2026-10-20",
+      "source": "여수시",
+      "title": "여수시 수도요금 감면 대상이 넓어졌습니다",
+      "money": "장애인 가구 월 가정용 5톤 상당",
+      "url": "https://news.yeosu.go.kr/news/articleView.html?idxno=41677"
+    },
+    {
+      "date": "2026-10-15",
+      "source": "여수시",
+      "title": "특별교통수단 34대·바우처택시 800여 대로 확대",
+      "money": "운행 05:00~23:00 · 콜센터 1588-0199",
+      "url": "http://www.yeosutimes.com/news/27995"
+    },
+    {
+      "date": "2026-01-05",
+      "source": "보건복지부",
+      "title": "2026년 장애인연금 월 최대 43만 9,700원",
+      "money": "기초급여 349,700원 + 부가급여",
+      "url": "https://www.mohw.go.kr/board.es?act=view&bid=0027&list_no=1488505&mid=a10503000000"
+    }
+  ]
+}
