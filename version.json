@@ -1,9 +1,9 @@
 {
-  "appVersion": "2.0.1",
-  "dataVersion": "2026.12.13.1",
-  "checkedAt": "2026-12-13",
-  "builtAt": "2026-12-13T10:45:00+09:00",
+  "appVersion": "3.0.0",
+  "dataVersion": "2026.12.21.1",
+  "checkedAt": "2026-12-21",
+  "builtAt": "2026-12-21T17:00:00+09:00",
   "installUrl": "https://kongcare.vercel.app/?install=1",
-  "swVersion": "kongcare-v2.0.1",
-  "notes": "설치 안내가 먼저 떠도 설치 버튼이 나타나도록 보완"
+  "swVersion": "kongcare-v3.0.0",
+  "notes": "v3.0 — 상품급 UI 대개조, 로컬 복지 도우미 아라(ARA-01), 2026~2027 자격 자가계산기, 자동 업데이트 배너"
 }

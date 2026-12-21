@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""콩케어 정적 사이트 검증기 (빌드 대신 쓰는 검사).
+"""콩케어 v3 정적 사이트 검증기 (빌드 대신 쓰는 검사).
 
-이 사이트는 번들러가 없는 정적 사이트라 `npm run build` 같은 빌드 단계가 없습니다.
-그 대신 이 스크립트가 배포 전에 반드시 확인해야 할 것들을 검사합니다.
-
-  python3 scripts/verify.py            # 구조·내용 검사 (네트워크 없음)
+  python3 scripts/verify.py            # 구조·내용·보안 검사 (네트워크 없음)
   python3 scripts/verify.py --links    # + 공식 링크가 실제로 열리는지 확인
 
 검사 항목
-  1. JSON 파일 4종이 읽히고 필수 항목이 채워져 있는지
+  1. JSON 6종이 읽히고 필수 항목이 채워져 있는지
   2. 항목 id 중복, 알 수 없는 카테고리, 링크 형식(https)
-  3. HTML이 참조하는 로컬 파일(아이콘·QR 라이브러리·sw.js)이 실제로 있는지
+  3. HTML이 참조하는 로컬 파일(CSS·JS·아이콘·QR 라이브러리·sw.js)이 실제로 있는지
   4. 설치 QR 주소(https://kongcare.vercel.app/?install=1)가 그대로 유지되는지  ← 병원 배포 QR
-  5. 버전 표기(version.json ↔ sw.js ↔ index.html)가 서로 맞는지
+  5. 버전 표기(version.json ↔ sw.js ↔ index.html ↔ data/info.json)가 서로 맞는지
+  6. 안전한 DOM 검사: innerHTML·eval·document.write·외부 스크립트·추적기 금지
+  7. 자가계산기 기준표(data/welfare_rules.json) 구조·단조성·출처 검사
+  8. 아라 지식(data/ara_knowledge.json)이 20개 항목을 모두 덮고 의료 가드레일이 있는지
+  9. 계산기·아라 모듈이 외부로 전송하는 코드(fetch/XHR/beacon/WebSocket)를 갖지 않는지
 
 종료 코드 0 = 통과, 1 = 실패.
 """
@@ -53,25 +54,43 @@ def load_json(rel):
     return None
 
 
+def read_text(rel):
+    try:
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        fail(f"{rel}: 파일이 없습니다")
+        return ""
+
+
+def check_url(url, where):
+    if not isinstance(url, str) or not url:
+        fail(f"{where}: URL이 비어 있습니다")
+        return
+    if url.startswith("https://"):
+        return
+    host = url.split("//")[-1].split("/")[0]
+    if url.startswith("http://") and host in ALLOW_HTTP_HOSTS:
+        warn(f"{where}: http 링크(해당 사이트는 https 미지원) — {url}")
+    else:
+        fail(f"{where}: https가 아닙니다 — {url}")
+
+
 def check_info():
     info = load_json("data/info.json")
     if not info:
         return None
-
     meta = info.get("meta") or {}
     for key in ("dataVersion", "checkedAt"):
         if not meta.get(key):
             fail(f"data/info.json: meta.{key} 값이 없습니다")
-
     cats = [c.get("id") for c in info.get("categories", [])]
     for c in info.get("categories", []):
         if not c.get("name"):
             fail(f"data/info.json: 카테고리 {c.get('id')} name 없음")
-
     items = info.get("items", [])
     if len(items) < 10:
         warn(f"data/info.json: 항목이 {len(items)}개뿐입니다")
-
     seen = set()
     for it in items:
         iid = it.get("id")
@@ -89,18 +108,11 @@ def check_info():
         if not it.get("links"):
             fail(f"data/info.json: {iid} 에 공식 링크가 없습니다")
         for link in it.get("links", []):
-            url = link.get("url", "")
-            if not url.startswith("https://"):
-                host = url.split("//")[-1].split("/")[0]
-                if url.startswith("http://") and host in ALLOW_HTTP_HOSTS:
-                    warn(f"data/info.json: {iid} 링크가 http입니다(해당 사이트는 https 미지원) — {url}")
-                else:
-                    fail(f"data/info.json: {iid} 링크가 https가 아닙니다 — {url}")
+            check_url(link.get("url", ""), f"data/info.json {iid}")
             if not link.get("label"):
                 fail(f"data/info.json: {iid} 링크에 label 이 없습니다")
         if it.get("checkedAt") and not re.match(r"^\d{4}-\d{2}-\d{2}$", it["checkedAt"]):
             fail(f"data/info.json: {iid} checkedAt 형식이 YYYY-MM-DD 가 아닙니다")
-
     for q in info.get("quick", []):
         if not q.get("label"):
             fail("data/info.json: quick 항목에 label 이 없습니다")
@@ -112,7 +124,7 @@ def check_info():
 def check_news():
     news = load_json("data/news.json")
     if not news:
-        return
+        return None
     if not news.get("updatedAt"):
         fail("data/news.json: updatedAt 이 없습니다")
     if not news.get("news"):
@@ -121,13 +133,11 @@ def check_news():
         for key in ("date", "source", "title", "url"):
             if not n.get(key):
                 fail(f"data/news.json: 소식 항목에 {key} 가 없습니다 — {n.get('title')}")
-        if not n.get("url", "").startswith("https://"):
-            host = n.get("url", "").split("//")[-1].split("/")[0]
-            if not (n.get("url", "").startswith("http://") and host in ALLOW_HTTP_HOSTS):
-                fail(f"data/news.json: https가 아닌 링크 — {n.get('url')}")
+        check_url(n.get("url", ""), "data/news.json")
+    return news
 
 
-def check_version_and_sw():
+def check_version_and_sw(info):
     version = load_json("version.json")
     if not version:
         return None
@@ -136,20 +146,51 @@ def check_version_and_sw():
             fail(f"version.json: {key} 가 없습니다")
     if version.get("installUrl") != INSTALL_URL:
         fail(f"version.json: installUrl 이 기존 QR 주소와 다릅니다 — {version.get('installUrl')}")
-
+    if info and version.get("dataVersion") != (info.get("meta") or {}).get("dataVersion"):
+        fail(
+            f"version.json dataVersion({version.get('dataVersion')}) 과 "
+            f"data/info.json dataVersion({(info.get('meta') or {}).get('dataVersion')}) 이 다릅니다"
+        )
     sw_path = os.path.join(ROOT, "sw.js")
     if not os.path.exists(sw_path):
         fail("sw.js: 파일이 없습니다")
+        return version
+    sw = open(sw_path, encoding="utf-8").read()
+    m = re.search(r"const VERSION = '([^']+)'", sw)
+    if not m:
+        fail("sw.js: VERSION 상수를 찾지 못했습니다")
+    elif version.get("swVersion") and not version["swVersion"].endswith(m.group(1)):
+        fail(f"sw.js VERSION({m.group(1)}) 과 version.json swVersion({version.get('swVersion')}) 이 다릅니다")
+    if version.get("appVersion") and m and version["appVersion"] != m.group(1):
+        fail(f"sw.js VERSION({m.group(1)}) 과 version.json appVersion({version.get('appVersion')}) 이 다릅니다")
+    html = read_text("index.html")
+    app = read_text("js/app.js")
+    m2 = re.search(r"var APP_VERSION = '([^']+)'", app)
+    if not m2:
+        fail("js/app.js: APP_VERSION 상수를 찾지 못했습니다")
+    elif version.get("appVersion") and m2.group(1) != version["appVersion"]:
+        fail(f"js/app.js APP_VERSION({m2.group(1)}) 과 version.json appVersion({version.get('appVersion')}) 이 다릅니다")
+    if 'data-version="' + str(version.get("appVersion")) + '"' not in html:
+        fail("index.html: body data-version 이 version.json appVersion 과 다릅니다")
+
+    # 서비스 워커 미리 저장 목록이 실제 파일(HTML이 참조하는 것 포함)을 모두 담는지
+    pre = re.search(r"const relative = \[(.*?)\];", sw, re.S)
+    if not pre:
+        fail("sw.js: 미리 저장 목록(relative)을 찾지 못했습니다")
     else:
-        sw = open(sw_path, encoding="utf-8").read()
-        m = re.search(r"const VERSION = '([^']+)'", sw)
-        if not m:
-            fail("sw.js: VERSION 상수를 찾지 못했습니다")
-        elif version.get("swVersion") and not version["swVersion"].endswith(m.group(1)):
-            fail(f"sw.js VERSION({m.group(1)}) 과 version.json swVersion({version.get('swVersion')}) 이 다릅니다")
-        for asset in ("index.html", "data/info.json", "data/news.json"):
-            if asset not in sw:
+        pre_text = pre.group(1)
+        for asset in (
+            "index.html", "manifest.webmanifest", "version.json", "assets/styles.css",
+            "js/app.js", "js/ara.js", "js/calculator.js",
+            "data/info.json", "data/news.json", "data/welfare_rules.json", "data/ara_knowledge.json",
+            "vendor/qrcode.js",
+        ):
+            if f"'{asset}'" not in pre_text:
                 fail(f"sw.js: 미리 저장 목록에 {asset} 이 없습니다")
+        for ref in re.findall(r'(?:src|href)="((?:\./)?(?:assets|js|icons|vendor)/[^"]+)"', html):
+            rel = ref[2:] if ref.startswith("./") else ref
+            if f"'{rel}'" not in pre_text:
+                fail(f"sw.js: HTML이 참조하는 {rel} 이 미리 저장 목록에 없습니다")
     return version
 
 
@@ -175,57 +216,251 @@ def check_manifest():
         src = icon.get("src", "").lstrip("/")
         if not os.path.exists(os.path.join(ROOT, src)):
             fail(f"manifest.webmanifest: 아이콘 파일이 없습니다 — {src}")
+    shortcuts = manifest.get("shortcuts", [])
+    if not any("install=1" in (s.get("url") or "") for s in shortcuts):
+        fail("manifest.webmanifest: 설치 바로가기(?install=1)가 없습니다")
+    for s in shortcuts:
+        url = s.get("url") or ""
+        if "install=1" in url and url != "./?install=1":
+            fail(f"manifest.webmanifest: 설치 바로가기 주소가 바뀌었습니다 — {url}")
 
 
-def check_html(info):
-    path = os.path.join(ROOT, "index.html")
-    if not os.path.exists(path):
-        fail("index.html: 파일이 없습니다")
+def check_html(info, rules, knowledge):
+    html = read_text("index.html")
+    app = read_text("js/app.js")
+    if not html or not app:
         return
-    html = open(path, encoding="utf-8").read()
-
-    # 병원에 배포된 QR 주소는 절대 바뀌면 안 됩니다.
+    combined = html + "\n" + app
     if INSTALL_URL not in html:
         fail(f"index.html: 설치 QR 주소({INSTALL_URL})가 사라졌습니다")
-    other_install = re.findall(r"https://[^\"'\\s]*\\?install=1", html)
-    for u in set(other_install):
+    for u in set(re.findall(r"https://[^\"'\s]*\?install=1", combined)):
         if u != INSTALL_URL:
             fail(f"index.html: QR 주소가 다른 도메인으로 바뀌었습니다 — {u}")
-
     for need in (
-        'rel="manifest"',
-        "manifest.webmanifest",
-        "serviceWorker",
-        "sw.js",
-        "vendor/qrcode.js",
-        "data/info.json",
-        "beforeinstallprompt",
-        "apple-touch-icon",
+        'rel="manifest"', "manifest.webmanifest", "serviceWorker", "sw.js", "vendor/qrcode.js",
+        "data/info.json", "data/welfare_rules.json", "data/ara_knowledge.json",
+        "beforeinstallprompt", "apple-touch-icon", "assets/styles.css", "js/app.js", "js/ara.js", "js/calculator.js",
     ):
-        if need not in html:
-            fail(f"index.html: '{need}' 가 없습니다")
-
-    for asset in re.findall(r'(?:src|href)="((?:/|\./)?[A-Za-z0-9_./-]+\.(?:js|png|json|webmanifest))"', html):
-        rel = asset.lstrip("./").lstrip("/")
-        if rel.endswith(".js") or rel.endswith(".png") or rel.endswith(".json"):
-            if not os.path.exists(os.path.join(ROOT, rel)):
-                fail(f"index.html: 참조 파일이 없습니다 — {asset}")
-
+        if need not in combined:
+            fail(f"index.html/js: '{need}' 가 없습니다")
+    for asset in re.findall(r'(?:src|href)="((?:\./)?[A-Za-z0-9_./-]+\.(?:css|js|png|json|webmanifest))"', html):
+        rel = asset.lstrip("./")
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            fail(f"index.html: 참조 파일이 없습니다 — {asset}")
     if "</html>" not in html:
         fail("index.html: </html> 로 닫히지 않았습니다")
     if 'id="admin' in html:
         fail("index.html: 공개 화면에 관리자 패널(id=admin…)이 남아 있습니다")
+    if "<script src=\"http" in html or "<link rel=\"stylesheet\" href=\"http" in html:
+        fail("index.html: 외부 스크립트·스타일을 불러옵니다")
 
-    # 데이터의 모든 링크가 화면에서 QR로 열릴 수 있어야 합니다(링크별 QR 유지).
+    # 안전한 DOM: 스크립트에서 문자열 HTML 주입·동적 실행 금지
+    banned = [
+        (r"innerHTML", "innerHTML"),
+        (r"outerHTML", "outerHTML"),
+        (r"insertAdjacentHTML", "insertAdjacentHTML"),
+        (r"document\.write", "document.write"),
+        (r"\beval\s*\(", "eval("),
+        (r"new\s+Function\s*\(", "new Function"),
+        (r"srcdoc", "srcdoc"),
+    ]
+    script_files = ["index.html", "js/app.js", "js/ara.js", "js/calculator.js", "sw.js"]
+    for rel in script_files:
+        text = read_text(rel)
+        for pat, label in banned:
+            if re.search(pat, text):
+                fail(f"{rel}: 금지된 코드 '{label}' 가 있습니다")
+    # 추적기·외부 분석 금지
+    tracker_pat = re.compile(r"(googletagmanager|google-analytics|\bgtag\s*\(|analytics\.js|sentry|hotjar|mixpanel|facebook\.net)", re.I)
+    for rel in ["index.html", "js/app.js", "js/ara.js", "js/calculator.js", "sw.js"]:
+        if tracker_pat.search(read_text(rel)):
+            fail(f"{rel}: 외부 추적기 흔적이 있습니다")
+
+    # 계산기·아라는 외부 전송 코드가 없어야 한다
+    for rel in ["js/ara.js", "js/calculator.js"]:
+        text = read_text(rel)
+        for pat in ("fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket", "import("):
+            if pat in text:
+                fail(f"{rel}: 로컬 전용 모듈에 네트워크 코드 '{pat}' 가 있습니다")
+    # app.js 의 fetch 대상은 로컬 상대 경로만
+    for target in re.findall(r"fetch\s*\(\s*['\"]([^'\"]+)['\"]", app):
+        if target.startswith("http"):
+            fail(f"js/app.js: 외부 fetch 대상 — {target}")
+
+    # 법적·의료적 고지 문구
+    for need, label in (
+        ("의료 진단", "의료 진단 아님 고지"),
+        ("복지로", "복지로 확인 고지"),
+        ("주민센터", "주민센터 확인 고지"),
+        ("모의 계산", "모의 계산 고지"),
+        ("기기 안에서만", "기기 내 계산 고지"),
+    ):
+        if need not in combined:
+            fail(f"index.html/js: '{label}' 문구('{need}')가 없습니다")
+
+    if not rules:
+        fail("welfare_rules.json 이 없어 계산기 고지를 확인하지 못했습니다")
+    if not knowledge:
+        fail("ara_knowledge.json 이 없어 아라 고지를 확인하지 못했습니다")
+
+
+def check_rules(info):
+    rules = load_json("data/welfare_rules.json")
+    if not rules:
+        return None
+    for key in ("schemaVersion", "title", "updatedAt", "disclaimer", "localOnlyNotice", "programs", "years"):
+        if not rules.get(key):
+            fail(f"data/welfare_rules.json: {key} 가 없습니다")
+    disc = rules.get("disclaimer", "")
+    for need in ("모의 계산", "복지로", "주민센터"):
+        if need not in disc:
+            fail(f"data/welfare_rules.json: disclaimer 에 '{need}' 고지가 없습니다")
+    prog_ids = [p.get("id") for p in rules.get("programs", [])]
+    for need in ("basic", "medical", "housing", "education", "pension", "yeosuKidney", "rareDisease", "emergency", "energyVoucher"):
+        if need not in prog_ids:
+            fail(f"data/welfare_rules.json: 프로그램 {need} 가 없습니다")
+    for p in rules.get("programs", []):
+        for key in ("title", "cardTitle", "summary", "nextSteps", "source", "sourceUrl"):
+            if not p.get(key):
+                fail(f"data/welfare_rules.json: 프로그램 {p.get('id')} 에 {key} 가 없습니다")
+        check_url(p.get("sourceUrl", ""), f"welfare_rules program {p.get('id')}")
+
+    for year in ("2026", "2027"):
+        yr = (rules.get("years") or {}).get(year)
+        if not yr:
+            fail(f"data/welfare_rules.json: {year} 년도 기준이 없습니다")
+            continue
+        med = yr.get("medianIncome") or {}
+        vals = []
+        for i in range(1, 9):
+            v = med.get(str(i))
+            if not isinstance(v, (int, float)) or v <= 0:
+                fail(f"welfare_rules {year}: medianIncome.{i} 가 없습니다")
+            else:
+                vals.append(v)
+        if len(vals) == 8 and any(vals[i] >= vals[i + 1] for i in range(7)):
+            fail(f"welfare_rules {year}: medianIncome 이 오름차순이 아닙니다")
+        th = yr.get("thresholds") or {}
+        for key in ("32", "40", "48", "50"):
+            arr = th.get(key) or []
+            if len(arr) != 8:
+                fail(f"welfare_rules {year}: thresholds.{key} 길이가 8이 아닙니다")
+            elif any(arr[i] >= arr[i + 1] for i in range(7)):
+                fail(f"welfare_rules {year}: thresholds.{key} 가 오름차순이 아닙니다")
+            else:
+                # 공식 표와 중위소득×비율이 크게 어긋나지 않는지(반올림 오차 수준)
+                rate = int(key) / 100.0
+                for i, v in enumerate(arr):
+                    expect = vals[i] * rate
+                    if abs(v - expect) > 2:
+                        fail(f"welfare_rules {year}: thresholds.{key}[{i+1}]={v} 이 중위소득×{rate} ({expect:.1f}) 와 어긋납니다")
+        b = yr.get("basic") or {}
+        for region in ("seoul", "gyeonggi", "metro", "other"):
+            if not (b.get("baseAsset") or {}).get(region):
+                fail(f"welfare_rules {year}: basic.baseAsset.{region} 없음")
+            if not (b.get("housingLimit") or {}).get(region):
+                fail(f"welfare_rules {year}: basic.housingLimit.{region} 없음")
+        rates = b.get("monthlyRates") or {}
+        for k in ("housing", "general", "financial"):
+            if not isinstance(rates.get(k), (int, float)) or rates.get(k) <= 0:
+                fail(f"welfare_rules {year}: basic.monthlyRates.{k} 없음")
+        pen = yr.get("pension") or {}
+        if not (pen.get("limits") or {}).get("single") or not (pen.get("limits") or {}).get("couple"):
+            fail(f"welfare_rules {year}: pension.limits 없음")
+        if not pen.get("baseAsset") or not pen.get("financialDeduction"):
+            fail(f"welfare_rules {year}: pension 재산 공제 없음")
+        em = yr.get("emergency") or {}
+        if not em.get("assetLimit") or not em.get("financialLimit"):
+            fail(f"welfare_rules {year}: emergency 기준 없음")
+        else:
+            for i in range(1, 7):
+                if not em["financialLimit"].get(str(i)):
+                    fail(f"welfare_rules {year}: emergency.financialLimit.{i} 없음")
+        if not yr.get("sources"):
+            fail(f"welfare_rules {year}: sources 가 없습니다")
+        for s in yr.get("sources", []):
+            check_url(s.get("url", ""), f"welfare_rules {year} source")
+        confirmed = yr.get("confirmedPrograms") or []
+        if year == "2026":
+            for need in prog_ids:
+                if need not in confirmed:
+                    fail(f"welfare_rules 2026: {need} 가 confirmedPrograms 에 없습니다")
+        if year == "2027":
+            for need in ("basic", "medical", "housing", "education"):
+                if need not in confirmed:
+                    fail(f"welfare_rules 2027: {need} 가 confirmedPrograms 에 없습니다")
+    if info:
+        if rules.get("updatedAt") != "2026-12-21":
+            warn(f"welfare_rules updatedAt 이 2026-12-21 이 아닙니다 — {rules.get('updatedAt')}")
+    return rules
+
+
+def check_knowledge(info, rules):
+    kn = load_json("data/ara_knowledge.json")
+    if not kn:
+        return None
+    for key in ("name", "tagline", "disclaimer", "localNote", "docsNote", "guardrails", "items"):
+        if not kn.get(key):
+            fail(f"data/ara_knowledge.json: {key} 가 없습니다")
+    disc = kn.get("disclaimer", "")
+    for need in ("의료 진단", "복지로", "주민센터"):
+        if need not in disc:
+            fail(f"data/ara_knowledge.json: disclaimer 에 '{need}' 고지가 없습니다")
+    guard = kn.get("guardrails") or {}
+    em = guard.get("emergency") or {}
+    if not em.get("keywords") or not em.get("reply"):
+        fail("data/ara_knowledge.json: 응급 가드레일이 없습니다")
+    if "119" not in em.get("reply", ""):
+        fail("data/ara_knowledge.json: 응급 가드레일 답변에 119 가 없습니다")
+    med = guard.get("medical") or []
+    if len(med) < 2:
+        fail("data/ara_knowledge.json: 의료 가드레일 패턴이 2개 미만입니다")
+    for g in med:
+        if not g.get("pattern") or not g.get("reply"):
+            fail("data/ara_knowledge.json: 의료 가드레일 항목에 pattern/reply 가 없습니다")
+        else:
+            try:
+                re.compile(g["pattern"])
+            except re.error as e:
+                fail(f"data/ara_knowledge.json: 잘못된 정규식 — {e}")
+    glob = kn.get("global") or {}
+    for key in ("help", "calc", "install", "contact"):
+        if not (glob.get(key) or {}).get("patterns") or not (glob.get(key) or {}).get("reply"):
+            fail(f"data/ara_knowledge.json: global.{key} 가 없습니다")
+        for pat in (glob.get(key) or {}).get("patterns", []):
+            try:
+                re.compile(pat)
+            except re.error as e:
+                fail(f"data/ara_knowledge.json: global.{key} 정규식 오류 — {e}")
+    items = kn.get("items") or {}
     if info:
         for it in info.get("items", []):
-            for link in it.get("links", []):
-                if link.get("url") not in html and "data-qr" not in html:
-                    warn(f"{it['id']}: {link.get('url')} 링크가 화면에 없습니다")
+            iid = it.get("id")
+            entry = items.get(iid)
+            if not entry:
+                fail(f"data/ara_knowledge.json: 항목 {iid} 지식이 없습니다")
+                continue
+            if not entry.get("aliases"):
+                fail(f"data/ara_knowledge.json: {iid} aliases 가 없습니다")
+            if not entry.get("easy"):
+                fail(f"data/ara_knowledge.json: {iid} easy 설명이 없습니다")
+            if not isinstance(entry.get("docs"), list):
+                fail(f"data/ara_knowledge.json: {iid} docs 가 배열이 아닙니다")
+            if not isinstance(entry.get("tips"), list) or not entry.get("tips"):
+                fail(f"data/ara_knowledge.json: {iid} tips 가 없습니다")
+            for rid in entry.get("related", []):
+                if rid not in items:
+                    fail(f"data/ara_knowledge.json: {iid} related '{rid}' 가 없습니다")
+            cp = entry.get("calcProgram")
+            if cp and rules and cp not in [p.get("id") for p in rules.get("programs", [])]:
+                fail(f"data/ara_knowledge.json: {iid} calcProgram '{cp}' 가 기준표에 없습니다")
+    for iid in items:
+        if info and iid not in [i.get("id") for i in info.get("items", [])]:
+            warn(f"data/ara_knowledge.json: info.json 에 없는 항목 {iid}")
+    return kn
 
 
 def check_links(info, news):
-    """공식 링크가 실제로 응답하는지 확인 (--links)."""
     urls = set()
     if info:
         for it in info.get("items", []):
@@ -234,9 +469,8 @@ def check_links(info, news):
     if news:
         for n in news.get("news", []):
             urls.add(n["url"])
-
     ua = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36"
-    allowed_fail = {"play.google.com"}  # 구글 플레이는 서버 요청을 403으로 막습니다(브라우저에서는 정상).
+    allowed_fail = {"play.google.com"}
     for url in sorted(urls):
         host = urllib.parse.urlparse(url).hostname or ""
         req = urllib.request.Request(url, headers={"User-Agent": ua})
@@ -245,7 +479,7 @@ def check_links(info, news):
                 code = resp.status
         except urllib.error.HTTPError as e:
             code = e.code
-        except Exception as e:  # noqa: BLE001 - 네트워크 오류는 경고로 남깁니다
+        except Exception as e:  # noqa: BLE001
             warn(f"링크 확인 실패(연결 오류) {url} — {e}")
             continue
         if code >= 400:
@@ -259,14 +493,18 @@ def main():
     with_links = "--links" in sys.argv
     info = check_info()
     news = check_news()
-    check_version_and_sw()
+    rules = check_rules(info)
+    knowledge = check_knowledge(info, rules)
+    check_version_and_sw(info)
     check_manifest()
-    check_html(info)
+    check_html(info, rules, knowledge)
     if with_links:
         check_links(info, news)
 
     count = len(info.get("items", [])) if info else 0
-    print(f"· 항목 {count}개, 카테고리 {len(info.get('categories', [])) if info else 0}개")
+    print(f"· 항목 {count}개, 카테고리 {len(info.get('categories', [])) if info else 0}개, "
+          f"계산 프로그램 {len(rules.get('programs', [])) if rules else 0}개, "
+          f"아라 지식 {len((knowledge or {}).get('items', {}))}개")
     for w in warnings:
         print(f"경고: {w}")
     if errors:

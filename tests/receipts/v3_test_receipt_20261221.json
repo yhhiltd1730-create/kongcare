@@ -1,0 +1,542 @@
+{
+  "receipt": "KONGCARE-V3-SELFTEST",
+  "generatedAt": "2026-12-21T17:10:35.537695+09:00",
+  "durationSeconds": 22.9,
+  "result": "PASS",
+  "summary": {
+    "total": 70,
+    "passed": 70,
+    "failed": 0
+  },
+  "groups": {
+    "static": {
+      "passed": 1,
+      "failed": 0
+    },
+    "calc-unit": {
+      "passed": 19,
+      "failed": 0
+    },
+    "ara-unit": {
+      "passed": 16,
+      "failed": 0
+    },
+    "render": {
+      "passed": 4,
+      "failed": 0
+    },
+    "nav": {
+      "passed": 1,
+      "failed": 0
+    },
+    "a11y": {
+      "passed": 2,
+      "failed": 0
+    },
+    "search": {
+      "passed": 2,
+      "failed": 0
+    },
+    "ara-ui": {
+      "passed": 8,
+      "failed": 0
+    },
+    "calc-ui": {
+      "passed": 10,
+      "failed": 0
+    },
+    "privacy": {
+      "passed": 1,
+      "failed": 0
+    },
+    "install": {
+      "passed": 1,
+      "failed": 0
+    },
+    "update": {
+      "passed": 1,
+      "failed": 0
+    },
+    "security": {
+      "passed": 1,
+      "failed": 0
+    },
+    "offline": {
+      "passed": 1,
+      "failed": 0
+    },
+    "network": {
+      "passed": 1,
+      "failed": 0
+    },
+    "console": {
+      "passed": 1,
+      "failed": 0
+    }
+  },
+  "redMutationsKilled": "6/6",
+  "staticVerify": {
+    "returncode": 0,
+    "stdout": "· 항목 20개, 카테고리 5개, 계산 프로그램 9개, 아라 지식 20개\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n검증 통과 ✅",
+    "stderr": ""
+  },
+  "browser": {
+    "screenshots": [
+      "docs/v3/screenshots/01-home.png",
+      "docs/v3/screenshots/02-medical.png",
+      "docs/v3/screenshots/03-ara-sheet.png",
+      "docs/v3/screenshots/04-ara-guardrail.png",
+      "docs/v3/screenshots/05-calc-form.png",
+      "docs/v3/screenshots/06-calc-result.png",
+      "docs/v3/screenshots/07-calc-2027.png",
+      "docs/v3/screenshots/08-install.png",
+      "docs/v3/screenshots/09-high-contrast.png",
+      "docs/v3/screenshots/10-font-xlarge.png",
+      "docs/v3/screenshots/11-desktop-home.png"
+    ],
+    "console_errors": [],
+    "external_requests": []
+  },
+  "sha256": {
+    "index.html": "2e0712d701e9f8ac3281f3624dbe02abeaae60ffa6ded57982e3453748ada504",
+    "assets/styles.css": "660a8c07a96320a3e465c52cfc5b59bdf109fadaeb1c7397972ef014864afdf3",
+    "js/app.js": "ba7143a82f5bf1402c5e93a8f0b2cb1af1f48444d37b522ec6aab4499c1557c2",
+    "js/ara.js": "1af9ed664567073a1c0a2904b46f62c7ebe689d7a3659c4bbcc0a953675bb357",
+    "js/calculator.js": "6059b82793eae43edad3990bb28fb9bcf8831f76ce817a65e4bf4ddd9e5943c4",
+    "data/info.json": "fb02c8ce85dab91511aeeaf8d515c0360cc3e22ec63f95c34ac1bc95a003843c",
+    "data/welfare_rules.json": "69cafba4f2cd95e271d6ef5e7db2f828557d4516330912f21c54c7681546b5d6",
+    "data/ara_knowledge.json": "afc6ade3470bcc9bb2fca7a130a2bcbfb5ccb002d51a0042f52100074f518259",
+    "data/news.json": "38036671da22a1b3e46af8443393b2344ef1c66d12b01905552d1b0db1488a16",
+    "sw.js": "e8efe3814ee9b703c6fdbad38b59a7dd586b692036caf3940a1169be944346d0",
+    "version.json": "69a42c5d090de1d1a6092d8fe9f8558afa0f924aa0a5e129e5f3ffb5aeee30bb",
+    "manifest.webmanifest": "b9ff899ed96998329ae5c339d43918b56dd90b283f7588c81d3871b56b7d2b9b",
+    "scripts/verify.py": "86aae7f0f8fa74b647166c53e1e596af4cbd6d1fe903ef13e33454fb10262c28"
+  },
+  "tests": [
+    {
+      "group": "static",
+      "name": "scripts/verify.py 구조·보안 검사",
+      "ok": true,
+      "detail": "· 항목 20개, 카테고리 5개, 계산 프로그램 9개, 아라 지식 20개\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n검증 통과 ✅"
+    },
+    {
+      "group": "calc-unit",
+      "name": "기준 중위소득 2026·2027 표값",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "공식 4대 급여 선정기준(2026·2027)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "기초생활 소득인정액 — 주거 8,000만·금융 1,000만·소득 50만",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "기준표 결과 — 충족/경계/초과 분류",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "부채 차감·기본재산 공제·한도 초과 주거재산 일반재산 전환",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "장애인연금 소득인정액 — 단독/부부·중증 조건",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "장애인연금 근로소득 공제(95만 원 후 30%)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "긴급복지 — 소득·재산·금융재산 3중 기준",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "여수시 신장장애인 의료비 — 중위 120%·중증·여수 거주",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "에너지바우처 — 수급 여부·장애 조건",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "2027 기준 — 4대 급여 확정, 나머지 잠정 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "경계 판정 — 정확히 기준선/1원 초과/15% 초과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "입력 정규화 — 음수·범위 밖·잘못된 값",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "RED-1: 생계급여 선정기준을 낮게 바꾸면 경계→초과로 뒤집혀 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "RED-2: 재산 환산율을 0으로 바꾸면 소득인정액 검사가 잡는다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "RED-3: 장애인연금 단독 선정기준액을 올리면 초과→충족으로 뒤집혀 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "RED-4: 장애인연금 부부 기준을 바꾸면 부부 케이스가 잡는다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "RED-5: 긴급복지 주거용 재산 공제를 없애면 재산 기준 초과로 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-unit",
+      "name": "RED-6: 2027 기준 중위소득을 바꾸면 중위소득 검사가 잡는다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "스무 항목 모두 설명을 만들 수 있다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "카드 열기 — 여수시 신장장애인 의료비",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "후속 질문 — 서류",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "후속 질문 — 어디서 신청",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "후속 질문 — 금액",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "주제 전환 — 전기요금 감면 어떻게 신청해?",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "마감 D-day — 에너지바우처 2026-12-31",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "금액 — 장애인연금 월 최대 439,700원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "서류 직접 질문 — 여수시 신장장애인 의료비",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "응급 가드레일 — 숨이 차고 가슴이 아파 → 즉시 119",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "의료 가드레일 — 약 끊기",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "의료 가드레일 — 물/수치 숫자 요구",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "식사 정보 질문은 막지 않는다 — 칼륨 많은 음식",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "모르는 질문은 지어내지 않는다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "전역 의도 — 자격 계산기·설치·상담 전화",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "긴급복지 — 종전 문맥 없이도 129 안내",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "render",
+      "name": "홈 로드 및 준비 완료",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "render",
+      "name": "20개 항목 카드 렌더",
+      "ok": true,
+      "detail": "{'medical': 6, 'living': 5, 'transport': 4, 'care': 4, 'health': 1, 'highlights': 4, 'quick': 4, 'news': 8}"
+    },
+    {
+      "group": "render",
+      "name": "홈 핵심 카드 4개·자주 쓰는 전화 4개·소식",
+      "ok": true,
+      "detail": "{'medical': 6, 'living': 5, 'transport': 4, 'care': 4, 'health': 1, 'highlights': 4, 'quick': 4, 'news': 8}"
+    },
+    {
+      "group": "render",
+      "name": "확인 기준일 표시",
+      "ok": true,
+      "detail": "확인 기준일 2026-12-13 · 여수시·전라남도"
+    },
+    {
+      "group": "nav",
+      "name": "하단 6탭 이동 및 aria-selected",
+      "ok": true,
+      "detail": "{'medical': True, 'living': True, 'transport': True, 'care': True, 'calc': True, 'home': True}"
+    },
+    {
+      "group": "a11y",
+      "name": "글자 크기 3단계 순환",
+      "ok": true,
+      "detail": "large,xlarge,normal"
+    },
+    {
+      "group": "a11y",
+      "name": "고대비 모드 켜기/끄기",
+      "ok": true,
+      "detail": "high,normal"
+    },
+    {
+      "group": "search",
+      "name": "검색 '전기' 결과",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "group": "search",
+      "name": "검색어 지우면 홈 복귀",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-ui",
+      "name": "카드 탭 → 아라 바텀시트 + 설명",
+      "ok": true,
+      "detail": "여수시 신장장애인 의료비 지원\n\n아라의 설명 · 2026-12-13 확인 기준\n\n여수시에 사는 ‘장애 정도가 심한’ 신장장애인 중 소득이 기준 중위소득 120% 이하이면, 투석비·이식검사비·혈관수술비 본인부담의 50"
+    },
+    {
+      "group": "ara-ui",
+      "name": "아라 시트에 서류·링크·후속 칩",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-ui",
+      "name": "후속 질문 칩 '서류 뭐 필요해?' 즉시 응답",
+      "ok": true,
+      "detail": "드(장애인등록증)\n의료비 영수증·진료비 세부내역서\n건강보험료 납부확인서\n본인 명의 통장 사본\n신청서 (주민센터에 비치)\n\n서류는 기관마다 조금씩 다를 수 있어요. 방문 전에 전화로 한 번 더 확인하면 헛걸음을 줄일 수 있어요.\n\n복지로 서비스 안내\n↗\nQR\n여수시 누리집\n↗\nQR\n전라남도 신장장애인 지원 조례\n↗\nQR\n여수시 보도자료 (기존 링크)\n↗\nQR"
+    },
+    {
+      "group": "ara-ui",
+      "name": "아라 닫기",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-ui",
+      "name": "카드 길게 누르기 → 아라가 해당 제도 설명",
+      "ok": true,
+      "detail": "전기요금 복지할인\n\n아라의 설명 · 2026-12-13 확인 기준\n\n‘장애 정도가 심한 장애인’이 있는 가구는 주택용 전기요금을 매달 한도까지 깎아 줘요. 월 최대 16,000원, 7~9월은 20,000원이에요. 자"
+    },
+    {
+      "group": "ara-ui",
+      "name": "아라 입력 질문 → 에너지바우처 D-day",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-ui",
+      "name": "응급 입력 → 119 긴급 말풍선",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-ui",
+      "name": "약 끊기 질문 → 의료진 안내",
+      "ok": true,
+      "detail": "의료진에게 확인해 주세요\n\n약은 마음대로 끊거나 바꾸면 위험해요. 담당 의료진이나 약사에게 먼저 확인해 주세요.\n\n아라는 콩케어에 들어 있는 복지 정보로 안내해요. 의료 진단·처방이 아니며, 최종 판정과 금액은 복지"
+    },
+    {
+      "group": "calc-ui",
+      "name": "계산 결과: 생계급여 충족·장애인연금 충족",
+      "ok": true,
+      "detail": "충족 가능성 높음 / 충족 가능성 높음"
+    },
+    {
+      "group": "calc-ui",
+      "name": "계산 요약에 중위소득·소득인정액 표시",
+      "ok": true,
+      "detail": "모의 계산 결과 · 2026년 기준 충족 가능성 8 확인 필요 1  기준 중위소득(1인) 2,564,238원 · 기초생활 소득인정액 800,000원  월 소득 800,000원 + 재산 환산 0원 (주거 0원 + 일반 0원 + 금융 0원) · 장애인연금 소득인정액 800,000원"
+    },
+    {
+      "group": "calc-ui",
+      "name": "생계급여 기준선 820,556원 대비 800,000원",
+      "ok": true,
+      "detail": "기준 820,556원 · 기초생활 소득인정액 800,000원"
+    },
+    {
+      "group": "calc-ui",
+      "name": "9개 프로그램 결과 카드",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-ui",
+      "name": "긴급복지 금융재산 0·소득 낮음 → 충족",
+      "ok": true,
+      "detail": "충족 가능성 높음"
+    },
+    {
+      "group": "calc-ui",
+      "name": "모의계산·복지로·주민센터 고지",
+      "ok": true,
+      "detail": "참고용 모의 계산입니다. 2026~2027년 공개 기준에 따른 모의 계산(참고용)이며 최종 판정은 복지로·주민센터 확인이 필요합니다. 실제 소득인정액은 근로소득공제·가구특성별 지출·자동차 등에 따라 달라질 수 있습니"
+    },
+    {
+      "group": "privacy",
+      "name": "계산기 입력값을 localStorage에 저장하지 않음",
+      "ok": true,
+      "detail": "['kc.font', 'kc.contrast', 'kc.info', 'kc.news', 'kc.ara', 'kc.tab', 'kc.rules', 'kc.infoVer']"
+    },
+    {
+      "group": "calc-ui",
+      "name": "2027 기준 전환 → 생계급여 875,533원",
+      "ok": true,
+      "detail": "기준 875,533원 · 기초생활 소득인정액 800,000원"
+    },
+    {
+      "group": "calc-ui",
+      "name": "2027 잠정 기준 배지 표시(5개)",
+      "ok": true,
+      "detail": "provs=5"
+    },
+    {
+      "group": "calc-ui",
+      "name": "입력 지우기 → 결과 숨김·연도 2026 복귀",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "calc-ui",
+      "name": "결과 화면에서 아라 열기",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "install",
+      "name": "?install=1 → 설치 안내 시트와 QR",
+      "ok": true,
+      "detail": "https://kongcare.vercel.app/?install=1\n\n설치 버튼이 곧 나타납니다. 잠시 뒤에도 안 보이면 아래 순서대로 해 주세요.\n\n1\n휴대폰 카메라로 위 QR"
+    },
+    {
+      "group": "update",
+      "name": "새 dataVersion → 새로고침 없이 정보 반영",
+      "ok": true,
+      "detail": "산정특례 — 투석·이식 진료비 본인부담 10% [LIVE-UPDATED]"
+    },
+    {
+      "group": "security",
+      "name": "악성 HTML은 텍스트로만 표시(실행 0)",
+      "ok": true,
+      "detail": "xss=None imgs=0 title=<img src=x onerror=\"window.__xss=1\">산정특례"
+    },
+    {
+      "group": "offline",
+      "name": "오프라인 새로고침에도 카드·아라·계산기 동작",
+      "ok": true,
+      "detail": "cards=6, ara=True, status=충족 가능성 높음, caches=['kongcare-v3.0.0']"
+    },
+    {
+      "group": "network",
+      "name": "외부 도메인 요청 0건 (로컬 서버만)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "console",
+      "name": "브라우저 콘솔 오류 0건",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "environment": {
+    "python": "3.12.16",
+    "platform": "linux",
+    "note": "로컬 HTTP 서버 + Playwright Chromium. 외부 유료 API 호출 없음($0)."
+  }
+}
