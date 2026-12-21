@@ -3,6 +3,10 @@
  * - 외부 AI·서버 호출 없음. 의료 진단·처방·수치 판정·약 조절은 가드레일로 거절합니다.
  * - v3.1: 가족 공유·외부 AI 연결 요청은 바텀시트 안 '1방 큰 동의 창'(큰 글씨·고대비·[네, 허락할게요])을 거쳐야 실행됩니다.
  * - v3.3: 피클식 통화 풀스크린(#callScreen — 어두운 청록 단색·아바타·이름·타이머·스피커/종료/음소거) + 말하기 전체화면(#voiceFull — 200px 원형 버튼·조회·기록 자동, 호출·발신·전송은 확인 1탭).
+ * - v3.3.1 (실기기 #61052·#61065·#61086 핫픽스): Android Chrome 음성 먹통 수리 —
+ *   ① 통화/말하기 클릭 제스처 안에서 speechSynthesis 곧바로 발화(잠금 해제) ② cancel→speak 씹힘 방지 80ms 간격
+ *   ③ 발화 전 인식 정지·onend 뒤 재시작(충돌 방지) ④ 통화 중 onend 250ms 자동 재시작 + 오류 원인 표시
+ *   ⑤ onstart 1.5초 안 오면 바로 듣기로 넘어가는 짧은 failsafe ⑥ 음성 미지원·차단 시 큰 [글로 물어보기] 버튼.
  */
 (function () {
   'use strict';
@@ -37,6 +41,11 @@
       var pendingGreeting = '';
       var pendingVfStart = false;
       var speakFailsafe = null;
+      var speechUnlocked = false;
+      var speakSeq = 0;
+      var voiceRestartTimer = null;
+      var voiceStartedAt = 0;
+      var quickEndCount = 0, quickEndWindowStart = 0;
       var WARM_LINE = '일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.';
       var VF_WARM_LINE = '확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.';
       /* v3.3 통화 풀스크린 상태 */
@@ -48,6 +57,37 @@
          [📞 아라 통화]는 아라가 뿅 튀어나와 연속 음성 인식 + TTS 답변으로 전화 통화하듯 이어지는 모드입니다. ===== */
       function voiceSupported() {
         return typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+      }
+      /* ===== v3.3.1 Android Chrome 음성 헬퍼 =====
+         - getSynth/makeUtterance: speechSynthesis·목소리 프리셋 적용을 한 곳으로
+         - unlockSpeech: 사용자 클릭(제스처) 안에서 빈 발화로 음성 잠금을 풀어 둠
+         - speakWithGap: cancel 직후 곧바로 speak 하면 새 발화가 씹히는 Android Chrome 버그 방지(80ms 간격, 필요할 때만 cancel) */
+      function getSynth() {
+        try { return (typeof window !== 'undefined' && window.speechSynthesis) ? window.speechSynthesis : null; } catch (e) { return null; }
+      }
+      function makeUtterance(text) {
+        var u = new window.SpeechSynthesisUtterance(text);
+        if (window.KongCareVoice && typeof window.KongCareVoice.apply === 'function') window.KongCareVoice.apply(u);
+        else { u.lang = 'ko-KR'; u.rate = 0.92; u.pitch = 1; }
+        return u;
+      }
+      function unlockSpeech() {
+        var synth = getSynth();
+        if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return;
+        try {
+          if (speechUnlocked) return;
+          var u = new window.SpeechSynthesisUtterance(' ');
+          u.lang = 'ko-KR'; u.rate = 1; u.pitch = 1; u.volume = 0.01;
+          try { if (typeof synth.getVoices === 'function') synth.getVoices(); } catch (e) { /* ignore */ }
+          var busy = false;
+          try { busy = !!(synth.speaking || synth.pending); } catch (e2) { busy = false; }
+          if (busy) { try { synth.cancel(); } catch (e3) { /* ignore */ } }
+          synth.speak(u);
+          speechUnlocked = true;
+        } catch (e) { /* ignore */ }
+      }
+      function isSynthBusy(synth) {
+        try { return !!(synth && (synth.speaking || synth.pending)); } catch (e) { return false; }
       }
       function canUseVoice(raw) {
         try { var o = JSON.parse(raw || 'null'); return !!(o && o.granted === true); } catch (e) { return false; }
@@ -73,21 +113,32 @@
         if (!text) { if (typeof onDone === 'function') onDone(); return false; }
         /* v3.3.0 1회전 수리: 통화 중 스피커를 꺼 두었으면 답변을 읽지 않고 바로 듣기로 돌아감 */
         if (callMode && !callSpeakerOn) { if (typeof onDone === 'function') onDone(); return false; }
-        var synth = window.speechSynthesis;
+        var synth = getSynth();
         if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') { if (typeof onDone === 'function') onDone(); return false; }
+        /* v3.3.1: Android Chrome은 인식(마이크)과 발화(스피커)가 동시에 열려 있으면 마이크가 잠기거나 자기 목소리를 다시 듣습니다 → 발화 전에 인식 정지 */
+        if (voiceListening || voiceRec) { try { stopVoice(true); } catch (e) { /* ignore */ } }
         try {
-          synth.cancel();
-          var u = new window.SpeechSynthesisUtterance(text);
-          if (window.KongCareVoice && typeof window.KongCareVoice.apply === 'function') window.KongCareVoice.apply(u);
-          else { u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1; }
+          var mySeq = ++speakSeq;
+          var u = makeUtterance(text);
           var done = false;
           var failsafe = null;
-          var finish = function () { if (done) return; done = true; if (failsafe) { clearTimeout(failsafe); failsafe = null; } if (typeof onDone === 'function') onDone(); };
+          var finish = function () {
+            if (done) return; done = true;
+            if (failsafe) { clearTimeout(failsafe); failsafe = null; }
+            if (mySeq !== speakSeq) return;
+            if (typeof onDone === 'function') onDone();
+          };
           u.onend = finish; u.onerror = finish;
           /* v3.3.0 1회전 수리: onend가 오지 않는 기기에서 통화가 '아라가 말하는 중…'에 멈추지 않도록 안전 타이머 */
           failsafe = setTimeout(finish, Math.min(18000, 5000 + text.length * 70));
           if (callMode) setCallStatus('아라가 말하는 중…');
-          synth.speak(u);
+          /* v3.3.1: 필요할 때만 cancel + 80ms 간격 뒤 speak (cancel 직후 speak 씹힘 방지) */
+          var busy = isSynthBusy(synth);
+          if (busy) { try { synth.cancel(); } catch (e) { /* ignore */ } }
+          setTimeout(function () {
+            if (mySeq !== speakSeq || done) return;
+            try { synth.speak(u); } catch (e) { finish(); }
+          }, 80);
           return true;
         } catch (e) { if (typeof onDone === 'function') onDone(); return false; }
       }
@@ -95,8 +146,8 @@
         if (callMode && callSpeakerOn) setCallStatus('말씀하세요…');
         if (!callMode || voiceListening || callMuted) return;
         setTimeout(function () {
-          if (callMode && !voiceListening && !callMuted) startVoice();
-        }, 280);
+          if (callMode && !voiceListening && !voiceRec && !callMuted) startVoice();
+        }, 250);
       }
       function appendVoiceNotice(text) {
         var bubble = api.el('div', { class: 'bubble' }, [api.el('p', { class: 'b-note', text: text })]);
@@ -154,7 +205,7 @@
               var cons = $('#callConsent'); if (cons) cons.hidden = true;
               appendVoiceNotice('이제 말씀하세요. ' + assistantName() + '가 듣고 답을 읽어 드려요. 통화를 끝내려면 빨간 [종료] 버튼을 누르세요.');
             }
-            speakAndListen(g);
+            speakAndListen(g, true);
           } else startVoice();
         });
         deny.addEventListener('click', function () {
@@ -174,11 +225,12 @@
       }
       function showVoiceFallback(code) {
         if (callMode) {
-          var msgC = code === 'denied' ? '마이크 권한이 거부됐어요. 휴대폰 설정에서 마이크를 허용해 주세요.' : (code === 'unsupported' ? '이 브라우저는 말로 통화하기 어려워요. 글로 물어봐 주세요.' : '말씀을 알아듣지 못했어요. 다시 말씀해 주세요.');
+          var msgC = code === 'denied' ? '마이크 권한이 차단됐어요. 휴대폰 설정에서 마이크를 허용해 주세요.' : (code === 'unsupported' ? '이 브라우저는 말로 통화하기 어려워요. [글로 물어보기]를 눌러 주세요.' : '말씀을 알아듣지 못했어요. 다시 말씀해 주세요.');
           setCallStatus(msgC);
           if (code === 'denied' || code === 'unsupported') {
             callMuted = true;
             var muc = callEl('callMute'); if (muc) { muc.setAttribute('aria-pressed', 'true'); muc.classList.add('on'); }
+            showCallTextBtn();
           }
           updateVoiceUI(false);
           return;
@@ -195,6 +247,8 @@
         api.toast(code === 'unsupported' ? '이 브라우저는 말로 묻기를 지원하지 않아요' : (code === 'denied' ? '마이크 권한이 거부됐어요. 글로 물어보세요' : '다시 말씀해 주세요'));
         var inp = $('#araInput'); if (inp && inp.focus) { try { inp.focus(); } catch (e) { /* ignore */ } }
       }
+      function showCallTextBtn() { var b = callEl('callTextBtn'); if (b) b.hidden = false; }
+      function hideCallTextBtn() { var b = callEl('callTextBtn'); if (b) b.hidden = true; }
       function handleVoiceResult(text) {
         var q = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
         if (!q) return false;
@@ -203,11 +257,27 @@
         return true;
       }
       function stopVoice(abort) {
-        try { if (voiceRec && typeof voiceRec.stop === 'function') { if (abort && voiceRec.abort) voiceRec.abort(); else voiceRec.stop(); } } catch (e) { /* ignore */ }
+        var r = voiceRec;
         voiceListening = false; voiceRec = null;
+        if (voiceRestartTimer) { clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
+        try { if (r && typeof r.stop === 'function') { if (abort && r.abort) r.abort(); else r.stop(); } } catch (e) { /* ignore */ }
         updateVoiceUI(false);
       }
-      function startVoice() {
+      function scheduleVoiceRestart(delay, force) {
+        if (!callMode || callMuted) return;
+        if (voiceRestartTimer) { clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
+        voiceRestartTimer = setTimeout(function () {
+          voiceRestartTimer = null;
+          if (!callMode || callMuted || voiceListening || voiceRec) return;
+          if (isSynthBusy(getSynth())) {
+            if (!force) return; /* 발화가 아직 끝나지 않았으면 발화 쪽(onend)이 다시 이어 갑니다 */
+            try { getSynth().cancel(); } catch (e) { /* ignore */ }
+          }
+          setCallStatus('말씀하세요…');
+          startVoice(!!force);
+        }, typeof delay === 'number' ? delay : 250);
+      }
+      function startVoice(force) {
         if (!voiceSupported()) { showVoiceFallback('unsupported'); return false; }
         if (!hasVoiceConsent()) {
           if (callMode) {
@@ -220,11 +290,14 @@
           return false;
         }
         if (voiceListening) { stopVoice(false); return false; }
+        /* v3.3.1: Android Chrome은 TTS가 말하는 중에 마이크를 열면 자기 목소리를 다시 듣거나 마이크가 잠깁니다 → 끝난 뒤에 시작
+           단, onstart 1.5초 failsafe로 넘어온 force 시작은 stuck TTS를 기다리지 않고 바로 듣기로 갑니다 */
+        if (!force && isSynthBusy(getSynth())) { if (callMode) scheduleVoiceRestart(250, true); return false; }
         try {
           var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           var rec = new SR();
           rec.lang = 'ko-KR'; rec.interimResults = false; rec.continuous = !!callMode; rec.maxAlternatives = 1;
-          voiceRec = rec; voiceListening = true; updateVoiceUI(true);
+          voiceRec = rec; voiceListening = true; voiceStartedAt = Date.now(); updateVoiceUI(true);
           if (callMode) setCallStatus('말씀하세요…');
           rec.onresult = function (ev) {
             var text = '';
@@ -239,10 +312,33 @@
             if (code === 'not-allowed' || code === 'service-not-allowed') showVoiceFallback('denied');
             else if (code === 'no-speech') {
               api.toast('말씀이 들리지 않았어요. 다시 눌러 말씀해 주세요.');
-              if (callMode && !callMuted) setTimeout(function () { if (callMode && !callMuted && !voiceListening) startVoice(); }, 600);
+              if (callMode && !callMuted) scheduleVoiceRestart(600);
+            } else if (code === 'network') {
+              if (callMode) { setCallStatus('음성 인식 연결이 잠시 안 돼요. 다시 말씀하시거나 글로 물어보세요.'); showCallTextBtn(); }
+              else showVoiceFallback('error');
+            } else if (code === 'audio-capture') {
+              if (callMode) { setCallStatus('마이크를 찾지 못했어요. 다른 앱이 마이크를 쓰고 있는지 확인해 주세요.'); showCallTextBtn(); }
+              else showVoiceFallback('error');
             } else if (code !== 'aborted') showVoiceFallback('error');
           };
-          rec.onend = function () { voiceListening = false; voiceRec = null; updateVoiceUI(false); };
+          rec.onend = function () {
+            var wasListening = voiceListening;
+            voiceListening = false; voiceRec = null; updateVoiceUI(false);
+            if (!callMode || callMuted || !wasListening) return;
+            /* v3.3.1: Android Chrome은 continuous=true여도 한 번 말하거나 조용해지면 onend가 옵니다 → 통화가 '말씀하세요…'에 멈추지 않게 250ms 뒤 재시작 */
+            var now = Date.now();
+            if (voiceStartedAt && now - voiceStartedAt < 1200) {
+              if (!quickEndCount || now - quickEndWindowStart > 6000) { quickEndCount = 0; quickEndWindowStart = now; }
+              quickEndCount += 1;
+            } else { quickEndCount = 0; }
+            if (quickEndCount >= 4) {
+              quickEndCount = 0;
+              setCallStatus('마이크가 계속 멈춰요. 아래 [글로 물어보기]를 눌러 주세요.');
+              showCallTextBtn();
+              return;
+            }
+            scheduleVoiceRestart(250);
+          };
           rec.start();
           return true;
         } catch (e) {
@@ -291,25 +387,57 @@
         $('#araLog').appendChild(msg);
         scrollLog();
       }
-      function speakAndListen(greetText) {
-        var go = function () {
+      function speakAndListen(greetText, fromGesture) {
+        var go = function (force) {
           if (speakFailsafe) { clearTimeout(speakFailsafe); speakFailsafe = null; }
-          if (!voiceListening && (araOpen || callMode) && !callMuted) startVoice();
+          if (force) {
+            /* v3.3.1: 음성이 먹통인 기기에서 무음 대기하지 않도록, 걸린 TTS를 건너뛰고 바로 듣기 시작 */
+            var st = getSynth(); try { if (st && (st.speaking || st.pending)) st.cancel(); } catch (eC) { /* ignore */ }
+          }
+          if (!voiceListening && !voiceRec && (araOpen || callMode) && !callMuted) startVoice(!!force);
         };
         if (!callSpeakerOn) { go(); return true; }
-        var synth = window.speechSynthesis;
+        var synth = getSynth();
         if (synth && typeof window.SpeechSynthesisUtterance === 'function') {
           try {
-            synth.cancel();
-            var u = new window.SpeechSynthesisUtterance(greetText);
-            if (window.KongCareVoice && typeof window.KongCareVoice.apply === 'function') window.KongCareVoice.apply(u);
-            else { u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1; }
-            var done = false;
-            var fin = function () { if (done) return; done = true; go(); };
+            /* v3.3.1: 발화 전에 인식(마이크)을 반드시 멈춰 자기 목소리 재인식·마이크 잠금 충돌을 막습니다 */
+            if (voiceListening || voiceRec) { try { stopVoice(true); } catch (e0) { /* ignore */ } }
+            var mySeq = ++speakSeq;
+            var u = makeUtterance(greetText);
+            var started = false, done = false;
+            var startShortTimer = null;
+            var fin = function () {
+              if (done) return; done = true;
+              if (speakFailsafe) { clearTimeout(speakFailsafe); speakFailsafe = null; }
+              if (startShortTimer) { clearTimeout(startShortTimer); startShortTimer = null; }
+              if (mySeq !== speakSeq) return;
+              go();
+            };
+            u.onstart = function () { started = true; if (startShortTimer) { clearTimeout(startShortTimer); startShortTimer = null; } };
             u.onend = fin; u.onerror = fin;
-            speakFailsafe = setTimeout(fin, 8000);
             if (callMode) setCallStatus('아라가 말하는 중…');
-            synth.speak(u);
+            var busy = isSynthBusy(synth);
+            if (fromGesture && !busy) {
+              /* v3.3.1: 통화 버튼 클릭(사용자 제스처) 순간에 첫 인사를 곧바로 발화 → Android Chrome 무음 차단·음성 잠금 해제 */
+              try { synth.speak(u); speechUnlocked = true; } catch (e1) { fin(); return true; }
+            } else {
+              /* cancel 직후 바로 speak 하면 씹히는 Android Chrome 버그 방지: 필요할 때만 cancel + 80ms 간격 */
+              if (busy) { try { synth.cancel(); } catch (e2) { /* ignore */ } }
+              setTimeout(function () {
+                if (mySeq !== speakSeq || done) return;
+                try { synth.speak(u); } catch (e3) { fin(); }
+              }, 80);
+            }
+            /* v3.3.1: speechSynthesis가 안 먹혀 onstart가 1.5초 안에 안 오면 무음 대기하지 않고 바로 듣기로 넘어갑니다 */
+            startShortTimer = setTimeout(function () {
+              startShortTimer = null;
+              if (!started && !done) {
+                done = true;
+                if (speakFailsafe) { clearTimeout(speakFailsafe); speakFailsafe = null; }
+                if (mySeq === speakSeq) go(true);
+              }
+            }, 1500);
+            speakFailsafe = setTimeout(fin, Math.min(18000, 5000 + greetText.length * 70));
             return true;
           } catch (e) { /* fall through */ }
         }
@@ -365,11 +493,16 @@
         var was = callMode;
         callMode = false;
         pendingGreeting = '';
+        speakSeq += 1;
+        quickEndCount = 0; voiceStartedAt = 0;
+        if (speakFailsafe) { clearTimeout(speakFailsafe); speakFailsafe = null; }
+        if (voiceRestartTimer) { clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
         stopCallClock();
         stopVoice(true);
         try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
         hideCallScreenOnly();
         var cons = callEl('callConsent'); if (cons) cons.hidden = true;
+        hideCallTextBtn();
         var tm = callEl('callTimer'); if (tm) tm.textContent = '0:00';
         callSeconds = 0; callMinimized = false;
         updateVoiceUI(false);
@@ -381,25 +514,31 @@
         callMinimized = false;
         callMuted = false;
         callSpeakerOn = true;
+        quickEndCount = 0; voiceStartedAt = 0;
+        hideCallTextBtn();
         openCallScreen();
         startCallClock();
         var g = contextGreeting();
         appendGreeting(g.text);
         if (!voiceSupported()) {
-          setCallStatus('이 브라우저는 말로 통화하기 어려워요. 왼쪽 위 ‹ 버튼으로 통화 화면을 접으면 입력칸에 글로 물어볼 수 있어요.');
+          /* v3.3.1: 음성 미지원 브라우저 → 큰 [글로 물어보기] 버튼으로 바로 글 입력으로 이어지게 */
+          setCallStatus('이 브라우저는 말로 통화하기 어려워요. [글로 물어보기]를 누르면 입력칸에 글로 물어볼 수 있어요.');
+          showCallTextBtn();
           updateVoiceUI(false);
           return true;
         }
         if (!hasVoiceConsent()) {
+          unlockSpeech(); /* 클릭 제스처 안에서 음성 잠금 해제 */
           pendingGreeting = g.text;
           var cons = callEl('callConsent'); if (cons) cons.hidden = false;
-          setCallStatus('마이크 허락을 기다리는 중…');
+          setCallStatus('마이크 허락을 기다리는 중… 아래 [네, 말해볼게요]를 눌러 주세요');
           updateVoiceUI(false);
           return true;
         }
         updateVoiceUI(false);
         setCallStatus('연결 중…');
-        speakAndListen(g.text);
+        /* v3.3.1: 클릭 핸들러 안에서 동기적으로 첫 인사 발화(제스처 발화 = 잠금 해제) */
+        speakAndListen(g.text, true);
         return true;
       }
       function toggleCallMode() {
@@ -411,6 +550,7 @@
         var sp = callEl('callSpeaker');
         if (sp) { sp.setAttribute('aria-pressed', callSpeakerOn ? 'true' : 'false'); sp.classList.toggle('off', !callSpeakerOn); }
         if (!callSpeakerOn) {
+          speakSeq += 1;
           try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
           if (callMode) setCallStatus('스피커 꺼짐 — 아라 목소리가 나오지 않아요');
           if (callMode && !voiceListening && !callMuted) startVoice();
@@ -434,18 +574,23 @@
       function toggleCallExpand() {
         var btn = callEl('callExpand');
         var scr = callEl('callScreen');
+        /* v3.3.1: 전체화면 실패·미지원이 통화 흐름을 막지 않게 조용히 넘어갑니다 */
         try {
           if (!document.fullscreenElement) {
-            if (scr && scr.requestFullscreen) {
-              scr.requestFullscreen().then(function () {
-                if (btn) { btn.setAttribute('aria-pressed', 'true'); btn.setAttribute('aria-label', '통화 화면 원래대로'); }
-              }).catch(function () { api.toast('이 화면에서는 크게 보기를 지원하지 않아요'); });
-            } else api.toast('이 화면에서는 크게 보기를 지원하지 않아요');
-          } else if (document.exitFullscreen) {
-            document.exitFullscreen();
+            if (scr && typeof scr.requestFullscreen === 'function') {
+              var p = scr.requestFullscreen();
+              if (p && typeof p.then === 'function') {
+                p.then(function () {
+                  if (btn) { btn.setAttribute('aria-pressed', 'true'); btn.setAttribute('aria-label', '통화 화면 원래대로'); }
+                }).catch(function () { /* 전체화면 거부돼도 통화는 그대로 */ });
+              }
+            }
+          } else if (typeof document.exitFullscreen === 'function') {
+            var p2 = document.exitFullscreen();
+            if (p2 && typeof p2.then === 'function') p2.catch(function () { /* ignore */ });
             if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', '통화 화면 크게 보기'); }
           }
-        } catch (e) { api.toast('이 화면에서는 크게 보기를 지원하지 않아요'); }
+        } catch (e) { /* ignore */ }
       }
 
       /* ===== v3.3 말하기 전체화면 모드 (200px 원형 버튼 · 23.5px 글씨 · 조회·기록 자동, 호출·발신·전송은 확인 1탭) ===== */
@@ -483,6 +628,7 @@
         if (!skipHistory) { try { if (history.state && history.state.kcVoiceFull) history.back(); } catch (e) { /* ignore */ } }
       }
       function startVfVoice() {
+        unlockSpeech(); /* 클릭 제스처 안에서 음성 잠금 해제 */
         if (vfListening) { stopVfVoice(false); setVfStatus('멈췄어요. 다시 말하려면 버튼을 눌러 주세요'); return; }
         if (!voiceSupported()) { setVfStatus('이 브라우저는 말로 묻기를 지원하지 않아요. 하단 입력칸에 글로 물어봐 주세요.'); return; }
         if (!hasVoiceConsent()) {
@@ -492,6 +638,7 @@
           showVoiceConsent();
           return;
         }
+        if (isSynthBusy(getSynth())) { setVfStatus('아라가 말하는 중이에요… 끝나면 다시 눌러 주세요'); return; }
         try {
           var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           var rec = new SR();
@@ -538,14 +685,19 @@
         showVfResult(resp, q);
       }
       function speakVf(text) {
-        var synth = window.speechSynthesis;
+        var synth = getSynth();
         if (!synth || typeof window.SpeechSynthesisUtterance !== 'function' || !text) return;
         try {
-          synth.cancel();
-          var u = new window.SpeechSynthesisUtterance(text);
-          if (window.KongCareVoice && typeof window.KongCareVoice.apply === 'function') window.KongCareVoice.apply(u);
-          else { u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1; }
-          synth.speak(u);
+          /* v3.3.1: 발화 전에 인식 정지 + 필요할 때만 cancel + 80ms 간격 */
+          if (vfListening || vfRec) { try { stopVfVoice(true); } catch (e0) { /* ignore */ } }
+          var mySeq = ++speakSeq;
+          var u = makeUtterance(text);
+          var busy = isSynthBusy(synth);
+          if (busy) { try { synth.cancel(); } catch (e1) { /* ignore */ } }
+          setTimeout(function () {
+            if (mySeq !== speakSeq) return;
+            try { synth.speak(u); } catch (e2) { /* ignore */ }
+          }, 80);
         } catch (e) { /* ignore */ }
       }
       function showVfResult(resp, q) {
@@ -597,6 +749,7 @@
         if (box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
       }
       function onVoiceButton() {
+        unlockSpeech(); /* 클릭 제스처 안에서 음성 잠금 해제 */
         openVoiceFull();
         return true;
       }
@@ -605,7 +758,7 @@
         var st = api.getState();
         if (typeof KongCareAra === 'undefined' || !st || !st.info) { engine = null; return; }
         var knowledge = st.knowledge || { items: {}, guardrails: { medical: [] }, global: {}, suggestedQuestions: [] };
-        engine = KongCareAra.createEngine(knowledge, st.info);
+        engine = KongCareAra.createEngine(knowledge, st.info, { assistantName: assistantName() });
       }
 
       function scrollLog() {
@@ -839,26 +992,32 @@
       }
       function isOpen() { return araOpen; }
 
-      // 이벤트 바인딩
+      // 이벤트 바인딩 (v3.3.1: 요소 하나가 비어도 통화 버튼까지 바인딩이 끊기지 않게 안전 부착)
+      function onEl(sel, ev, fn) { var node = $(sel); if (node && typeof node.addEventListener === 'function') node.addEventListener(ev, fn); return node; }
       var abtn = $('#araBtn'); if (abtn) abtn.addEventListener('click', function () { open(null); });
-      var dv = $('#araDockVoice'); if (dv) dv.addEventListener('click', onVoiceButton);
-      var dc = $('#araDockCall'); if (dc) dc.addEventListener('click', toggleCallMode);
-      var scb = $('#araCallBtn'); if (scb) scb.addEventListener('click', toggleCallMode);
-      var avbtn = $('#araVoiceBtn'); if (avbtn) avbtn.addEventListener('click', onVoiceButton);
+      onEl('#araDockVoice', 'click', onVoiceButton);
+      onEl('#araDockCall', 'click', toggleCallMode);
+      onEl('#araCallBtn', 'click', toggleCallMode);
+      onEl('#araVoiceBtn', 'click', onVoiceButton);
       /* v3.3 통화 풀스크린 버튼 */
-      var cEnd = $('#callEnd'); if (cEnd) cEnd.addEventListener('click', endCall);
-      var cMin = $('#callMin'); if (cMin) cMin.addEventListener('click', minimizeCall);
-      var cExp = $('#callExpand'); if (cExp) cExp.addEventListener('click', toggleCallExpand);
-      var cSpk = $('#callSpeaker'); if (cSpk) cSpk.addEventListener('click', toggleCallSpeaker);
-      var cMut = $('#callMute'); if (cMut) cMut.addEventListener('click', toggleCallMute);
-      var cAllow = $('#callConsentAllow'); if (cAllow) cAllow.addEventListener('click', function () {
+      onEl('#callEnd', 'click', endCall);
+      onEl('#callMin', 'click', minimizeCall);
+      onEl('#callExpand', 'click', toggleCallExpand);
+      onEl('#callSpeaker', 'click', toggleCallSpeaker);
+      onEl('#callMute', 'click', toggleCallMute);
+      onEl('#callTextBtn', 'click', function () {
+        endCall();
+        if (!araOpen) open(null);
+        var inp = $('#araInput'); if (inp && inp.focus) { try { inp.focus(); } catch (e) { /* ignore */ } }
+      });
+      onEl('#callConsentAllow', 'click', function () {
         grantVoiceConsent();
         var cons = $('#callConsent'); if (cons) cons.hidden = true;
         var g = pendingGreeting; pendingGreeting = '';
         api.toast('말로 통화를 시작해요');
-        if (g) speakAndListen(g); else startVoice();
+        if (g) speakAndListen(g, true); else startVoice();
       });
-      var cDeny = $('#callConsentDeny'); if (cDeny) cDeny.addEventListener('click', function () {
+      onEl('#callConsentDeny', 'click', function () {
         var cons = $('#callConsent'); if (cons) cons.hidden = true;
         appendVoiceNotice('괜찮아요. 마이크 없이도 질문 단추나 입력창에 글로 물어볼 수 있어요.');
         endCall();
@@ -866,10 +1025,10 @@
         api.toast('괜찮아요. 입력칸에 글로 물어보세요');
       });
       /* v3.3 말하기 전체화면 버튼 */
-      var vfBig = $('#vfBig'); if (vfBig) vfBig.addEventListener('click', startVfVoice);
-      var vfTg = $('#vfToggle'); if (vfTg) vfTg.addEventListener('click', startVfVoice);
-      var vfDone = $('#vfDone'); if (vfDone) vfDone.addEventListener('click', function () { closeVoiceFull(); });
-      var vfClose = $('#vfClose'); if (vfClose) vfClose.addEventListener('click', function () { closeVoiceFull(); });
+      onEl('#vfBig', 'click', startVfVoice);
+      onEl('#vfToggle', 'click', startVfVoice);
+      onEl('#vfDone', 'click', function () { closeVoiceFull(); });
+      onEl('#vfClose', 'click', function () { closeVoiceFull(); });
       window.addEventListener('popstate', function () { if (vfOpen) closeVoiceFull(true); });
       document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
@@ -895,9 +1054,9 @@
         if (!araOpen) open(null);
         send(val);
       });
-      $('#araClose').addEventListener('click', close);
-      $('#araBack').addEventListener('click', function (e) { if (e.target === $('#araBack')) close(); });
-      $('#araForm').addEventListener('submit', function (e) {
+      onEl('#araClose', 'click', close);
+      onEl('#araBack', 'click', function (e) { if (e.target === $('#araBack')) close(); });
+      onEl('#araForm', 'submit', function (e) {
         e.preventDefault();
         var inp = $('#araInput');
         var val = inp ? inp.value : '';
@@ -907,7 +1066,7 @@
       });
 
       api.on('data:changed', function () { initEngine(); });
-      api.on('assistant:renamed', function () { updateVoiceUI(voiceListening); });
+      api.on('assistant:renamed', function () { initEngine(); updateVoiceUI(voiceListening); });
       initEngine();
 
       return {

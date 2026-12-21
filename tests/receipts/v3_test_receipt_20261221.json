@@ -1,11 +1,11 @@
 {
   "receipt": "KONGCARE-V3-SELFTEST",
-  "generatedAt": "2026-12-21T22:24:01.996766+09:00",
-  "durationSeconds": 148.59,
+  "generatedAt": "2026-12-21T22:49:38.609942+09:00",
+  "durationSeconds": 170.91,
   "result": "PASS",
   "summary": {
-    "total": 311,
-    "passed": 311,
+    "total": 333,
+    "passed": 333,
     "failed": 0
   },
   "groups": {
@@ -30,7 +30,7 @@
       "failed": 0
     },
     "v33-unit": {
-      "passed": 20,
+      "passed": 26,
       "failed": 0
     },
     "render": {
@@ -189,6 +189,22 @@
       "passed": 4,
       "failed": 0
     },
+    "v331-kakao": {
+      "passed": 2,
+      "failed": 0
+    },
+    "v331-android": {
+      "passed": 11,
+      "failed": 0
+    },
+    "v331-call": {
+      "passed": 2,
+      "failed": 0
+    },
+    "v331-name": {
+      "passed": 1,
+      "failed": 0
+    },
     "network": {
       "passed": 1,
       "failed": 0
@@ -198,7 +214,7 @@
       "failed": 0
     }
   },
-  "redMutationsKilled": "26/26",
+  "redMutationsKilled": "27/27",
   "staticVerify": {
     "returncode": 0,
     "stdout": "· 항목 20개, 카테고리 5개, 계산 프로그램 9개, 아라 지식 20개, 블록 9개\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n검증 통과 ✅",
@@ -257,22 +273,25 @@
       "docs/v3/screenshots/v33-07-guide-info.png",
       "docs/v3/screenshots/v33-08-ara-local.png",
       "docs/v3/screenshots/v33-09-keyboard.png",
-      "docs/v3/screenshots/v33-10-voice-settings.png"
+      "docs/v3/screenshots/v33-10-voice-settings.png",
+      "docs/v3/screenshots/v331-01-kakao-bar.png",
+      "docs/v3/screenshots/v331-02-call-consent.png",
+      "docs/v3/screenshots/v331-03-call-arise-answer.png"
     ],
     "console_errors": [],
     "external_requests": []
   },
   "sha256": {
-    "index.html": "e2dae4973bbf08ea472fc5f5c38ffcfafe7254309d539c7923b790a8efb4b773",
-    "assets/styles.css": "13adf704b9a4903799f510be354003fae17be4b485567ac06f159ee67f876122",
-    "js/core.js": "e215401f9b85cf9198e217cde121dbdd18380891c66a9eb6691d9f50c4e89161",
+    "index.html": "fdfd1d716d1066e431dcf42b152a8b01d0ff4826d0ca3685c52bfb57b061d58c",
+    "assets/styles.css": "9b0c6e84473327e9398979a9bed67069d173f524cf08c9d62d232914cea3c74c",
+    "js/core.js": "0b34294ab5265f65530135956da8a49a63c2fdfd0964f4fdf8dbd3cc840d52ff",
     "js/family.js": "095287ef4388c6f154eecd58073189879f8c54dca9744e27e13d1d265bc0ccac",
-    "js/app.js": "f764ee2044ce79ba51482246b3d73291ace24016acf8953702d5d0e8aa1792dc",
-    "js/ara.js": "c115fa2aeb4760c8205c2984cd4636f257a178ba1979d37554685ff4f74a26be",
+    "js/app.js": "ff6ac4510296e2822eea8e12a5bafff116830e1eb3988aa32f11f1fc7c2fa127",
+    "js/ara.js": "cbf88fc1b3de32ec445085a8907ca3539a936505219ed3d323f64dce081badfb",
     "js/calculator.js": "0186f389e31542929c04e41ca559b4ba62092f623c829abcb97b8b14e74ae3e3",
-    "blocks/manifest.json": "1411e6585d8a59d4f9183c694c9bb422dd9b98e84d233ecbe083104a42dfbc03",
+    "blocks/manifest.json": "de582143d50e35bf8f35bec9bf642e01b28748ee26e83b051d9a4d07f1d85b93",
     "blocks/welfare-calc/block.js": "c9249c307b0948b078d7f0e7a1088dfcc67e3300625906774ec18888e6960d0b",
-    "blocks/ara-ai/block.js": "24704434f50d9dffa7776f7a912c2bf3f206edbcfeab748d747029493e961a40",
+    "blocks/ara-ai/block.js": "450fbfca9e25ebf88854a507bd2225c0b47f5bfc7d2493afc8594b44522b6aa7",
     "blocks/hospital-link/block.js": "23333795e92a60c4fde7e8064dff08af7d1e4f120ba5c02da0b59d1d6f1208e6",
     "blocks/medication/block.js": "e4a71615db853a7a14ca3b2a85891af46cf843e032569b0f3b488807a46e141f",
     "blocks/lifestyle-trends/block.js": "c8761c257256a3c9c7266aa9cb4a6b17c3cb64cc3be80434ddad56a3f2a539c5",
@@ -282,15 +301,15 @@
     "blocks/town-contacts/block.js": "82cee4c8fa252674fa05ffbd8fc5675b903ed7025f14bb4eb4a56d7fe2ec4769",
     "data/info.json": "7315956582540f04a52dac17e8c854d56f380ec30c6def3ccbc623ea359706f4",
     "data/welfare_rules.json": "69cafba4f2cd95e271d6ef5e7db2f828557d4516330912f21c54c7681546b5d6",
-    "data/ara_knowledge.json": "727bd1731c3e83cfe78287c88e9ec2f2e3c34f5f41ffc590f74cf5d6ca599b66",
+    "data/ara_knowledge.json": "900e3e56e98f0ec31926eff6d6f45b275025940efa2bbfe110eaf6c5b6151ca5",
     "data/news.json": "efedbb9ae81a7a36aae3b8cb3893da42c308bca03b63b903eab0d3bb6c058f32",
     "data/hospitals.json": "78cd5a641b5b143717cc3b7926a7634c9a459f40e7b93b3ecd0f5b829aef8c6f",
     "data/taxi_link.json": "1f43d7ed5034b5c8635a96d80985164561fdb553ad6d5f048a441bc1678e6574",
     "data/town_contacts.json": "203b71aac7f1793f60bb81da43d6a4b58f3d68611c3c4b7e7e969285d3c3b75d",
-    "sw.js": "c5ca6581c45cc10601ccc58d0488a8f95b0008a35059773788587abb93ee045b",
-    "version.json": "418c15a181c042fef20061ba2536b6d5e2af1f14025932704ac2084fac1bc529",
+    "sw.js": "a0e14bbf66103cec35a98a898a8bdee0d2e969ba17743ba6ee1450264a0c8fdb",
+    "version.json": "f16d7a5e487720e0f029d39f9c12e0fc353201c901b793edc6b46e88bdd587fe",
     "manifest.webmanifest": "053b3241f7894238d9f711e853d2e28738932e254d0c6219757a1e085b366151",
-    "scripts/verify.py": "be67f506c38ee36f039c2cbb4ed729262b8b2733140ff98f0bba09aae7933ed0"
+    "scripts/verify.py": "f4b355a03844507b6bb7417a1ffbeb7ab0f1ad7c848b28000a143d8b9a015c33"
   },
   "tests": [
     {
@@ -799,7 +818,7 @@
     },
     {
       "group": "v33-unit",
-      "name": "V33-07 목소리 3칩 + 샘플 + voiceschanged 대기 + ko-KR 1종 폴백 문구",
+      "name": "V33-07 목소리 3칩 + 샘플 + voiceschanged 대기 + ko-KR 1종 폴백 문구 (v3.3.1 자연스러운 톤)",
       "ok": true,
       "detail": ""
     },
@@ -812,6 +831,42 @@
     {
       "group": "v33-unit",
       "name": "V33-09 cold 면책 문구 금지 + 따뜻한 1줄 고정 문구가 설정·계산기·체중에 있다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v33-unit",
+      "name": "V331-01 호칭·인사 오인식 자연 대응 — 아리야·아라야·알라·하라·아라·여보세요·누구야",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v33-unit",
+      "name": "V331-02 호칭 뒤 질문은 호칭만 걷어 내고 원래 질문으로 답한다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v33-unit",
+      "name": "V331-03 미인식 fallback 은 따뜻한 구어체(딱딱한 보고서체 0)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v33-unit",
+      "name": "V331-04 카톡·인앱 안내 바와 크롬 intent, 글로 물어보기 버튼이 DOM에 있고 기본 숨김",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v33-unit",
+      "name": "V331-05 앱 버전 3.3.1·블록 매니페스트 버전 3.3.1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v33-unit",
+      "name": "RED-27 (v3.3.1): 아리야를 fallback 으로 떨구면 잡힌다",
       "ok": true,
       "detail": ""
     },
@@ -1185,7 +1240,7 @@
       "group": "ai-connect",
       "name": "① 피클 선택 → 기기 저장 + 공식 스토어 링크만 표시",
       "ok": true,
-      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T13:22:04.796Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
+      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T13:47:20.452Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
     },
     {
       "group": "ai-connect",
@@ -1269,7 +1324,7 @@
       "group": "offline",
       "name": "오프라인 새로고침에도 카드·아라·계산기·병원블록 동작",
       "ok": true,
-      "detail": "cards=6, ara=True, status=충족 가능성 높음, visit=True, caches=['kongcare-v3.3.0']"
+      "detail": "cards=6, ara=True, status=충족 가능성 높음, visit=True, caches=['kongcare-v3.3.1']"
     },
     {
       "group": "family-ui",
@@ -1629,7 +1684,7 @@
       "group": "v32-ui",
       "name": "콜택시 선택 카드 ①~④ · 특별교통수단 고지 · 3/4 카드 1899-1110 · 5분 알림 · 바우처 +1 · 통화 메모",
       "ok": true,
-      "detail": "special=True inter=True timer={'until': 1797859673509, 'minutes': 5} rides=1 log=1"
+      "detail": "special=True inter=True timer={'until': 1797861193448, 'minutes': 5} rides=1 log=1"
     },
     {
       "group": "v32-ui",
@@ -1905,7 +1960,7 @@
       "group": "v32-beta",
       "name": "불편한 점 이 기기에 저장(kc.betaFeedback) — 저장만으로는 공유·전송 0",
       "ok": true,
-      "detail": "[{'id': 'bf-1797859407691', 'at': '2026-12-21T13:23:27.691Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
+      "detail": "[{'id': 'bf-1797860927430', 'at': '2026-12-21T13:48:47.431Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
     },
     {
       "group": "v32-beta",
@@ -2131,21 +2186,117 @@
     },
     {
       "group": "v33-voice2",
-      "name": "🔊 샘플 3~4초 1문장 재생 + 선택한 목소리에 맞는 rate·pitch 적용(천천히 또렷 0.75 / 차분한 여성 0.95·1.08)",
+      "name": "🔊 샘플 3~4초 1문장 재생 + 선택한 목소리에 맞는 자연스러운 rate·pitch 적용(천천히 또렷 0.85 / 차분한 여성 0.93·1.03)",
       "ok": true,
-      "detail": "sp1=[{'text': '안녕하세요, 아라예요. 오늘도 편안한 하루 보내세요.', 'rate': 0.75, 'pitch': 1, 'voice': '한국어 기본 음성', 'lang': 'ko-KR'}] sp2=[{'text': '안녕하세요, 아라예요. 오늘도 편안한 하루 보내세요.', 'rate': 0.95, 'pitch': 1.08, 'voice': '한국어 기본 음성', 'lang': 'ko-KR'}]"
+      "detail": "sp1=[{'text': '안녕하세요, 아라예요. 오늘도 편안한 하루 보내세요.', 'rate': 0.85, 'pitch': 1, 'voice': '한국어 기본 음성', 'lang': 'ko-KR'}] sp2=[{'text': '안녕하세요, 아라예요. 오늘도 편안한 하루 보내세요.', 'rate': 0.93, 'pitch': 1.03, 'voice': '한국어 기본 음성', 'lang': 'ko-KR'}]"
     },
     {
       "group": "v33-voice2",
       "name": "voiceschanged 후 목소리 2종 인식 → 차분한 여성=여성 음성·믿음직한 남성=남성 음성 매핑",
       "ok": true,
-      "detail": "note='목소리 2가지를 찾았어요. 골라서 🔊 샘플로 들어 보세요.' spoken=[('Yuna female ko-KR', 1.08), ('Gook male ko-KR', 0.82)]"
+      "detail": "note='목소리 2가지를 찾았어요. 골라서 🔊 샘플로 들어 보세요.' spoken=[('Yuna female ko-KR', 1.03), ('Gook male ko-KR', 0.9)]"
     },
     {
       "group": "v33-voice2",
       "name": "목소리 화면 브라우저 오류 0건",
       "ok": true,
       "detail": "[]"
+    },
+    {
+      "group": "v331-kakao",
+      "name": "카카오톡 인앱 UA → 상단 큰 크롬 전환 안내 바(카톡 문구·⋮ 다른 브라우저로 열기·크롬 intent 원터치·터치 48px↑)",
+      "ok": true,
+      "detail": "{'vis': True, 'title': '카카오톡 창에서는 말소리가 안 나올 수 있어요.', 'guide': '아래처럼 크롬으로 열어 주세요! (오른쪽 아래 ⋮ → 다른 브라우저로 열기)', 'href': 'intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end', 'btnH': 58, 'barH': 198, 'kind': 'kakaotalk', 'top': 69}"
+    },
+    {
+      "group": "v331-kakao",
+      "name": "[닫기] → 안내 바 닫힘·브라우저 오류 0",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "v331-android",
+      "name": "일반 Android Chrome UA → 카톡 안내 바 숨김(오탐 0)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v331-android",
+      "name": "하단 전화기 버튼을 가리는 요소 없음(elementFromPoint)",
+      "ok": true,
+      "detail": "{'ok': True, 'tag': 'svg', 'id': ''}"
+    },
+    {
+      "group": "v331-android",
+      "name": "휴대폰 크롬(412×915) 전화기 버튼 탭 → 통화 풀스크린 즉시 열림 + 상태 전환 + 클릭 제스처에서 음성 잠금 해제 발화",
+      "ok": true,
+      "detail": "{'open': '1', 'mode': True, 'status': '마이크 허락을 기다리는 중… 아래 [네, 말해볼게요]를 눌러 주세요', 'consentShown': True, 'calls': [{'fn': 'speak', 'text': ' ', 't': 1797860965262}], 'unlockOk': True}"
+    },
+    {
+      "group": "v331-android",
+      "name": "[네, 말해볼게요] 클릭 제스처 안에서 첫 인사 즉시 발화(지연 150ms 이하)·발화→듣기 시작 순서·씹힘 0",
+      "ok": true,
+      "detail": "delta=1 calls=['speak', 'sr.start']"
+    },
+    {
+      "group": "v331-android",
+      "name": "통화 중 '아리야' 오인식 → '네, 저 아라예요!' 반가운 응답·TTS·발화 전 인식 정지·끝나면 다시 듣기(통화 계속)",
+      "ok": true,
+      "detail": "calls=['sr.stop', 'speak', 'sr.start'] status=말씀하세요… log='지금 화면 안내지금 보고 계신 오늘에 대해 설명해 드릴게요. 어떤 점이 궁금하신가요?아리야네, 저 아라예요!투석 일정, 복지 혜택, 병원 전화, 콜택시 중 궁금한 걸 편하게 말씀해 주세요.'"
+    },
+    {
+      "group": "v331-android",
+      "name": "통화 중 SpeechRecognition이 결과 없이 onend로 죽어도 250ms 뒤 자동 재시작('말씀하세요…'에서 멈춤 0)",
+      "ok": true,
+      "detail": "{'starts': 1, 'status': '말씀하세요…', 'mode': True}"
+    },
+    {
+      "group": "v331-android",
+      "name": "마이크 차단(not-allowed) → '마이크 권한이 차단됐어요' 원인 표시 + 큰 [글로 물어보기] 버튼",
+      "ok": true,
+      "detail": "{'status': '마이크 권한이 차단됐어요. 휴대폰 설정에서 마이크를 허용해 주세요.', 'textBtn': True, 'muted': 'true'}"
+    },
+    {
+      "group": "v331-android",
+      "name": "[글로 물어보기] → 통화를 안전하게 끝내고 아라 글 입력 시트로 이동",
+      "ok": true,
+      "detail": "{'call': '0', 'ara': '1', 'mode': False}"
+    },
+    {
+      "group": "v331-android",
+      "name": "스피커 사용 중 통화 시작 → 필요할 때만 cancel + 80ms 간격 뒤 발화(Android Chrome cancel→speak 씹힘 0)",
+      "ok": true,
+      "detail": "names=['cancel', 'speak', 'sr.start'] gap=80 dropped=False"
+    },
+    {
+      "group": "v331-android",
+      "name": "Android Chrome 통화·음성 흐름 브라우저 오류 0건",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "v331-android",
+      "name": "TTS가 onstart/onend 없이 먹통이어도 1.5초 failsafe로 바로 SpeechRecognition 시작(무음 '아라가 말하는 중…' 멈춤 0)",
+      "ok": true,
+      "detail": "mid=0 end={'starts': 1, 'status': '말씀하세요…', 'spoke': '지금 보고 계신 오늘에 대해 설명해 드릴게요. 어떤 점이 궁금하신가요?|', 'mode': True} errs=[]"
+    },
+    {
+      "group": "v331-call",
+      "name": "아라 블록 첫 로드 실패(구버전 캐시·끊김) → 자동 재로드 복구 + 전화기 버튼 클릭 시 통화 풀스크린 열림",
+      "ok": true,
+      "detail": "hits=2 ctl=True open=1 errs=[]"
+    },
+    {
+      "group": "v331-call",
+      "name": "아라 블록을 끝내 못 불러와도 전화기 버튼 클릭이 죽지 않고 안내 토스트 표시(페이지 오류 0)",
+      "ok": true,
+      "detail": "toast='통화를 열지 못했어요. 화면을 새로고침(↻)한 뒤 다시 눌러 주세요.' errs=[]"
+    },
+    {
+      "group": "v331-name",
+      "name": "비서 이름을 '콩이'로 바꿔도 '콩이야' 호칭에 '네, 저 콩이예요!'로 반응",
+      "ok": true,
+      "detail": "카드를 누르면 서류·신청처·금액·마감을 쉽게 알려 드려요. ‘로컬 AI가 뭐야?’처럼 물어보셔도 돼요.\n\n콩이야\n네, 저 콩이예요!\n\n투석 일정, 복지 혜택, 병원 전화, 콜택시 중 궁금한 걸 편하게 말씀해 주세요."
     },
     {
       "group": "network",

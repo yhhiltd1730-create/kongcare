@@ -49,13 +49,39 @@
       s.async = false;
       s.setAttribute('data-block-src', src);
       s.onload = function () { resolve(true); };
-      s.onerror = function () { safeWarn('블록 스크립트를 불러오지 못했습니다: ' + src); resolve(false); };
+      s.onerror = function () {
+        safeWarn('블록 스크립트를 불러오지 못했습니다: ' + src);
+        /* v3.3.1: 실패한 script 태그를 남기면 재시도(loadScript/recoverAraBlock)가 이미 있는 것으로 오인 → 제거 */
+        try { if (s.parentNode) s.parentNode.removeChild(s); } catch (e) { /* ignore */ }
+        resolve(false);
+      };
       document.head.appendChild(s);
     });
   }
+  /* v3.3.1: manifest 요청이 멈춰 앱 전체(아라 블록 초기화)가 영영 멈추지 않도록 2.5초 타임아웃 + 기본 목록 폴백 */
+  var FALLBACK_MANIFEST = {
+    schemaVersion: '1.0.0',
+    core: { name: 'CareBlock', version: '3.3.1' },
+    blocks: [
+      { id: 'welfare-calc', entry: 'blocks/welfare-calc/block.js', enabledByDefault: true },
+      { id: 'ara-ai', entry: 'blocks/ara-ai/block.js', enabledByDefault: true },
+      { id: 'hospital-link', entry: 'blocks/hospital-link/block.js', enabledByDefault: true },
+      { id: 'medication', entry: 'blocks/medication/block.js', enabledByDefault: true },
+      { id: 'lifestyle-trends', entry: 'blocks/lifestyle-trends/block.js', enabledByDefault: true },
+      { id: 'taxi-link', entry: 'blocks/taxi-link/block.js', enabledByDefault: true },
+      { id: 'dialysis-taxi', entry: 'blocks/dialysis-taxi/block.js', enabledByDefault: true },
+      { id: 'transplant-schedule', entry: 'blocks/transplant-schedule/block.js', enabledByDefault: true },
+      { id: 'town-contacts', entry: 'blocks/town-contacts/block.js', enabledByDefault: true }
+    ]
+  };
   async function fetchManifest() {
     try {
-      var res = await root.fetch(MANIFEST_URL, { cache: 'no-store' });
+      var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) { /* ignore */ } }, 2500) : null;
+      var opts = { cache: 'no-store' };
+      if (ctrl) opts.signal = ctrl.signal;
+      var res = await root.fetch(MANIFEST_URL, opts);
+      if (timer) clearTimeout(timer);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       var data = await res.json();
       lsSet(LS_MANIFEST, JSON.stringify(data));
@@ -63,7 +89,7 @@
     } catch (e) {
       var raw = lsGet(LS_MANIFEST);
       if (raw) { try { return JSON.parse(raw); } catch (err) { /* ignore */ } }
-      return null;
+      return FALLBACK_MANIFEST;
     }
   }
   function readSavedState() {

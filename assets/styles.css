@@ -1824,3 +1824,39 @@ html[data-contrast="high"] .voice-chip.on{ background:#ffd400; color:#000; borde
 .beta-more-note{ font-size:.86rem; font-weight:700; line-height:1.55; margin:.4rem 0 .5rem; }
 #betaBadge{ margin:0 0 .7rem; }
 #page-settings .panel{ margin-bottom:.9rem; }
+
+/* ===== v3.3.1: 카카오톡·인앱 브라우저 큰 안내 바 (어르신이 바로 누르는 크롬 전환) ===== */
+.inapp-bar{
+  position:relative; z-index:30;
+  display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .6rem;
+  background:#ffe9a8; color:#2a1c00; border-bottom:3px solid #d99b00;
+  padding:.7rem .85rem; box-shadow:0 3px 10px rgba(0,0,0,.12);
+}
+.inapp-bar[hidden]{ display:none; }
+.inapp-bar-txt{ display:flex; flex-direction:column; gap:.2rem; flex:1 1 12rem; min-width:0; }
+.inapp-bar-txt strong{ font-size:1.06rem; font-weight:900; line-height:1.35; letter-spacing:-.01em; }
+.inapp-bar-txt span{ font-size:.95rem; font-weight:800; line-height:1.4; }
+.inapp-bar-btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:3.2rem; padding:0 1.1rem; border-radius:14px; border:0;
+  background:#0b4a63; color:#fff; font-size:1.06rem; font-weight:900;
+  text-decoration:none; white-space:nowrap;
+}
+.inapp-bar-btn[hidden]{ display:none; }
+.inapp-bar-btn:active{ transform:scale(.97); }
+.inapp-bar-close{
+  min-height:3.2rem; min-width:3.2rem; padding:0 .7rem; border-radius:14px;
+  border:2px solid #8a6a00; background:transparent; color:#2a1c00;
+  font-size:.95rem; font-weight:900;
+}
+html[data-contrast="high"] .inapp-bar{ background:#000; color:#ffd400; border-bottom:3px solid #ffd400; }
+html[data-contrast="high"] .inapp-bar-btn{ background:#ffd400; color:#000; }
+html[data-contrast="high"] .inapp-bar-close{ border-color:#ffd400; color:#ffd400; }
+
+/* v3.3.1: 통화 화면 — 음성 미지원·마이크 차단 시 큰 [글로 물어보기] 버튼 */
+.call-text-btn{
+  width:100%; max-width:20rem; min-height:3.4rem; margin-top:.8rem;
+  border-radius:16px; border:0; background:#ffd400; color:#000;
+  font-size:1.05rem; font-weight:900;
+}
+.call-text-btn[hidden]{ display:none; }

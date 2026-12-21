@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 
-<body data-version="3.3.0">
+<body data-version="3.3.1">
 
 <!-- ===== SVG 아이콘 스프라이트 (이모지 대신 일관된 아이콘) ===== -->
 <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -94,6 +94,16 @@
     </div>
   </div>
 </header>
+
+<!-- ===== v3.3.1: 카카오톡·인앱 브라우저 감지 안내 바 — 음성(TTS)·마이크가 막히므로 큰 글씨로 크롬 전환 안내 ===== -->
+<div class="inapp-bar" id="inappBar" role="alert" hidden>
+  <div class="inapp-bar-txt">
+    <strong id="inappBarTitle">카카오톡 창에서는 말소리가 안 나올 수 있어요.</strong>
+    <span id="inappBarGuide">아래처럼 크롬으로 열어 주세요! (오른쪽 아래 ⋮ → 다른 브라우저로 열기)</span>
+  </div>
+  <a class="inapp-bar-btn" id="inappChromeBtn" href="intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end">크롬으로 열기</a>
+  <button type="button" class="inapp-bar-close" id="inappBarClose" aria-label="안내 닫기">닫기</button>
+</div>
 
 <div class="updatebar" id="updateBar" role="status" aria-live="polite">
   <p>새 버전이 준비되었습니다. <span class="bar-timer" id="updateTimer">잠시 후 자동으로 적용됩니다</span></p>
@@ -800,6 +810,7 @@
     <h2 class="call-name" id="callName">아라</h2>
     <div class="call-timer" id="callTimer">0:00</div>
     <p class="call-status" id="callStatus" aria-live="polite">연결 중…</p>
+    <button type="button" class="call-text-btn" id="callTextBtn" hidden>글로 물어보기</button>
   </div>
   <div class="call-consent" id="callConsent" hidden>
     <p>말로 통화하려면 마이크를 한 번만 허락해 주세요. 음성 인식은 휴대폰 기본 음성 기능을 이용해요.</p>
