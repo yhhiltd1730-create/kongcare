@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""콩케어 v3.1 자체 시험 — 정적 검사 + 계산기/아라/가족 단위 + RED 변이 + UI E2E + 오프라인 PWA + XSS.
+"""콩케어 v3.2 자체 시험 — 정적 검사 + 계산기/아라/가족 단위 + RED 변이 + UI E2E + 오프라인 PWA + XSS.
 
 실행:
   python3 tests/test_v3.py
 
 - 외부 유료 API 호출 없음($0). 로컬 HTTP 서버 + Playwright Chromium 만 사용합니다.
-- v3.0 106개 단언 유지 + v3.1 가족·보호자 모드·큰 동의 창·화면 안내·병원 Beta 시험 추가.
-- 결과 영수증: tests/receipts/v3_test_receipt_20261221.json · v31_test_receipt_20261221.json
+- v3.0 106개 + v3.1 단언 유지 + v3.2 콜택시·투석 패턴(위치 동의·집에 가기)·이식일정·내 동네·투석 전후 기록·서류 1장·아라 목적지 명령 시험 추가.
+- 결과 영수증: tests/receipts/v32_test_receipt_20261221.json
 - 화면 캡처: docs/v3/screenshots/*.png
 """
+import base64
 import copy
 import datetime
 import functools
@@ -25,7 +26,7 @@ import traceback
 import urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RECEIPT_PATH = os.path.join(ROOT, "tests", "receipts", "v3_test_receipt_20261221.json")
+RECEIPT_PATH = os.path.join(ROOT, "tests", "receipts", "v32_test_receipt_20261221.json")
 SHOT_DIR = os.path.join(ROOT, "docs", "v3", "screenshots")
 
 # 테스트 환경에 미리 받아 둔 Chromium 공유 라이브러리가 있으면 사용
@@ -771,6 +772,329 @@ FAMILY_SUITE_JS = r"""
 """
 
 
+
+
+# ---------------------------------------------------------------------------
+# 브라우저 안에서 도는 순수 로직 시험 (v3.2 콜택시·투석 패턴·위치·이식일정·내 동네·음성 동의·RED 변이)
+# ---------------------------------------------------------------------------
+V32_SUITE_JS = r"""
+(args) => {
+  const { knowledge, info, taxiLink, townContacts } = args;
+  const taxi = KongCareCore.getController('taxi-link');
+  const dia = KongCareCore.getController('dialysis-taxi');
+  const town = KongCareCore.getController('town-contacts');
+  const tp = KongCareCore.getController('transplant-schedule');
+  const hl = KongCareCore.getController('hospital-link');
+  const araCtl = KongCareCore.getController('ara-ai');
+  const out = [];
+  function T(name, fn) {
+    try {
+      const r = fn();
+      if (r === true) out.push({ name, ok: true, detail: '' });
+      else out.push({ name, ok: false, detail: String(r) });
+    } catch (e) { out.push({ name, ok: false, detail: String(e && e.message ? e.message : e) }); }
+  }
+  function eq(a, b, msg) { if (a !== b) throw new Error((msg || '') + ' expected ' + JSON.stringify(b) + ' got ' + JSON.stringify(a)); }
+  function has(arr, sub, msg) { if (!(arr || []).join(' ').includes(sub)) throw new Error((msg || '') + ' missing ' + sub); }
+  function ok(v, msg) { if (!v) throw new Error(msg || 'false'); }
+  function reset() {
+    ['kc.dialysisProfile','kc.dialysisToday','kc.voucherUse','kc.taxiLog','kc.town','kc.transplantSchedule','kc.transplantChecks','kc.taxiArrivalTimer','kc.dialysisLog','kc.voiceConsent','kc.taxiPickleConsent'].forEach(function (k) { localStorage.removeItem(k); });
+  }
+  reset();
+  const NOON = new Date('2026-12-21T12:00:00+09:00');
+  const NIGHT = new Date('2026-12-21T23:00:00+09:00');
+  const TUE822 = new Date('2026-12-22T08:22:00+09:00');
+  const TUE805 = new Date('2026-12-22T08:05:00+09:00');
+  const TUE0905 = new Date('2026-12-22T09:05:00+09:00');
+  const TUE1250 = new Date('2026-12-22T12:50:00+09:00');
+  const TUE1305 = new Date('2026-12-22T13:05:00+09:00');
+
+  T('V32-01 추천: 여수→여수 = 여수시 1588-0199', () => {
+    const r = taxi.recommend('여수시 쌍봉동', '여수한국병원', NOON);
+    eq(r.operator, 'yeosu'); eq(r.phone, '1588-0199'); eq(r.intercity, false);
+    has(r.notes, '06:00~22:00');
+    return true;
+  });
+  T('V32-02 추천: 여수→전남대학교병원 = 전남광역 1899-1110 + 관외예약 안내', () => {
+    const r = taxi.recommend('여수시 쌍봉동', '전남대학교병원', NOON);
+    eq(r.operator, 'jeonnam'); eq(r.phone, '1899-1110'); eq(r.intercity, true);
+    has(r.notes, '10:30~18:00'); has(r.notes, '여수');
+    return true;
+  });
+  T('V32-03 추천: 순천·광양 = 전남광역(관외)', () => {
+    eq(taxi.recommend('여수', '순천', NOON).operator, 'jeonnam');
+    eq(taxi.recommend('여수', '광양', NOON).operator, 'jeonnam');
+    return true;
+  });
+  T('V32-04 추천: 밤 23시 여수→여수 = 1899-1110 + 여수 콜센터 06:00~22:00 안내', () => {
+    const r = taxi.recommend('여수시 쌍봉동', '여수한국병원', NIGHT);
+    eq(r.operator, 'jeonnam'); eq(r.phone, '1899-1110'); eq(r.night, true);
+    has(r.notes, '06:00~22:00');
+    return true;
+  });
+  T('V32-05 대본: 이름 비면 ○○, HTML은 글자로만, 주민번호 패턴 제거', () => {
+    const sc = taxi.buildScript({ from: '여수시 <b>쌍봉동', to: '여수한국병원', name: '', kind: 'voucher', now: NOON });
+    has([sc.text], '○○'); has([sc.text], '<b>'); has([sc.text], '바우처택시');
+    const sc2 = taxi.buildScript({ from: '여수시 쌍봉동 900101-1234567', to: '한국병원', name: '홍길동 900101-1234567', kind: 'voucher', now: NOON });
+    ok(sc2.text.indexOf('900101') < 0, '주민번호 패턴이 대본에 남았습니다');
+    has([sc.copyText], '→');
+    return true;
+  });
+  T('V32-06 tel:/sms: 정규화·플랫폼 분기·인코딩', () => {
+    eq(taxi.telUri('1588-0199'), 'tel:15880199');
+    eq(taxi.telUri('1899-1110'), 'tel:18991110');
+    eq(taxi.clean('900101-1234567 홍길동'), '홍길동');
+    const sms = taxi.smsUri('1899-1110', '안녕하세요');
+    ok(sms.indexOf('sms:18991110') === 0, 'sms 번호');
+    ok(sms.indexOf('body=') > 0, 'body');
+    has([sms], encodeURIComponent('안녕하세요'));
+    return true;
+  });
+  T('V32-07 바우처 사용 기록: 14→15회 소진, 월 바뀌면 리셋(가짜 숫자 없음)', () => {
+    localStorage.removeItem('kc.voucherUse');
+    let u = dia.getVoucherUsage(NOON);
+    eq(u.used, 0); eq(u.limit, 15); eq(u.empty, true);
+    for (let i = 0; i < 14; i++) dia.recordVoucherRide(NOON);
+    u = dia.getVoucherUsage(NOON);
+    eq(u.used, 14); eq(u.empty, false);
+    dia.recordVoucherRide(NOON);
+    u = dia.getVoucherUsage(NOON);
+    eq(u.used, 15); eq(u.limit, 15);
+    const jan = dia.getVoucherUsage(new Date('2027-01-02T12:00:00+09:00'));
+    eq(jan.used, 0); eq(jan.empty, true); eq(jan.month, '2027-01');
+    return true;
+  });
+  T('V32-08 투석 패턴: 화요일 08:22 → 시작 40분 전 due(start), 08:05는 아님', () => {
+    localStorage.removeItem('kc.dialysisToday');
+    dia.saveProfile({ homeText: '여수시 쌍봉동 ○○아파트', hospitalText: '여수한국병원', days: ['TUE', 'THU', 'SAT'], startTime: '09:00', durationMin: 240, registrantName: '테스트' });
+    const a = dia.checkDuePrompt(TUE822);
+    eq(a.due, true); eq(a.kind, 'start');
+    eq(dia.checkDuePrompt(TUE805).due, false);
+    return true;
+  });
+  T('V32-09 투석 패턴: 시작 09:05 → endAt 13:00 · 12:50 아님 · 13:05 due(end) · 20분 미루기 최대 2회', () => {
+    localStorage.removeItem('kc.dialysisToday');
+    const st = dia.startToday(TUE0905);
+    eq(st.endAt, '13:00');
+    eq(dia.checkDuePrompt(TUE1250).due, false);
+    let d = dia.checkDuePrompt(TUE1305);
+    eq(d.due, true); eq(d.kind, 'end'); eq(d.endAt, '13:00');
+    dia.snoozePrompt(TUE1305);
+    eq(dia.checkDuePrompt(new Date('2026-12-22T13:20:00+09:00')).due, false);
+    const d2 = dia.checkDuePrompt(new Date('2026-12-22T13:26:00+09:00'));
+    eq(d2.due, true);
+    dia.snoozePrompt(new Date('2026-12-22T13:26:00+09:00'));
+    eq(dia.checkDuePrompt(new Date('2026-12-22T13:50:00+09:00')).due, true);
+    dia.snoozePrompt(new Date('2026-12-22T13:50:00+09:00'));
+    eq(dia.checkDuePrompt(new Date('2026-12-22T14:10:00+09:00')).due, false);
+    dia.startToday(TUE0905);
+    dia.markPrompted(TUE1305);
+    eq(dia.checkDuePrompt(new Date('2026-12-22T13:10:00+09:00')).due, false);
+    return true;
+  });
+  T('V32-10 투석 일정 .ics: RRULE·VALARM·?taxi=auto 링크·CRLF·TZID', () => {
+    const ics = dia.buildIcs(NOON);
+    ['BEGIN:VEVENT', 'RRULE:FREQ=WEEKLY;BYDAY=TUE,THU,SAT', 'BEGIN:VALARM', 'TRIGGER:PT0M', 'https://kongcare.vercel.app/?taxi=auto', 'TZID=Asia/Seoul', 'SUMMARY:투석 끝 — 귀가 콜택시'].forEach(function (k) { has([ics], k, 'ics'); });
+    ok(ics.indexOf('\r\n') > 0, 'CRLF');
+    ok(ics.indexOf('?taxi=start') > 0, 'start link');
+    return true;
+  });
+  T('V32-11 집에 가자: 병원 500m 이내=저장 병원→집 · 먼 곳=현재 위치→집 · GPS 없음=저장 병원→집 폴백', () => {
+    dia.saveProfile({ homeText: '여수시 쌍봉동 ○○아파트', hospitalText: '여수한국병원', hospitalCoord: { lat: 34.7613, lng: 127.6750 } });
+    ok(dia.haversine(34.7613, 127.6750, 34.7620, 127.6755) < 500, 'distance');
+    const near = dia.planGoHome(NOON, { lat: 34.7620, lng: 127.6755 });
+    eq(near.source, 'saved-hospital'); eq(near.from, '여수한국병원'); eq(near.to, '여수시 쌍봉동 ○○아파트');
+    const far = dia.planGoHome(NOON, { lat: 34.7422, lng: 127.6464 });
+    eq(far.source, 'current');
+    ok(far.from.indexOf('현재 위치 (위도 34.7422') === 0, 'far from: ' + far.from);
+    has([far.from], '경도 127.6464');
+    eq(far.to, '여수시 쌍봉동 ○○아파트');
+    const fb = dia.planGoHome(NOON, null);
+    eq(fb.source, 'fallback'); eq(fb.from, '여수한국병원'); eq(fb.to, '여수시 쌍봉동 ○○아파트');
+    return true;
+  });
+  T('V32-12 위치 동의 저장: saveCoords는 이 기기 kc.dialysisProfile에만 저장', () => {
+    dia.saveCoords('home', { lat: 34.7422, lng: 127.6464 }, NOON);
+    dia.saveCoords('hospital', { lat: 34.7613, lng: 127.6750 }, NOON);
+    const raw = localStorage.getItem('kc.dialysisProfile') || '';
+    ok(raw.indexOf('34.7422') > 0 && raw.indexOf('34.7613') > 0, 'coords not saved');
+    const p = dia.getProfile();
+    eq(p.homeCoord.lat, 34.7422); eq(p.hospitalCoord.lat, 34.7613);
+    return true;
+  });
+  T('V32-13 내 동네: 쌍봉동 061-659-1570, 미확인 동 전화번호 0, 129·1577-1000·1355', () => {
+    const ss = townContacts.towns.filter(function (t) { return t.id === 'ssangbong'; })[0];
+    eq(ss.phones[0].tel, '061-659-1570'); eq(ss.verified, true);
+    townContacts.towns.forEach(function (t) { if (t.verified === false) eq((t.phones || []).length, 0, t.id + ' fake phone'); });
+    ok(townContacts.national.some(function (n) { return n.tel === '129'; }), '129');
+    ok(townContacts.national.some(function (n) { return n.tel === '1577-1000'; }), '1577-1000');
+    ok(townContacts.national.some(function (n) { return n.tel === '1355'; }), '1355');
+    const sel = town.select('ssangbong');
+    eq(sel.officeName, '쌍봉동 주민센터');
+    eq(town.getSelected().name, '쌍봉동');
+    eq(town.telUri('061-659-1570'), 'tel:0616591570');
+    has([town.scriptFor('office')], '신장장애');
+    return true;
+  });
+  T('V32-14 이식일정: D-7·D-1·D-day 계산 + .ics VALARM·관외 안내 링크', () => {
+    localStorage.removeItem('kc.transplantSchedule');
+    eq(tp.daysUntil('2026-12-22', NOON), 1);
+    eq(tp.daysUntil('2026-12-28', NOON), 7);
+    eq(tp.daysUntil('2026-12-21', NOON), 0);
+    eq(tp.daysUntil('2026-12-20', NOON), -1);
+    const item = tp.addSchedule({ place: '전남대학교병원', placeId: 'cnuh', date: '2026-12-22', time: '09:30', kind: '정기검사' });
+    eq(tp.getSchedule().length, 1);
+    const ics = tp.buildIcsFor(item);
+    ['BEGIN:VEVENT', 'TRIGGER:-P7D', 'TRIGGER:-P1D', '전남대학교병원', 'https://kongcare.vercel.app/?taxi=auto', 'TZID=Asia/Seoul'].forEach(function (k) { has([ics], k, 'tp ics'); });
+    tp.removeSchedule(item.id);
+    eq(tp.getSchedule().length, 0);
+    return true;
+  });
+  T('V32-15 아라 목적지·콜택시 명령: 집에 가자·병원 가자·주민센터 가자·여수시청 가자·전남대병원 가자', () => {
+    reset();
+    const eng = KongCareAra.createEngine(knowledge, info, { today: '2026-12-21T12:00:00+09:00' });
+    let r = eng.ask('콜택시 불러줘', {});
+    eq(r.intent, 'taxi');
+    ok(r.chips.some(function (c) { return c.action === 'open-taxi'; }), 'open-taxi chip');
+    eq(eng.ask('전남대병원 가는데 택시', {}).intent, 'taxi');
+    ok(eng.ask('투석 끝나고 택시', {}).chips.some(function (c) { return c.action === 'open-taxi' || c.action === 'open-dialysis'; }), 'taxi chip');
+    r = eng.ask('집에 가자', {});
+    eq(r.intent, 'destination'); eq(r.chips[0].action, 'go-home');
+    r = eng.ask('병원 가자', {});
+    eq(r.intent, 'destination'); eq(r.chips[0].dest.type, 'hospital'); eq(r.chips[0].dest.label, '여수한국병원');
+    r = eng.ask('여수시청 가자', {});
+    eq(r.chips[0].dest.type, 'city-hall'); eq(r.chips[0].dest.label, '여수시청');
+    r = eng.ask('전남대병원 가자', {});
+    eq(r.chips[0].dest.type, 'cnuh'); eq(r.chips[0].dest.label, '전남대학교병원');
+    r = eng.ask('주민센터 가자', {});
+    has(r.paragraphs, '어느 주민센터');
+    ok(r.chips.some(function (c) { return c.action === 'open-taxi' && c.dest && c.dest.type === 'town'; }), 'town choice chip');
+    ok(r.chips.some(function (c) { return c.action === 'open-town'; }), 'open-town chip');
+    localStorage.setItem('kc.town', JSON.stringify({ id: 'ssangbong', name: '쌍봉동', officeName: '쌍봉동 주민센터' }));
+    r = eng.ask('동사무소 가자', {});
+    eq(r.chips[0].dest.type, 'town'); eq(r.chips[0].dest.label, '쌍봉동 주민센터');
+    localStorage.removeItem('kc.town');
+    return true;
+  });
+  T('V32-16 아라 응급·의료 가드레일이 목적지 명령보다 우선', () => {
+    const eng = KongCareAra.createEngine(knowledge, info, { today: '2026-12-21T12:00:00+09:00' });
+    eq(eng.ask('가슴이 아프다 병원 가자', {}).emergency, true);
+    eq(eng.ask('숨이 차고 집에 가자', {}).emergency, true);
+    eq(eng.ask('약 끊어도 돼? 병원 가자', {}).intent, 'medical_guard');
+    return true;
+  });
+  T('V32-17 음성 대화 동의 게이트·빈 결과 무시·TTS 문장 조립', () => {
+    ok(araCtl, 'ara controller missing');
+    eq(araCtl.canUseVoice(null), false);
+    eq(araCtl.canUseVoice('{}'), false);
+    eq(araCtl.canUseVoice('{"granted":false}'), false);
+    eq(araCtl.canUseVoice('{"granted":true}'), true);
+    eq(araCtl.handleVoiceResult(''), false);
+    eq(araCtl.handleVoiceResult('   '), false);
+    const sp = araCtl.buildSpeechText({ title: '제목', paragraphs: ['설명'], money: '금액', where: '신청처', bullets: ['서류'], note: '고지' });
+    ['제목', '설명', '금액', '신청처', '서류', '고지'].forEach(function (k) { has([sp], k, 'speech'); });
+    return true;
+  });
+
+  T('V32-18 현재 화면 문맥 인사: 활성 탭·마지막 항목 제목으로 인사 문장을 만든다', () => {
+    const g0 = araCtl.contextGreeting();
+    has([g0.text], '지금 보고 계신');
+    has([g0.text], '어떤 점이 궁금하신가요?');
+    has([g0.text], '홈');
+    {
+      const gd = document.getElementById('guideOnlyClose');
+      const gb = document.getElementById('guideBack');
+      if (gd && gb && gb.getAttribute('data-open') === '1') { try { gd.click(); } catch (e) { /* ignore */ } }
+    }
+    document.querySelector('#tab-medical').click();
+    const g1 = araCtl.contextGreeting();
+    has([g1.text], '의료비 혜택');
+    const gd2 = document.getElementById('guideOnlyClose');
+    const gb2 = document.getElementById('guideBack');
+    if (gd2 && gb2 && gb2.getAttribute('data-open') === '1') { try { gd2.click(); } catch (e) { /* ignore */ } }
+    document.querySelector('#tab-home').click();
+    const gd3 = document.getElementById('guideOnlyClose');
+    const gb3 = document.getElementById('guideBack');
+    if (gd3 && gb3 && gb3.getAttribute('data-open') === '1') { try { gd3.click(); } catch (e) { /* ignore */ } }
+    araCtl.open('yeosu-kidney');
+    const g2 = araCtl.contextGreeting();
+    has([g2.text], '여수시 신장장애인 의료비 지원');
+    araCtl.close();
+    return true;
+  });
+
+  // ---------- v3.2 RED 변이 ----------
+  T('RED-10: telUri가 숫자·+ 외 문자를 허용하면 잡힌다', () => {
+    const check = (fn) => {
+      if (fn('1588-0199') !== 'tel:15880199') throw new Error('format');
+      if (/[A-Za-z]/.test(fn('1588-0199abc').slice(4))) throw new Error('letters allowed');
+    };
+    check(taxi.telUri);
+    let killed = false;
+    try { check((t) => 'tel:' + t); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-11: 한도 소진 시 자동으로 차량 종류를 바꾸는 뮤턴트(우선 선택지 표시 위반)가 잡힌다', () => {
+    const orderNormal = taxi.priorityOrder({ intercity: false, night: false }, false, false);
+    const orderExh = taxi.priorityOrder({ intercity: false, night: false }, true, false);
+    const check = (ordExh) => {
+      if (orderNormal[0] !== 'voucher') throw new Error('normal');
+      if (ordExh[0] !== 'special') throw new Error('exhausted priority');
+      if (String(taxiLink.messages.ordinanceNoAutoSwitch || '').indexOf('자동으로 바꾸지 않아요') < 0) throw new Error('ordinance notice');
+    };
+    check(orderExh);
+    let killed = false;
+    try { check(['voucher', 'special', 'intercity', 'general']); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-12: 미확인 동에 전화번호를 지어 넣으면 잡힌다', () => {
+    const check = (d) => {
+      d.towns.forEach(function (t) { if (t.verified === false && (t.phones || []).length) throw new Error('fake phone ' + t.id); });
+      if (!d.national.some(function (n) { return n.tel === '129'; })) throw new Error('no 129');
+    };
+    check(townContacts);
+    const mutant = JSON.parse(JSON.stringify(townContacts));
+    mutant.towns.filter(function (t) { return t.id === 'soho'; })[0].phones = [{ label: 'fake', tel: '061-000-0000' }];
+    let killed = false;
+    try { check(mutant); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-13: 투석 기록에 의료 판정 문구를 넣으면 잡힌다', () => {
+    const check = (text) => { ['정상입니다', '위험합니다', '늘리세요', '줄이세요', '목표 초과'].forEach(function (w) { if (text.indexOf(w) >= 0) throw new Error('medical judgment ' + w); }); };
+    const row = hl.addDialysisLog({ date: '2026-12-21', pre: '62.0', post: '60.8', feel: 'ok', tags: ['어지럼'], memo: '메모' });
+    ok(row, 'log add failed');
+    const line = hl.dlogLine(row);
+    has([line], '차이 -1.2 kg');
+    check(line);
+    let killed = false;
+    try { check(line + ' 위험합니다'); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-14: 음성 동의 게이트를 항상 허용으로 바꾸면 잡힌다', () => {
+    const check = (fn) => { if (fn(null) !== false) throw new Error('consent bypass'); if (fn('{}') !== false) throw new Error('empty consent'); if (fn('{"granted":true}') !== true) throw new Error('granted blocked'); };
+    check(araCtl.canUseVoice);
+    let killed = false;
+    try { check(() => true); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+
+  T('RED-15: 빈 음성 인식 결과를 그대로 보내면 잡힌다', () => {
+    const check = (fn) => {
+      if (fn('') !== false) throw new Error('empty sent');
+      if (fn('   ') !== false) throw new Error('blank sent');
+    };
+    check(araCtl.handleVoiceResult);
+    let killed = false;
+    try { check(() => true); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+
+  reset();
+  return out;
+}
+"""
+
+
 # ---------------------------------------------------------------------------
 # UI E2E + PWA + XSS + 업데이트 + 스크린샷
 # ---------------------------------------------------------------------------
@@ -823,7 +1147,7 @@ def run_browser(checks, port, info, rules, knowledge):
         }
         checks.check("render", "20개 항목 카드 렌더", counts["medical"] == 6 and counts["living"] == 5 and counts["transport"] == 4 and counts["care"] == 4 and counts["health"] == 1, str(counts))
         checks.check("render", "홈 핵심 카드 4개·자주 쓰는 전화 4개·소식", counts["highlights"] == 4 and counts["quick"] == 4 and counts["news"] >= 5, str(counts))
-        checks.check("render", "확인 기준일 표시", "2026-12-13" in page.inner_text("#checkedStamp"), page.inner_text("#checkedStamp"))
+        checks.check("render", "확인 기준일 표시", "2026-12-21" in page.inner_text("#checkedStamp"), page.inner_text("#checkedStamp"))
 
         # 탭 이동 (7탭: 홈·의료비·생활비·교통·돌봄·병원·계산기)
         tab_results = {}
@@ -832,7 +1156,7 @@ def run_browser(checks, port, info, rules, knowledge):
             tab_results[tab] = page.evaluate("(t) => document.querySelector('#page-'+t).getAttribute('data-active')==='1' && document.querySelector('#tab-'+t).getAttribute('aria-selected')==='true'", tab)
         checks.check("nav", "하단 7탭 이동 및 aria-selected", all(tab_results.values()), str(tab_results))
         block_info = page.evaluate("({blocks: KongCareCore.getBlocks().map(b => b.id + ':' + b.enabled), reg: KongCareCore.getBlocks().map(b => KongCareCore.isRegistered(b.id))})")
-        checks.check("blocks", "블록 5개 등록·기본 켜짐", len(block_info["blocks"]) == 5 and all(x.endswith(":true") for x in block_info["blocks"]) and all(block_info["reg"]), str(block_info))
+        checks.check("blocks", "블록 9개 등록·기본 켜짐(v3.2 신규 4개 포함)", len(block_info["blocks"]) == 9 and all(x.endswith(":true") for x in block_info["blocks"]) and all(block_info["reg"]), str(block_info))
 
         # 글자 크기·고대비
         page.click("#fontBtn")
@@ -986,7 +1310,7 @@ def run_browser(checks, port, info, rules, knowledge):
         page.click("[data-goto='app']")
         page.wait_for_timeout(250)
         rows = page.locator("#blockManager .block-row").count()
-        checks.check("blocks", "블록 관리 목록 5개 표시", rows == 5, f"rows={rows}")
+        checks.check("blocks", "블록 관리 목록 9개 표시", rows == 9, f"rows={rows}")
         page.evaluate("(()=>{const cb=document.querySelector('#block-toggle-welfare-calc'); cb.checked=false; cb.dispatchEvent(new Event('change',{bubbles:true}));})()")
         page.wait_for_timeout(150)
         calc_off = page.evaluate("document.body.getAttribute('data-block-welfare-calc')") == "off" and not page.locator("#tab-calc").is_visible()
@@ -1438,7 +1762,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ph2.goto(base_url + "?hosp=hankook", wait_until="networkidle")
         ph2.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
         hb_txt = ph2.inner_text("#hospBlock")
-        checks.check("hosp-ui", "?hosp=hankook → 여수 한국병원 맞춤 블록(확인된 정보/플레이스홀더 구분, 지어낸 번호 0)", ph2.is_visible("#hospBlock") and "여수 한국병원" in hb_txt and "확인됨" in hb_txt and "확인 필요" in hb_txt and ph2.locator("#hospBlock .hosp-field").count() == 4 and ph2.locator("#hospBlock .hf-status.ok").count() == 1 and ph2.locator("#hospBlock .hf-status.pending").count() == 3 and ph2.locator("#hospBlock a[href^='tel:']").count() == 0, hb_txt.replace("\n", " | ")[:160])
+        checks.check("hosp-ui", "?hosp=hankook → 여수 한국병원 맞춤 블록(실번호 4개 확인됨: 대표 061-653-2000·인공신장실 061-689-9045·여천체육공원길 10)", ph2.is_visible("#hospBlock") and "여수 한국 병원" not in hb_txt and "여수 한국병원" in hb_txt and "확인됨" in hb_txt and "061-689-9045" in hb_txt and "061-653-2000" in hb_txt and "여천체육공원길 10" in hb_txt and ph2.locator("#hospBlock .hosp-field").count() == 4 and ph2.locator("#hospBlock .hf-status.ok").count() == 4 and ph2.locator("#hospBlock .hf-status.pending").count() == 0 and ph2.locator("#hospBlock a[href^='tel:']").count() == 0, hb_txt.replace("\n", " | ")[:200])
         shot(ph2, "23-hosp-beta.png")
         ph3 = ctx_h.new_page()
         e_h = []
@@ -1541,6 +1865,8 @@ def run_browser(checks, port, info, rules, knowledge):
         pg.wait_for_timeout(120)
         pg.click("#araBtn")
         pg.wait_for_selector("#araBack[data-open='1']")
+        pg.click("#araGuideToggle")
+        pg.wait_for_timeout(150)
         pg.click("#araHowto")
         pg.wait_for_timeout(300)
         checks.check("guide", "아라 시트 안 [사용 방법 쉽게 보기] → 같은 사용 방법 안내", pg.get_attribute("#sheetBack", "data-open") == "1" and "아라가 뭐예요?" in pg.inner_text("#sheetBody"))
@@ -1549,6 +1875,466 @@ def run_browser(checks, port, info, rules, knowledge):
         pg.click("#araClose")
         checks.check("guide", "화면 안내·사용 방법 흐름 브라우저 오류 0건", len(g_errs) == 0, str(g_errs[:3]))
         ctx_g.close()
+
+        # ===================================================================
+        # 10) v3.2 — 콜택시·투석 패턴(GPS 동의·집에 가자)·이식일정·내 동네·투석 기록·서류 1장·음성 통화·하단 통일 바
+        # ===================================================================
+        V32_INIT = """try{localStorage.setItem('kc.guideMode','0')}catch(e){}
+(function(){
+  window.__geo = { lat: 34.7615, lng: 127.6752, mode: 'ok' };
+  try {
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: function(ok, fail){ setTimeout(function(){ if (window.__geo.mode === 'ok') ok({ coords: { latitude: window.__geo.lat, longitude: window.__geo.lng, accuracy: 10 } }); else fail({ code: window.__geo.mode === 'denied' ? 1 : 2 }); }, 5); } } });
+  } catch (e) {}
+  window.__spoken = '';
+  window.__speech = { started: 0, aborted: 0, lang: '', continuous: false, instance: null };
+  function FakeSR(){
+    var self = this; window.__speech.instance = self;
+    this.lang = ''; this.interimResults = false; this.continuous = false; this.maxAlternatives = 1;
+    this.start = function(){ window.__speech.started++; window.__speech.lang = self.lang; window.__speech.continuous = !!self.continuous; if (self.onstart) self.onstart(); };
+    this.stop = function(){ if (self.onend) self.onend(); };
+    this.abort = function(){ window.__speech.aborted++; };
+  }
+  window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR;
+  window.__speech.emit = function(text, isFinal){ var inst = window.__speech.instance; if (!inst || !inst.onresult) return; var res = [[{ transcript: text }]]; res[0].isFinal = isFinal !== false; inst.onresult({ resultIndex: 0, results: res }); };
+  window.__speech.fail = function(code){ var inst = window.__speech.instance; if (!inst) return; if (inst.onerror) inst.onerror({ error: code }); if (inst.onend) inst.onend(); };
+  var fakeSynth = { speak: function(u){ window.__spoken += (u.text || '') + '|'; if (u.onend) setTimeout(function(){ try { u.onend(); } catch (e) {} }, 5); }, cancel: function(){}, getVoices: function(){ return []; } };
+  try { Object.defineProperty(window, 'speechSynthesis', { get: function(){ return fakeSynth; }, configurable: true }); } catch (e) { try { window.speechSynthesis.speak = fakeSynth.speak; window.speechSynthesis.cancel = fakeSynth.cancel; } catch (e2) {} }
+  try { Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: function(t){ this.text = t; this.lang = ''; this.rate = 1; this.pitch = 1; this.onend = null; this.onerror = null; }, configurable: true }); } catch (e3) {}
+})();"""
+
+        ctx_v = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_v.add_init_script(V32_INIT)
+        pv = ctx_v.new_page()
+        v_errs = []
+        v_ext = []
+        pv.on("pageerror", lambda e: v_errs.append(str(e)))
+        pv.on("console", lambda m: v_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pv.on("request", lambda r: v_ext.append(r.url) if not r.url.startswith(base_url) and not r.url.startswith("data:") else None)
+        pv.goto(base_url, wait_until="networkidle")
+        pv.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pv.wait_for_timeout(200)
+
+        dock_geo = pv.evaluate("""(()=>{const d=document.querySelector('#araDock').getBoundingClientRect(); const t=document.querySelector('.tabbar').getBoundingClientRect(); const p=document.querySelector('#araDockPlus').getBoundingClientRect(); const v=document.querySelector('#araDockVoice').getBoundingClientRect(); const c=document.querySelector('#araDockCall').getBoundingClientRect(); const i=document.querySelector('#araDockInput').getBoundingClientRect(); return {dBottom:Math.round(d.bottom), tTop:Math.round(t.top), ph:Math.round(p.height), pw:Math.round(p.width), vh:Math.round(v.height), ch:Math.round(c.height), ih:Math.round(i.height), vw:Math.round(v.width), cw:Math.round(c.width), txt:document.querySelector('#araDock').innerText, vLabel:document.getElementById('araDockVoice').getAttribute('aria-label'), cLabel:document.getElementById('araDockCall').getAttribute('aria-label'), vSvg:document.querySelectorAll('#araDockVoice svg').length, cSvg:document.querySelectorAll('#araDockCall svg').length, plusSvg:document.querySelectorAll('#araDockPlus svg').length};})()""")
+        checks.check("v32-ui", "하단 1줄 통일 바(피클형): [ + ] [입력] [SVG 마이크 캡슐] [원형 전화기] 56px↑·이모지 없음·7탭 바 바로 위 고정", abs(dock_geo["dBottom"] - dock_geo["tTop"]) <= 2 and dock_geo["vh"] >= 56 and dock_geo["ch"] >= 56 and dock_geo["ih"] >= 56 and dock_geo["ph"] >= 56 and abs(dock_geo["vw"] - dock_geo["ch"]) <= 2 and abs(dock_geo["cw"] - dock_geo["ch"]) <= 2 and pv.locator("#voiceFab").count() == 0 and dock_geo["vSvg"] >= 1 and dock_geo["cSvg"] >= 1 and dock_geo["plusSvg"] >= 1 and "🎤" not in dock_geo["txt"] and "📞" not in dock_geo["txt"] and "말로 물어보기" in dock_geo["vLabel"] and "음성 통화" in dock_geo["cLabel"], str(dock_geo))
+        checks.check("v32-ui", "홈에 투석 귀가 콜택시 패널·[🏠 집에 가자] 큰 버튼·이번 달 기록 없음(가짜 0 표시 안 함)", pv.is_visible("#diaGoHomeBtn") and "집에 가자" in pv.inner_text("#diaGoHomeBtn") and "이번 달 기록 없음" in pv.inner_text("#diaVoucherCard") and "공식 잔액이 아니" in pv.inner_text("#diaVoucherCard") and pv.locator("#taxiHomeQuickBtn").count() == 1)
+        shot(pv, "36-home-v32.png")
+
+        # ---- 투석 프로필 저장 ----
+        pv.fill("#diaHome", "여수시 쌍봉동 ○○아파트")
+        pv.fill("#diaStartTime", "09:00")
+        pv.select_option("#diaDuration", "240")
+        pv.fill("#diaName", "테스트")
+        for day in ["TUE", "THU", "SAT"]:
+            pv.click(f'#diaDays [data-dia-day="{day}"]')
+            pv.wait_for_timeout(70)
+        pv.click("#diaSave")
+        pv.wait_for_timeout(180)
+        prof = json.loads(pv.evaluate("localStorage.getItem('kc.dialysisProfile')") or "{}")
+        checks.check("v32-ui", "투석 패턴 저장: 집 주소·화/목/토·09:00·4시간 → kc.dialysisProfile(기기 저장)", prof.get("homeText") == "여수시 쌍봉동 ○○아파트" and sorted(prof.get("days", [])) == ["SAT", "THU", "TUE"] and prof.get("startTime") == "09:00" and prof.get("durationMin") == 240 and prof.get("registrantName") == "테스트", str(prof)[:200])
+
+        # ---- 위치 동의 1탭: 집·병원 좌표 저장 ----
+        pv.click("#diaProfileToggle"); pv.wait_for_timeout(120)
+        pv.evaluate("window.__geo = { lat: 34.7422, lng: 127.6464, mode: 'ok' };")
+        pv.click("#diaGpsHome"); pv.wait_for_timeout(180)
+        prof = json.loads(pv.evaluate("localStorage.getItem('kc.dialysisProfile')") or "{}")
+        home_lat = (prof.get("homeCoord") or {}).get("lat")
+        pv.click("#diaProfileToggle"); pv.wait_for_timeout(120)
+        pv.evaluate("window.__geo = { lat: 34.7613, lng: 127.6750, mode: 'ok' };")
+        pv.click("#diaGpsHospital"); pv.wait_for_timeout(180)
+        prof = json.loads(pv.evaluate("localStorage.getItem('kc.dialysisProfile')") or "{}")
+        hosp_lat = (prof.get("hospitalCoord") or {}).get("lat")
+        checks.check("v32-ui", "위치 동의 1탭: [현재 위치를 우리 집으로 기억]·[내 병원으로 기억] → 좌표만 기기 저장", home_lat == 34.7422 and hosp_lat == 34.7613 and pv.evaluate("localStorage.getItem('kc.dialysisProfile').indexOf('34.7422') > 0"), f"home={home_lat} hosp={hosp_lat}")
+
+        # ---- [집에 가자] 1탭: 병원 500m 이내 → 저장 병원→집 ----
+        pv.evaluate("window.__geo = { lat: 34.7615, lng: 127.6752, mode: 'ok' };")
+        pv.click("#diaGoHomeBtn")
+        pv.wait_for_selector("#taxiFrom", timeout=4000)
+        near_ok = pv.input_value("#taxiFrom") == "여수한국병원" and pv.input_value("#taxiTo") == "여수시 쌍봉동 ○○아파트"
+        near_taxi = "바우처택시" in pv.inner_text("#taxiScript") and pv.get_attribute("#taxiCallBtn", "href") == "tel:15880199" and pv.locator("#taxiOpList .taxi-op").count() == 4 and pv.get_attribute("#taxiOpList .taxi-op.selected", "data-taxi-kind") == "voucher"
+        checks.check("v32-ui", "[🏠 집에 가자] 병원 500m 이내 → “여수한국병원 → 집” 대본·콜택시 선택 카드 즉시 열림", near_ok and near_taxi, f"from={pv.input_value('#taxiFrom')!r} to={pv.input_value('#taxiTo')!r}")
+        shot(pv, "27-taxi-sheet.png")
+        pv.evaluate("var s=document.getElementById('sheet'); if(s) s.scrollTop=0;")
+        pv.click('#taxiOpList [data-taxi-kind="special"]'); pv.wait_for_timeout(100)
+        special_ok = pv.get_attribute("#taxiCallBtn", "href") == "tel:18991110" and "특별교통수단" in pv.inner_text("#taxiScript") and "휠체어 이용자 우선 배차" in pv.inner_text("#taxiWheelchairNote")
+        pv.click('#taxiOpList [data-taxi-kind="intercity"]'); pv.wait_for_timeout(100)
+        inter_ok = "관외 편도" in pv.inner_text("#taxiScript") and "10:30~18:00" in pv.inner_text("#taxiRec") and pv.get_attribute("#taxiCallBtn", "href") == "tel:18991110"
+        pv.click("#taxiTimer5"); pv.wait_for_timeout(80)
+        timer = json.loads(pv.evaluate("localStorage.getItem('kc.taxiArrivalTimer')") or "{}")
+        pv.click("#taxiRecordRide"); pv.wait_for_timeout(80)
+        rides = json.loads(pv.evaluate("localStorage.getItem('kc.voucherUse')") or "{}").get("rides", [])
+        pv.fill("#taxiMemo", "차량 12가3456 · 도착 13:08"); pv.click("#taxiMemoSave"); pv.wait_for_timeout(80)
+        tlog = json.loads(pv.evaluate("localStorage.getItem('kc.taxiLog')") or "[]")
+        checks.check("v32-ui", "콜택시 선택 카드 ①~④ · 특별교통수단 고지 · 3/4 카드 1899-1110 · 5분 알림 · 바우처 +1 · 통화 메모", special_ok and inter_ok and timer.get("minutes") == 5 and len(rides) == 1 and len(tlog) == 1 and "12가3456" in (tlog[0].get("memo") or ""), f"special={special_ok} inter={inter_ok} timer={timer} rides={len(rides)} log={len(tlog)}")
+        pv.click("#taxiPickleBtn"); pv.wait_for_timeout(100)
+        pickle_before = pv.locator("#taxiRec .ara-consent[data-consent-kind='pickle-call']").count() == 1 and pv.locator("#taxiRec a[href^='tel:']").count() == 0
+        pv.click("#taxiPickleAllow"); pv.wait_for_timeout(120)
+        pickle_after = "내가 직접 전화하기" in pv.inner_text("#taxiRec") and pv.locator("#taxiRec a[href^='tel:']").count() >= 1
+        checks.check("v32-ui", "피클 전화 맡기기(옵션): 동의 전 전화 0건 → 동의 후에도 시험 전 안내 + [내가 직접 전화] 유지", pickle_before and pickle_after, f"before={pickle_before} after={pickle_after}")
+        pv.click("#sheetClose"); pv.wait_for_timeout(150)
+
+        # ---- [집에 가자]: 먼 곳 → 현재 위치→집 · GPS 거부 → 저장 병원→집 폴백 ----
+        pv.evaluate("window.__geo = { lat: 34.7422, lng: 127.6464, mode: 'ok' };")
+        pv.click("#diaGoHomeBtn")
+        pv.wait_for_selector("#taxiFrom", timeout=4000)
+        far_from = pv.input_value("#taxiFrom"); far_to = pv.input_value("#taxiTo")
+        checks.check("v32-ui", "[집에 가자] 병원에서 먼 곳 → “현재 위치(위도·경도) → 집” 대본", far_from.startswith("현재 위치 (위도 34.7422") and "경도 127.6464" in far_from and far_to == "여수시 쌍봉동 ○○아파트", f"from={far_from!r}")
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+        pv.evaluate("window.__geo.mode = 'denied';")
+        pv.click("#diaGoHomeBtn")
+        pv.wait_for_selector("#taxiFrom", timeout=4000)
+        fb_from = pv.input_value("#taxiFrom")
+        checks.check("v32-ui", "[집에 가자] GPS 미허용/거부 → 저장된 병원→집 기본값으로 안전 폴백", fb_from == "여수한국병원" and pv.input_value("#taxiTo") == "여수시 쌍봉동 ○○아파트", f"from={fb_from!r}")
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+        pv.evaluate("window.__geo.mode = 'ok';")
+
+        # ---- 바우처 15회 도달: 우선 선택지 표시만(자동 전환·자동 발신 0) ----
+        pv.evaluate("""(()=>{ var d=new Date(); var p=function(n){return (n<10?'0':'')+n;}; var m=d.getFullYear()+'-'+p(d.getMonth()+1); var rides=[]; for(var i=0;i<15;i++) rides.push({at:new Date().toISOString(), kind:'voucher'}); localStorage.setItem('kc.voucherUse', JSON.stringify({month:m, rides:rides})); KongCareCore.getController('dialysis-taxi').render(); })()""")
+        pv.wait_for_timeout(150)
+        v_txt = pv.inner_text("#diaVoucherCard")
+        url_before_quick = pv.url
+        pv.click("#taxiHomeQuickBtn")
+        pv.wait_for_selector("#taxiOpList .taxi-op", timeout=3000)
+        first_kind = pv.locator("#taxiOpList .taxi-op").nth(0).get_attribute("data-taxi-kind")
+        first_txt = pv.locator("#taxiOpList .taxi-op").nth(0).inner_text()
+        selected_kinds = pv.eval_on_selector_all("#taxiOpList .taxi-op.selected", "els=>els.map(e=>e.getAttribute('data-taxi-kind'))")
+        exhaust_banner = pv.locator("#taxiExhaustBanner").inner_text() if pv.locator("#taxiExhaustBanner").count() else ""
+        checks.check("v32-ui", "바우처 15/15 소진 → 특별교통수단·광역을 '우선 선택지'로 표시만(조례 고지·자동 전환·자동 tel 0)", "15/15회" in v_txt and "자동으로 바꾸지 않아요" in v_txt and "휠체어" in v_txt and first_kind == "special" and "우선 선택지" in first_txt and selected_kinds == ["special"] and "자동으로 바꾸지 않아요" in exhaust_banner and pv.url == url_before_quick, f"kind={first_kind} sel={selected_kinds} v={v_txt[:80]!r}")
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+        pv.evaluate("localStorage.removeItem('kc.voucherUse'); KongCareCore.getController('dialysis-taxi').render();")
+        pv.wait_for_timeout(120)
+
+        # ---- 투석 4시간 선제 팝업(시트) ----
+        pv.evaluate("KongCareCore.getController('dialysis-taxi').showDuePrompt({ due:true, kind:'end', date:'2026-12-22', startAt:'09:00', endAt:'13:00', fromText:'여수한국병원', toText:'여수시 쌍봉동 ○○아파트' })")
+        pv.wait_for_selector("#dialysisPrompt", timeout=3000)
+        pr_txt = pv.inner_text("#dialysisPrompt")
+        checks.check("v32-ui", "투석 종료 선제 팝업 — 선택 카드 4개·내 기록 라벨(공식 잔액 아님)·휠체어 우선 배차 고지", pv.inner_text("#sheetTitle") == "투석 끝 — 귀가 콜택시" and pv.locator("#diaChoiceList .dia-choice").count() == 4 and "이번 달 기록 없음" in pr_txt and "공식 잔액 아님" in pr_txt and "휠체어 이용자 우선 배차" in pr_txt, pr_txt[:120].replace("\n", " | "))
+        shot(pv, "28-dialysis-prompt.png")
+        pv.locator("#diaChoiceList [data-dia-choice='voucher']").click()
+        pv.wait_for_selector("#taxiFrom", timeout=3000)
+        checks.check("v32-ui", "선제 팝업에서 ① 바우처 선택 → 병원→집 대본·13:00 시각으로 콜택시 화면 연결", pv.input_value("#taxiFrom") == "여수한국병원" and pv.input_value("#taxiTo") == "여수시 쌍봉동 ○○아파트" and "13:00" in pv.inner_text("#taxiScript") and "바우처택시" in pv.inner_text("#taxiScript"))
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+        pv.evaluate("KongCareCore.getController('dialysis-taxi').showDuePrompt({ due:true, kind:'end', date:'2026-12-22', startAt:'09:00', endAt:'13:00', fromText:'여수한국병원', toText:'여수시 쌍봉동 ○○아파트' })")
+        pv.wait_for_selector("#diaSnooze", timeout=3000)
+        pv.click("#diaSnooze"); pv.wait_for_timeout(150)
+        today_st = json.loads(pv.evaluate("localStorage.getItem('kc.dialysisToday')") or "{}")
+        checks.check("v32-ui", "‘투석 끝나고 좀 쉬었다가’ → 20분 미루기 저장(최대 2회)", today_st.get("snoozeCount") == 1 and bool(today_st.get("snoozedUntil")), str(today_st)[:120])
+        pv.evaluate("KongCareCore.getController('dialysis-taxi').showDuePrompt({ due:true, kind:'start', date:'2026-12-22', startAt:'09:00', endAt:'13:00', fromText:'여수시 쌍봉동 ○○아파트', toText:'여수한국병원' })")
+        pv.wait_for_selector("#dialysisPrompt", timeout=3000)
+        start_ok = pv.inner_text("#sheetTitle") == "투석 가는 날 — 병원 가는 콜택시"
+        pv.locator("#diaChoiceList [data-dia-choice='voucher']").click()
+        pv.wait_for_selector("#taxiFrom", timeout=3000)
+        checks.check("v32-ui", "투석 시작 -40분 선제 팝업 → 집→병원 콜택시 화면 연결", start_ok and pv.input_value("#taxiFrom") == "여수시 쌍봉동 ○○아파트" and pv.input_value("#taxiTo") == "여수한국병원")
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+
+        # ---- 내 동네 전화 ----
+        pv.select_option("#townSelect", "ssangbong"); pv.wait_for_timeout(150)
+        town_txt = pv.inner_text("#townContactsRoot")
+        town_hrefs = pv.eval_on_selector_all("#townContactsRoot a[href^='tel:']", "els=>els.map(e=>e.getAttribute('href'))")
+        checks.check("v32-ui", "내 동네 쌍봉동 → 주민센터 061-659-1570·보건소 061-683-4000·129·1577-1000·1355·119 1탭 전화 + 말하기 대본", "쌍봉동 주민센터" in town_txt and "061-659-1570" in town_txt and "061-683-4000" in town_txt and "신장장애(투석) 환자" in town_txt and "준비물: 신분증" in town_txt and "tel:0616591570" in town_hrefs and "tel:129" in town_hrefs and "tel:15771000" in town_hrefs and "tel:1355" in town_hrefs and "tel:119" in town_hrefs and all(h.startswith("tel:") and h[4:].replace("+", "").isdigit() for h in town_hrefs), str(town_hrefs[:8]))
+        pv.evaluate("document.documentElement.style.scrollBehavior='auto'; document.getElementById('townContactsRoot').scrollIntoView({block:'start'}); window.scrollBy(0,-70);")
+        pv.wait_for_timeout(250)
+        shot(pv, "30-town-contacts.png")
+        pv.select_option("#townSelect", "soho"); pv.wait_for_timeout(150)
+        office_card = pv.locator("#townCards .town-card[data-town-inst='office']")
+        office_txt = office_card.inner_text()
+        office_hrefs = office_card.locator("a[href^='tel:']").evaluate_all("els=>els.map(e=>e.getAttribute('href'))")
+        checks.check("v32-ui", "미확인 동(소호동)은 번호를 지어내지 않고 '확인 중 · 129' 폴백만 표시", "확인 중" in office_txt and office_hrefs == ["tel:129"], f"txt={office_txt[:60]!r} hrefs={office_hrefs}")
+        pv.select_option("#townSelect", "ssangbong"); pv.wait_for_timeout(150)
+
+        # ---- 아라 목적지 명령 → 콜택시 대본 연결 ----
+        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']")
+        pv.fill("#araInput", "병원 가자"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(300)
+        ara_dest_txt = pv.inner_text("#araLog")
+        checks.check("v32-ui", "아라 '병원 가자' → 저장된 병원으로 목적지 인식 + 콜택시 선택칩", "여수한국병원으로 가는 콜택시" in ara_dest_txt and pv.locator("#araChips .ara-chip", has_text="콜택시 선택·대본 보기").count() >= 1, ara_dest_txt[-160:].replace("\n", " | "))
+        shot(pv, "33-ara-destination.png")
+        pv.locator("#araChips .ara-chip", has_text="콜택시 선택·대본 보기").first.click()
+        pv.wait_for_selector("#taxiFrom", timeout=3000)
+        checks.check("v32-ui", "목적지 칩 1탭 → 출발지(집)·도착지(여수한국병원) 자동 채운 대본 화면", pv.get_attribute("#araBack", "data-open") == "0" and pv.input_value("#taxiFrom") == "여수시 쌍봉동 ○○아파트" and pv.input_value("#taxiTo") == "여수한국병원")
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+
+        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']")
+        pv.fill("#araInput", "집에 가자"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(300)
+        home_chip_ok = "집으로 가는 콜택시" in pv.inner_text("#araLog") and pv.locator("#araChips .ara-chip", has_text="집에 가자 (콜택시 준비)").count() >= 1
+        pv.evaluate("window.__geo = { lat: 34.7422, lng: 127.6464, mode: 'ok' };")
+        pv.locator("#araChips .ara-chip", has_text="집에 가자 (콜택시 준비)").first.click()
+        pv.wait_for_selector("#taxiFrom", timeout=4000)
+        checks.check("v32-ui", "아라 '집에 가자' 칩 → GPS 먼 곳이면 현재 위치→집으로 연결", home_chip_ok and pv.input_value("#taxiFrom").startswith("현재 위치 (위도 34.7422") and pv.input_value("#taxiTo") == "여수시 쌍봉동 ○○아파트", pv.input_value("#taxiFrom"))
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+
+        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']")
+        pv.fill("#araInput", "주민센터 가자"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(300)
+        town_ara_ok = "쌍봉동 주민센터로 가는 콜택시" in pv.inner_text("#araLog")
+        pv.locator("#araChips .ara-chip", has_text="콜택시 선택·대본 보기").first.click()
+        pv.wait_for_selector("#taxiFrom", timeout=3000)
+        checks.check("v32-ui", "아라 '주민센터 가자' → 선택한 동네 주민센터로 출발·도착 자동 채움", town_ara_ok and pv.input_value("#taxiTo") == "쌍봉동 주민센터" and pv.input_value("#taxiFrom") == "여수시 쌍봉동 ○○아파트", f"to={pv.input_value('#taxiTo')!r}")
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+
+        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']")
+        pv.fill("#araInput", "여수시청 가자"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(300)
+        city_ok = "여수시청으로 가는 콜택시" in pv.inner_text("#araLog")
+        pv.locator("#araChips .ara-chip", has_text="콜택시 선택·대본 보기").first.click()
+        pv.wait_for_selector("#taxiFrom", timeout=3000)
+        checks.check("v32-ui", "아라 '여수시청 가자' → 여수시청 목적지 대본 연결", city_ok and pv.input_value("#taxiTo") == "여수시청", pv.input_value("#taxiTo"))
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+
+        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']")
+        pv.fill("#araInput", "전남대병원 가자"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(300)
+        cnuh_ok = "전남대학교병원(광주)으로 가는 콜택시" in pv.inner_text("#araLog") and "062-220-5094" in pv.inner_text("#araLog")
+        pv.locator("#araChips .ara-chip", has_text="콜택시 선택·대본 보기").first.click()
+        pv.wait_for_selector("#taxiFrom", timeout=3000)
+        checks.check("v32-ui", "아라 '전남대병원 가자' → 전남광역 1899-1110·관외예약 대본(장기이식센터 062-220-5094 안내)", cnuh_ok and pv.input_value("#taxiTo") == "전남대학교병원" and pv.get_attribute("#taxiCallBtn", "href") == "tel:18991110" and "관외 편도" in pv.inner_text("#taxiScript"), f"to={pv.input_value('#taxiTo')!r}")
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+
+        # ---- 이식대기 · 대학병원 정기일정 ----
+        pv.click("#tab-medical"); pv.wait_for_timeout(250)
+        tp_txt = pv.inner_text("#transplantScheduleRoot")
+        tp_tel_ok = "062-220-5094" in tp_txt and pv.locator("#transplantScheduleRoot a[href='tel:0622205094']").count() == 1
+        today_d = datetime.date.today()
+        d1 = (today_d + datetime.timedelta(days=1)).isoformat()
+        d7 = (today_d + datetime.timedelta(days=7)).isoformat()
+        d0 = today_d.isoformat()
+        pv.select_option("#tpPlace", "cnuh"); pv.fill("#tpDate", d1); pv.fill("#tpTime", "09:30"); pv.fill("#tpNote", "혈액검사"); pv.click("#tpAdd"); pv.wait_for_timeout(150)
+        pv.click("#tpFormToggle"); pv.wait_for_timeout(100); pv.select_option("#tpPlace", "cnuh"); pv.fill("#tpDate", d7); pv.click("#tpAdd"); pv.wait_for_timeout(150)
+        pv.click("#tpFormToggle"); pv.wait_for_timeout(100); pv.select_option("#tpPlace", "cnuh"); pv.fill("#tpDate", d0); pv.fill("#tpTime", "10:00"); pv.click("#tpAdd"); pv.wait_for_timeout(150)
+        c1 = pv.locator('.tp-item[data-tp-days="1"]')
+        c7 = pv.locator('.tp-item[data-tp-days="7"]')
+        c0 = pv.locator('.tp-item[data-tp-days="0"]')
+        checks.check("v32-ui", "이식일정 D-1·D-7·D-day 카드 + 배너 + 장기이식센터 062-220-5094", tp_tel_ok and pv.locator("#tpList .tp-item").count() == 3 and c1.count() == 1 and c7.count() == 1 and c0.count() == 1 and c1.locator(".tp-dday").inner_text() == "D-1" and "10:30~18:00" in c1.locator(".tp-banner").inner_text() and c7.locator(".tp-dday").inner_text() == "D-7" and "7일 전" in c7.locator(".tp-banner").inner_text() and c0.locator(".tp-dday").inner_text() == "D-DAY" and "오늘 검사일" in c0.locator(".tp-banner").inner_text(), f"items={pv.locator('#tpList .tp-item').count()}")
+        c1.locator("[data-tp-check]").first.check(); pv.wait_for_timeout(100)
+        tp_checks = pv.evaluate("localStorage.getItem('kc.transplantChecks')") or ""
+        tp_ics = pv.evaluate("(()=>{const t=KongCareCore.getController('transplant-schedule'); const it=t.getSchedule().filter(x=>x.date==='" + d1 + "')[0]; return t.buildIcsFor(it);})()")
+        checks.check("v32-ui", "이식일정 준비 서류 체크(기기 저장) + .ics에 D-7/D-1/2시간 전 알람·콜택시 링크", "true" in tp_checks and "TRIGGER:-P7D" in tp_ics and "TRIGGER:-P1D" in tp_ics and "https://kongcare.vercel.app/?taxi=auto" in tp_ics)
+        pv.evaluate("document.documentElement.style.scrollBehavior='auto'; document.getElementById('transplantScheduleRoot').scrollIntoView({block:'start'}); window.scrollBy(0,-70);")
+        pv.wait_for_timeout(250)
+        shot(pv, "29-transplant.png")
+        c1.locator("[data-tp-call]").click()
+        pv.wait_for_selector("#taxiFrom", timeout=3000)
+        checks.check("v32-ui", "D-1 [관외예약 대본 준비] → 전남대학교병원·1899-1110·관외예약 대본 자동 채움", pv.input_value("#taxiTo") == "전남대학교병원" and pv.get_attribute("#taxiCallBtn", "href") == "tel:18991110" and "관외 편도" in pv.inner_text("#taxiScript") and "10:30~18:00" in pv.inner_text("#taxiRec"))
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+
+        # ---- 투석 전/후 체중·컨디션 1탭 기록 & 서류 체크리스트 1장 인쇄/PDF ----
+        pv.click("#tab-hospital"); pv.wait_for_timeout(220)
+        if pv.get_attribute("#subtab-visit", "aria-pressed") != "true":
+            pv.click("#subtab-visit"); pv.wait_for_timeout(180)
+        dl_card_txt = pv.inner_text("#dialysisLogCard")
+        checks.check("v32-ui", "투석 전/후 기록 카드 — 판정·경고·목표선 없음 경계 문구(식약처·의학적 판단)", "판정 없음" in dl_card_txt and "식약처" in dl_card_txt and "의학적 판단" in dl_card_txt)
+        pv.fill("#dlPre", "62.0"); pv.fill("#dlPost", "60.8"); pv.fill("#dlMemo", "국물 적게")
+        pv.click('[data-dl-feel="ok"]'); pv.click('[data-dl-tag="어지럼"]')
+        pv.click("#dlAdd"); pv.wait_for_timeout(180)
+        dl_txt = pv.inner_text("#dlList")
+        dlog = json.loads(pv.evaluate("localStorage.getItem('kc.dialysisLog')") or "[]")
+        visit_after = pv.inner_text("#visitSheetCard")
+        forbidden = ["고혈압", "저혈압", "당뇨", "정상입니다", "위험합니다", "위험해요", "늘리세요", "줄이세요", "목표 초과"]
+        checks.check("v32-ui", "투석 전/후 1탭 기록 → 차이 -1.2 kg 산수·컨디션·태그 저장, 진료실 1장 요약 자동 반영", len(dlog) == 1 and "60.8" in dl_txt and "차이 -1.2 kg" in dl_txt and "괜찮음" in dl_txt and "어지럼" in dl_txt and "최근 투석 전/후" in visit_after and "차이 -1.2 kg" in visit_after, dl_txt[:140])
+        checks.check("v32-ui", "투석 기록에 수치 판정·위험 경고·용량 문구 0건", not any(w in dl_card_txt for w in forbidden) and not any(w in visit_after for w in forbidden), str([w for w in forbidden if w in dl_card_txt or w in visit_after]))
+        pv.evaluate("document.documentElement.style.scrollBehavior='auto'; document.getElementById('dialysisLogCard').scrollIntoView({block:'start'}); window.scrollBy(0,-70);")
+        pv.wait_for_timeout(250)
+        shot(pv, "31-dialysis-log.png")
+
+        pick_n = pv.locator("#docPickList input[type=checkbox]").count()
+        doc_checked = pv.is_checked("#docpick-yeosu-kidney")
+        pv.evaluate("window.__printed = false; window.print = function(){ window.__printed = true; };")
+        pv.evaluate("document.getElementById('docChecklistCard').scrollIntoView({block:'start'}); window.scrollBy(0,-70);")
+        pv.wait_for_timeout(250)
+        shot(pv, "32-doc-checklist.png")
+        pv.click("#docChecklistPrint"); pv.wait_for_timeout(150)
+        print_ok = pv.evaluate("window.__printed === true && document.body.classList.contains('print-checklist')")
+        cl_area = pv.inner_text("#printChecklistArea")
+        checks.check("v32-ui", "복지 신청 서류 체크리스트 1장 인쇄/PDF — ☐ 목록·신청처·공통 준비물, 입력값(소득·재산) 미포함", pick_n >= 4 and doc_checked and print_ok and "복지 신청 준비물 체크리스트" in cl_area and "여수시 신장장애인 의료비 지원" in cl_area and "☐" in cl_area and "신청처" in cl_area and "소득" not in cl_area and "재산" not in cl_area, f"pick={pick_n} printed={print_ok}")
+        pv.evaluate("window.dispatchEvent(new Event('afterprint'))"); pv.wait_for_timeout(100)
+        checks.check("v32-ui", "서류 체크리스트 인쇄 후 정리(afterprint)", not pv.evaluate("document.body.classList.contains('print-checklist')") and pv.inner_text("#printChecklistArea").strip() == "")
+
+        # ---- 하단 통일 바: 음성 대화(동의 1회)·현재 화면 문맥 인사·통화 모드 연속 대화·TTS ----
+        pv.click("#tab-home"); pv.wait_for_timeout(200)
+        pv.evaluate("localStorage.removeItem('kc.voiceConsent'); window.__spoken=''; window.__speech.started=0;")
+        pv.click("#araDockVoice")
+        pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pv.wait_for_timeout(200)
+        log_v = pv.inner_text("#araLog")
+        consent_first = pv.locator("#araLog .ara-consent[data-consent-kind='voice']").count() == 1 and pv.evaluate("window.__speech.started") == 0
+        greet_ok = "지금 보고 계신 홈에 대해 설명해 드릴게요. 어떤 점이 궁금하신가요?" in log_v and "녹음 파일을 저장하거나 외부로 보내지 않아요" in pv.inner_text("#araLog .ara-consent[data-consent-kind='voice']")
+        checks.check("v32-voice", "🎤 말하기 첫 탭 → 마이크 1회 안내(큰 동의 창)·아직 인식 시작 0 + 현재 화면 문맥 인사", consent_first and greet_ok, log_v[-160:].replace("\n", " | "))
+        pv.click("#araLog .ara-consent[data-consent-kind='voice'] [data-voice-allow='1']")
+        pv.wait_for_timeout(260)
+        sp_after_allow = pv.evaluate("window.__spoken")
+        sr_after_allow = pv.evaluate("({started: window.__speech.started, lang: window.__speech.lang, pr: document.getElementById('araDockVoice').getAttribute('aria-pressed'), cls: document.getElementById('araDockVoice').className, label: document.getElementById('araDockVoice').getAttribute('aria-label'), dockCls: document.getElementById('araDock').className, recDisp: getComputedStyle(document.getElementById('araDockRec')).display, inputDisp: getComputedStyle(document.getElementById('araDockInput')).display, stopDisp: getComputedStyle(document.querySelector('#araDockVoice .ico-stop')).display, micDisp: getComputedStyle(document.querySelector('#araDockVoice .ico-mic')).display})")
+        checks.check("v32-voice", "허락 1탭 → 문맥 인사 TTS → 자동 음성 인식(ko-KR) + 녹음 중 입력바가 파형·정지 버튼으로 전환", "지금 보고 계신 홈에 대해 설명해 드릴게요" in sp_after_allow and sr_after_allow["started"] >= 1 and sr_after_allow["lang"] == "ko-KR" and sr_after_allow["pr"] == "true" and "listening" in sr_after_allow["cls"] and "녹음 중" in sr_after_allow["label"] and "listening" in sr_after_allow["dockCls"] and sr_after_allow["recDisp"] == "flex" and sr_after_allow["inputDisp"] == "none" and sr_after_allow["stopDisp"] != "none" and sr_after_allow["micDisp"] == "none", f"spoken={sp_after_allow[:60]!r} sr={sr_after_allow}")
+        pv.evaluate("window.__spoken=''; window.__speech.emit('병원 가자')")
+        pv.wait_for_timeout(280)
+        after_voice = pv.inner_text("#araLog")
+        sp_after_q = pv.evaluate("window.__spoken")
+        checks.check("v32-voice", "말한 내용('병원 가자') 즉시 아라 질문 처리 + 답변 자동 TTS 읽기", "여수한국병원으로 가는 콜택시" in after_voice and "여수한국병원" in sp_after_q and pv.locator("#araLog .ara-msg.user").count() >= 1, f"spoken={sp_after_q[:80]!r}")
+        checks.check("v32-voice", "아라 시트 입력창 옆 [🎤 말하기] 버튼(56px↑)", pv.locator("#araVoiceBtn").count() == 1 and "말하기" in pv.inner_text("#araVoiceBtn") and pv.evaluate("document.getElementById('araVoiceBtn').getBoundingClientRect().height") >= 48)
+        pv.evaluate("var b=document.getElementById('araGuideBody'); if(b && b.hidden){ document.getElementById('araGuideToggle').click(); } var sc=document.getElementById('araScroll'); if(sc) sc.scrollTop=0;")
+        pv.wait_for_timeout(220)
+        shot(pv, "35-ara-guide-numbering.png")
+        pv.evaluate("var b=document.getElementById('araGuideBody'); if(b && !b.hidden){ document.getElementById('araGuideToggle').click(); } var sc=document.getElementById('araScroll'); if(sc) sc.scrollTop=sc.scrollHeight;")
+        pv.wait_for_timeout(150)
+
+        # ---- 아라 화면 안내 스트립 번호 중복 수정 확인 ----
+        num_info = pv.evaluate("""(()=>{const ol=document.getElementById('araGuideSteps'); const sn=ol.querySelector('.step-num'); const lis=Array.from(ol.querySelectorAll('li .step-txt')).map(x=>x.textContent); return {ls:getComputedStyle(ol).listStyleType, sn:sn?getComputedStyle(sn).display:'none', lis};})()""")
+        checks.check("v32-voice", "아라 가이드 목록 번호 중복 수정 — <ol> 번호 하나만(step-num 숨김), 텍스트 앞 번호 없음", num_info["ls"] == "decimal" and num_info["sn"] == "none" and all(not __import__("re").match(r"^\d+[\.\)]", t) for t in num_info["lis"]) and len(num_info["lis"]) == 3, str(num_info))
+        pv.click("#araClose"); pv.wait_for_timeout(150)
+
+        # ---- 통화 모드: 마지막으로 본 항목 포함 문맥 인사 + 연속 대화 + 종료 ----
+        pv.click("#tab-medical"); pv.wait_for_timeout(250)
+        pv.locator("#page-medical #item-yeosu-kidney .card-sum").click()
+        pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pv.click("#araClose"); pv.wait_for_timeout(150)
+        pv.evaluate("window.__spoken=''; window.__speech.started=0;")
+        before_call = pv.evaluate("window.__speech.started")
+        pv.click("#araDockCall")
+        pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pv.wait_for_timeout(260)
+        call_log = pv.inner_text("#araLog")
+        call_spoken = pv.evaluate("window.__spoken")
+        call_state = pv.evaluate("({started: window.__speech.started, cont: window.__speech.continuous, pr: document.getElementById('araDockCall').getAttribute('aria-pressed'), cls: document.getElementById('araDockCall').className, label: document.getElementById('araDockCall').getAttribute('aria-label'), scls: document.getElementById('araCallBtn').className, stxt: document.getElementById('araCallBtnText').textContent, call: KongCareCore.getController('ara-ai').isCallMode()})")
+        checks.check("v32-voice", "📞 아라 통화 → 활성 탭(의료비)+마지막 항목(여수시 신장장애인 의료비 지원) 문맥 인사 + TTS + 연속 인식(continuous)", "지금 보고 계신 의료비 혜택 화면의" in call_log and "여수시 신장장애인 의료비 지원" in call_log and "에 대해 설명해 드릴게요. 어떤 점이 궁금하신가요?" in call_log and "지금 보고 계신 의료비 혜택 화면의" in call_spoken and call_state["started"] >= 1 and call_state["cont"] is True and call_state["pr"] == "true" and "in-call" in call_state["cls"] and "in-call" in call_state["scls"] and call_state["stxt"] == "종료" and call_state["call"] is True, f"state={call_state} log={call_log[-120:]!r}")
+        shot(pv, "34-ara-dock-call.png")
+        started_before_emit = pv.evaluate("window.__speech.started")
+        pv.evaluate("window.__spoken=''; window.__speech.emit('에너지바우처 마감 언제야?')")
+        pv.wait_for_timeout(700)
+        call_after = pv.inner_text("#araLog")
+        call_spoken2 = pv.evaluate("window.__spoken")
+        restarted = pv.evaluate("window.__speech.started")
+        checks.check("v32-voice", "통화 모드 연속 대화: 답변 TTS가 끝나면 자동으로 다시 듣기 시작", "12월 31일" in call_after and "12월 31일" in call_spoken2 and restarted > started_before_emit, f"started {started_before_emit}→{restarted} spoken={call_spoken2[:80]!r}")
+        pv.click("#araCallBtn"); pv.wait_for_timeout(150)
+        end_state = pv.evaluate("({call: KongCareCore.getController('ara-ai').isCallMode(), txt: document.getElementById('araCallBtnText').textContent, pr: document.getElementById('araCallBtn').getAttribute('aria-pressed')})")
+        checks.check("v32-voice", "[통화 중…→종료] 다시 누르면 통화 모드 종료", end_state["call"] is False and end_state["txt"] == "통화" and end_state["pr"] == "false", str(end_state))
+        # 통화 중 입력창(글로) 폴백: 시트 닫고 하단 바 입력창으로 질문
+        pv.click("#araClose"); pv.wait_for_timeout(150)
+        pv.fill("#araDockInput", "에너지바우처 마감 언제야?")
+        pv.press("#araDockInput", "Enter")
+        pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pv.wait_for_timeout(300)
+        checks.check("v32-voice", "하단 통일 바 입력창으로 질문 → 아라 시트 열고 즉시 답변", "12월 31일" in pv.inner_text("#araLog"))
+        # ---- 권한 거부(not-allowed) 폴백 ----
+        pv.evaluate("window.__speech.instance = null;")
+        pv.evaluate("window.__geo.mode='ok';")
+        pv.click("#araClose"); pv.wait_for_timeout(120)
+        pv.click("#araDockVoice"); pv.wait_for_selector("#araBack[data-open='1']")
+        pv.wait_for_timeout(200)
+        pv.evaluate("window.__speech.fail('not-allowed')")
+        pv.wait_for_timeout(200)
+        denied_log = pv.inner_text("#araLog")
+        checks.check("v32-voice", "마이크 권한 거부(not-allowed) → 안내 후 글 입력·질문 단추 폴백 유지", "마이크 권한이 거부됐어요" in denied_log and pv.locator("#araInput").count() == 1, denied_log[-120:].replace("\n", " | "))
+        pv.fill("#araInput", "에너지바우처 마감 언제야?"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(250)
+        checks.check("v32-voice", "권한 거부 뒤에도 입력창 질문 정상 동작", "12월 31일" in pv.inner_text("#araLog"))
+        pv.click("#araClose"); pv.wait_for_timeout(120)
+
+        # ---- 아라 바텀시트 풀스크린(100dvh) + 가이드 박스 접기/펼치기 ----
+        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pv.wait_for_timeout(180)
+        sheet_geo = pv.evaluate("""(()=>{const s=document.querySelector('.ara-sheet'); const r=s.getBoundingClientRect(); const g=document.getElementById('araGuide'); const gb=document.getElementById('araGuideBody'); const log=document.getElementById('araLog'); const tg=document.getElementById('araGuideToggle'); return {top:Math.round(r.top), h:Math.round(r.height), vh:window.innerHeight, radius:getComputedStyle(s).borderTopLeftRadius, guideInScroll: !!g.closest('#araScroll'), bodyHidden: gb.hidden, toggle: tg.textContent, exp: tg.getAttribute('aria-expanded'), guideH: Math.round(g.getBoundingClientRect().height), logH: Math.round(log.getBoundingClientRect().height)};})()""")
+        checks.check("v32-ui", "아라 시트 풀스크린(100dvh·위아래 꽉 참·border-radius 0) + 가이드 기본 접힘(1줄 요약+[펼치기])·본문 스크롤 안", sheet_geo["top"] <= 1 and abs(sheet_geo["h"] - sheet_geo["vh"]) <= 2 and sheet_geo["radius"] == "0px" and sheet_geo["guideInScroll"] is True and sheet_geo["bodyHidden"] is True and sheet_geo["toggle"] == "펼치기" and sheet_geo["exp"] == "false" and sheet_geo["guideH"] < 160 and sheet_geo["logH"] >= 200, str(sheet_geo))
+        pv.click("#araGuideToggle"); pv.wait_for_timeout(120)
+        exp_state = pv.evaluate("({hidden: document.getElementById('araGuideBody').hidden, toggle: document.getElementById('araGuideToggle').textContent, exp: document.getElementById('araGuideToggle').getAttribute('aria-expanded'), steps: document.querySelectorAll('#araGuideSteps li').length, stepsVisible: document.getElementById('araGuideSteps').getBoundingClientRect().height > 10})")
+        pv.click("#araGuideToggle"); pv.wait_for_timeout(120)
+        col_state = pv.evaluate("({hidden: document.getElementById('araGuideBody').hidden, toggle: document.getElementById('araGuideToggle').textContent})")
+        checks.check("v32-ui", "가이드 [펼치기] → 단계 3개 펼침, [접기] → 다시 1줄 요약", exp_state["hidden"] is False and exp_state["toggle"] == "접기" and exp_state["exp"] == "true" and exp_state["steps"] == 3 and exp_state["stepsVisible"] and col_state["hidden"] is True and col_state["toggle"] == "펼치기", f"exp={exp_state} col={col_state}")
+        pv.click("#araClose"); pv.wait_for_timeout(120)
+
+        # ---- 무료 Beta 안내 + [💬 불편한 점 남기기] (로컬 저장 + 문자/공유/복사만, 자동 전송 0) ----
+        beta_phrase = "현재 무료 Beta(시험) 버전입니다. 쓰시면서 불편한 점이나 바라는 기능을 알려주시면 계속 개선합니다."
+        pv.click("#tab-home"); pv.wait_for_timeout(200)
+        home_beta_ok = beta_phrase in pv.inner_text("#betaHomePanel") and pv.locator("#betaHomeBtn").count() == 1
+        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pv.wait_for_timeout(150)
+        pv.click("#araGuideToggle"); pv.wait_for_timeout(150)
+        ara_beta_ok = beta_phrase in pv.inner_text("#araBetaBlock") and pv.locator("#araBetaBlock [data-act='beta-feedback']").count() == 1
+        checks.check("v32-beta", "홈 Beta 안내 + 아라 시트에 '현재 무료 Beta(시험) 버전…' 문구와 [💬 불편한 점 남기기] 버튼", home_beta_ok and ara_beta_ok)
+        pv.click("#araBetaBlock [data-act='beta-feedback']")
+        pv.wait_for_selector("#betaFeedbackText", timeout=3000)
+        sheet_open_ok = pv.inner_text("#sheetTitle") == "불편한 점 남기기 (Beta 의견)" and pv.get_attribute("#araBack", "data-open") == "0" and beta_phrase in pv.inner_text("#sheetBody") and "외부 서버로 자동 전송하지 않아요" in pv.inner_text("#sheetBody")
+        sr_before = pv.evaluate("window.__speech.started")
+        pv.click("#betaVoiceBtn"); pv.wait_for_timeout(120)
+        sr_after = pv.evaluate("window.__speech.started")
+        pv.evaluate("window.__speech.emit('글씨가 조금 작아요')")
+        pv.wait_for_timeout(150)
+        ta_val = pv.input_value("#betaFeedbackText")
+        checks.check("v32-beta", "[🎤 말로 남기기] → 음성 인식 결과가 기기 안 텍스트 칸에 들어감(외부 전송 0)", sr_after == sr_before + 1 and "글씨가 조금 작아요" in ta_val and pv.evaluate("window.__speech.lang") == "ko-KR", f"started {sr_before}→{sr_after} val={ta_val!r}")
+        pv.click('#betaCatRow [data-beta-cat="바라는 기능"]'); pv.wait_for_timeout(80)
+        prev_txt = pv.inner_text("#betaSharePreview")
+        pv.click("#betaSaveBtn"); pv.wait_for_timeout(150)
+        fb_list = json.loads(pv.evaluate("localStorage.getItem('kc.betaFeedback')") or "[]")
+        no_auto_share = pv.evaluate("typeof window.__shared === 'undefined'")
+        checks.check("v32-beta", "불편한 점 이 기기에 저장(kc.betaFeedback) — 저장만으로는 공유·전송 0", len(fb_list) == 1 and fb_list[0].get("text") == "글씨가 조금 작아요" and fb_list[0].get("cat") == "바라는 기능" and "[바라는 기능]" in prev_txt and pv.locator("#betaFeedbackList .beta-row").count() == 1 and no_auto_share, str(fb_list)[:140])
+        pv.evaluate("Object.defineProperty(navigator, 'share', { configurable: true, value: function(d){ window.__shared = d; return Promise.resolve(); } });")
+        pv.click("#betaShareBtn"); pv.wait_for_timeout(150)
+        shared = pv.evaluate("window.__shared || null")
+        checks.check("v32-beta", "[문자/공유로 바로 보내기] → Web Share 호출(내가 누를 때만)", bool(shared) and "콩케어 Beta 의견" in shared.get("text", "") and "[바라는 기능]" in shared.get("text", "") and "글씨가 조금 작아요" in shared.get("text", ""), str(shared)[:120])
+        pv.evaluate("Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function(t){ window.__copied = t; return Promise.resolve(); } } });")
+        pv.click("#betaShareBtn"); pv.wait_for_timeout(150)
+        copied = pv.evaluate("window.__copied || ''")
+        checks.check("v32-beta", "공유 미지원 시 복사 폴백 → 클립보드 복사 + 안내", "콩케어 Beta 의견" in copied and "글씨가 조금 작아요" in copied and "복사" in pv.inner_text("#toast"), f"copied={copied[:60]!r} toast={pv.inner_text('#toast')!r}")
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+
+        # ---- [+] 메뉴: 사진·서류 첨부 / 콜택시 / 불편한 점 ----
+        PNG_1x1 = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+        pv.click("#tab-home"); pv.wait_for_timeout(180)
+        pv.click("#araDockPlus"); pv.wait_for_timeout(120)
+        menu_txt = pv.inner_text("#araDockMenu")
+        menu_ok = pv.is_visible("#araDockMenu") and all(k in menu_txt for k in ["사진·서류 첨부 (카메라/갤러리)", "콜택시 바로 부르기", "불편한 점 보내기"]) and pv.get_attribute("#araDockPlus", "aria-expanded") == "true" and pv.get_attribute("#araPhotoInput", "accept") == "image/*" and pv.get_attribute("#araPhotoInput", "type") == "file"
+        checks.check("v32-menu", "[+] 버튼 → [사진·서류 첨부(input type=file accept=image/*)] [콜택시 바로 부르기] [불편한 점 보내기] 메뉴", menu_ok, menu_txt.replace("\n", " | "))
+        shot(pv, "37-dock-menu.png")
+        pv.click("#araMenuTaxi"); pv.wait_for_selector("#taxiFrom", timeout=3000)
+        taxi_menu_ok = pv.inner_text("#sheetTitle") == "🚕 콜택시 불러주기"
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+        pv.click("#araDockPlus"); pv.wait_for_timeout(100)
+        pv.click("#araMenuFeedback"); pv.wait_for_selector("#betaFeedbackText", timeout=3000)
+        fb_menu_ok = pv.inner_text("#sheetTitle") == "불편한 점 남기기 (Beta 의견)"
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+        checks.check("v32-menu", "[+] 메뉴에서 콜택시 시트·불편한 점 시트로 바로 이동", taxi_menu_ok and fb_menu_ok)
+        pv.click("#araDockPlus"); pv.wait_for_timeout(100)
+        pv.set_input_files("#araPhotoInput", {"name": "test-doc.png", "mimeType": "image/png", "buffer": PNG_1x1})
+        pv.wait_for_selector("#photoPreviewImg", timeout=4000)
+        pv.wait_for_timeout(200)
+        photo_txt = pv.inner_text("#sheetBody")
+        photo_notes = json.loads(pv.evaluate("localStorage.getItem('kc.photoNotes')") or "[]")
+        photo_src = pv.get_attribute("#photoPreviewImg", "src") or ""
+        checks.check("v32-menu", "사진·서류 첨부 → 외부 전송 없이 기기 안 썸네일 미리보기 + kc.photoNotes 저장 + 정직 안내", pv.inner_text("#sheetTitle") == "사진·서류 첨부 (기기 내 보관)" and photo_src.startswith("data:image") and "현재 무료 버전은 기기 내 안전 보관용이며 추후 자동 판독 연동 예정" in photo_txt and len(photo_notes) == 1 and photo_notes[0].get("name") == "test-doc.png" and str(photo_notes[0].get("thumb", "")).startswith("data:image"), f"notes={len(photo_notes)} src={photo_src[:30]}")
+        pv.fill("#photoMemo", "12월 검사 결과지")
+        pv.click("#photoSaveBtn"); pv.wait_for_timeout(200)
+        photo_notes2 = json.loads(pv.evaluate("localStorage.getItem('kc.photoNotes')") or "[]")
+        checks.check("v32-menu", "사진 메모 저장 → kc.photoNotes에 기록(기기 내)", len(photo_notes2) == 1 and photo_notes2[0].get("memo") == "12월 검사 결과지")
+        shot(pv, "38-photo-attach.png")
+        pv.click("#sheetClose"); pv.wait_for_timeout(120)
+
+        # ---- 비서 이름 바꾸기 (kc.assistantName · 비면 기본 '아라') ----
+        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pv.click("#assistantRenameBtn"); pv.wait_for_selector("#assistantNameInput", timeout=3000)
+        rename_open = pv.inner_text("#sheetTitle") == "비서 이름 바꾸기"
+        pv.fill("#assistantNameInput", "콩이")
+        pv.click("#assistantNameSave"); pv.wait_for_timeout(220)
+        ren = pv.evaluate("({ls: localStorage.getItem('kc.assistantName'), title: document.getElementById('araTitleName').textContent, ph: document.getElementById('araDockInput').getAttribute('placeholder'), mic: document.getElementById('araDockVoice').getAttribute('aria-label'), foot: document.getElementById('araFoot').textContent.slice(0,6), sheetOpen: document.getElementById('sheetBack').getAttribute('data-open')})")
+        checks.check("v32-rename", "[비서 이름 바꾸기] '콩이' 저장 → 시트 헤더·하단 바 안내·푸터가 동적으로 바뀜", rename_open and ren["ls"] == "콩이" and ren["title"] == "콩이" and "콩이에게 물어보기" in ren["ph"] and "콩이" in ren["mic"] and ren["foot"].startswith("콩이는") and ren["sheetOpen"] == "0", str(ren))
+        pv.fill("#araInput", "안녕"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(280)
+        hello_title = pv.locator("#araLog .ara-msg .bubble .b-title").last.inner_text()
+        checks.check("v32-rename", "바뀐 이름이 인사말·말풍선에도 적용('안녕하세요, 콩케어 도우미 콩이예요')", "콩케어 도우미 콩이" in hello_title, hello_title)
+        pv.click("#assistantRenameBtn"); pv.wait_for_selector("#assistantNameInput", timeout=3000)
+        pv.fill("#assistantNameInput", "")
+        pv.click("#assistantNameSave"); pv.wait_for_timeout(200)
+        ren2 = pv.evaluate("({ls: localStorage.getItem('kc.assistantName'), title: document.getElementById('araTitleName').textContent, ph: document.getElementById('araDockInput').getAttribute('placeholder')})")
+        checks.check("v32-rename", "빈칸으로 저장 → 기본 이름 '아라' 유지", (ren2["ls"] in (None, "")) and ren2["title"] == "아라" and "아라에게 물어보기" in ren2["ph"], str(ren2))
+        pv.click("#araClose"); pv.wait_for_timeout(120)
+        checks.check("v32-ui", "v3.2 흐름 브라우저 오류 0건·외부 요청 0건", len(v_errs) == 0 and len(v_ext) == 0, f"errs={v_errs[:3]} ext={v_ext[:3]}")
+        ctx_v.close()
+
+        # ---- 음성 미지원 브라우저 폴백 ----
+        ctx_u = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_u.add_init_script("try{localStorage.setItem('kc.guideMode','0')}catch(e){}; try{ localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true})); }catch(e){}; try{ window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; }catch(e){}")
+        pu = ctx_u.new_page()
+        u_errs = []
+        pu.on("pageerror", lambda e: u_errs.append(str(e)))
+        pu.goto(base_url, wait_until="networkidle")
+        pu.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pu.click("#araDockVoice")
+        pu.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pu.wait_for_timeout(250)
+        u_log = pu.inner_text("#araLog")
+        pu.fill("#araInput", "에너지바우처 마감 언제야?"); pu.press("#araInput", "Enter"); pu.wait_for_timeout(300)
+        checks.check("v32-voice", "음성 인식 미지원 브라우저 → 정직 안내 + 입력창·질문 단추 폴백 정상", "말로 묻기를 지원하지 않아요" in u_log and "12월 31일" in pu.inner_text("#araLog") and len(u_errs) == 0, f"errs={u_errs[:2]}")
+        ctx_u.close()
 
         ctx.close()
         browser.close()
@@ -1588,6 +2374,9 @@ def main():
             family_results = page.evaluate(FAMILY_SUITE_JS, {"knowledge": knowledge, "info": info, "rules": rules})
             for item in family_results:
                 checks.add("family-unit", item["name"], item["ok"], item["detail"])
+            v32_results = page.evaluate(V32_SUITE_JS, {"knowledge": knowledge, "info": info, "taxiLink": load_json("data/taxi_link.json"), "townContacts": load_json("data/town_contacts.json")})
+            for item in v32_results:
+                checks.add("v32-unit", item["name"], item["ok"], item["detail"])
             browser.close()
 
         browser_summary = run_browser(checks, port, info, rules, knowledge)
@@ -1610,7 +2399,9 @@ def main():
         "index.html", "assets/styles.css", "js/core.js", "js/family.js", "js/app.js", "js/ara.js", "js/calculator.js",
         "blocks/manifest.json", "blocks/welfare-calc/block.js", "blocks/ara-ai/block.js",
         "blocks/hospital-link/block.js", "blocks/medication/block.js", "blocks/lifestyle-trends/block.js",
+        "blocks/taxi-link/block.js", "blocks/dialysis-taxi/block.js", "blocks/transplant-schedule/block.js", "blocks/town-contacts/block.js",
         "data/info.json", "data/welfare_rules.json", "data/ara_knowledge.json", "data/news.json", "data/hospitals.json",
+        "data/taxi_link.json", "data/town_contacts.json",
         "sw.js", "version.json", "manifest.webmanifest", "scripts/verify.py",
     ]
     receipt = {
@@ -1634,8 +2425,8 @@ def main():
     os.makedirs(os.path.dirname(RECEIPT_PATH), exist_ok=True)
     with open(RECEIPT_PATH, "w", encoding="utf-8") as f:
         json.dump(receipt, f, ensure_ascii=False, indent=2)
-    v31_receipt = os.path.join(ROOT, "tests", "receipts", "v31_test_receipt_20261221.json")
-    with open(v31_receipt, "w", encoding="utf-8") as f:
+    v3_receipt = os.path.join(ROOT, "tests", "receipts", "v3_test_receipt_20261221.json")
+    with open(v3_receipt, "w", encoding="utf-8") as f:
         json.dump(receipt, f, ensure_ascii=False, indent=2)
 
     print("\n==================================================")

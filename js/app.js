@@ -1,4 +1,4 @@
-/* 콩케어 플러스 v3.1 — 앱 셸 (탭·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
+/* 콩케어 플러스 v3.2 — 앱 셸 (탭·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내·콜택시/투석/이식일정/내 동네)
  * - 의존성 없는 Vanilla JS. 모든 텍스트는 textContent 로만 그립니다.
  * - 자가계산기 입력값은 저장하지 않습니다.
  */
@@ -8,15 +8,17 @@
   var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
   var FAMILY_URL = INSTALL_URL + '&role=family';
   var VERSION_URL = 'version.json';
-  var APP_VERSION = '3.1.0';
+  var APP_VERSION = '3.2.0';
   var LS = {
     font: 'kc.font', contrast: 'kc.contrast', info: 'kc.info', news: 'kc.news',
     rules: 'kc.rules', araKnowledge: 'kc.ara', infoVer: 'kc.infoVer',
+    taxiLink: 'kc.taxiLink', townContacts: 'kc.townContacts',
     installClosed: 'kc.installBarClosed', tab: 'kc.tab', aiConnect: 'kc.aiConnect',
     hospitals: 'kc.hospitals', hosp: 'kc.hosp', hospBadge: 'kc.hospBadge',
     familyContacts: 'kc.familyContacts', familyConsent: 'kc.familyConsent', medsToday: 'kc.medsToday',
     familyDocsCheck: 'kc.familyDocsCheck', guardianMode: 'kc.guardianMode',
-    guideAuto: 'kc.guideAuto', guideMode: 'kc.guideMode', guideFold: 'kc.guideFold'
+    guideAuto: 'kc.guideAuto', guideMode: 'kc.guideMode', guideFold: 'kc.guideFold',
+    betaFeedback: 'kc.betaFeedback', assistantName: 'kc.assistantName'
   };
   var TAB_ORDER = ['home', 'medical', 'living', 'transport', 'care', 'hospital', 'calc', 'family', 'app'];
   var CAT_PAGES = { medical: 'list-medical', living: 'list-living', transport: 'list-transport', care: 'list-care', health: 'list-health' };
@@ -33,10 +35,11 @@
 
   var state = {
     info: null, news: null, rules: null, knowledge: null, version: null, hospitals: null,
+    taxiLink: null, townContacts: null,
     activeTab: 'home', hospitalSub: 'visit', sheetMode: null, deferredPrompt: null,
     qrUrl: '', qrLabel: '',
     hospId: null, guardian: false, guideCtx: null, guideSheetOpen: false, guideJumps: [],
-    lastFamilyTel: '', pickerFallback: false
+    lastFamilyTel: '', pickerFallback: false, lastItemId: null
   };
 
   /* ===== DOM 도우미 (textContent·createElement 만 사용) ===== */
@@ -479,13 +482,17 @@
       fetchJSON('data/news.json', LS.news),
       fetchJSON('data/welfare_rules.json', LS.rules),
       fetchJSON('data/ara_knowledge.json', LS.araKnowledge),
-      fetchJSON('data/hospitals.json', LS.hospitals)
+      fetchJSON('data/hospitals.json', LS.hospitals),
+      fetchJSON('data/taxi_link.json', LS.taxiLink),
+      fetchJSON('data/town_contacts.json', LS.townContacts)
     ]);
     state.info = res[0] || getAllCached(LS.info) || fallbackInfo();
     state.news = res[1] || getAllCached(LS.news) || { updatedAt: '', news: [], changeLog: [] };
     state.rules = res[2] || getAllCached(LS.rules) || null;
     state.knowledge = res[3] || getAllCached(LS.araKnowledge) || null;
     state.hospitals = res[4] || getAllCached(LS.hospitals) || fallbackHospitals();
+    state.taxiLink = res[5] || getAllCached(LS.taxiLink) || null;
+    state.townContacts = res[6] || getAllCached(LS.townContacts) || null;
     if (state.info && state.info.meta && state.info.meta.dataVersion) store(LS.infoVer, String(state.info.meta.dataVersion));
   }
   function fallbackHospitals() {
@@ -761,6 +768,7 @@
       toast('‘AI 아라’ 블록이 꺼져 있어요. 앱 정보 → 블록 관리에서 켤 수 있어요.');
       return false;
     }
+    if (itemId) state.lastItemId = itemId;
     c.open(itemId);
     return true;
   }
@@ -1882,12 +1890,386 @@
     if (tts) tts.addEventListener('click', function () { speakText(HOWTO_SCRIPT, tts, null); });
   }
 
+  /* ===== v3.2: 아라 목적지·콜택시·투석 패턴·이식일정·내 동네 연결 ===== */
+  function getBlockCtl(id) {
+    return (window.KongCareCore && KongCareCore.getController) ? KongCareCore.getController(id) : null;
+  }
+  function blockEnabled(id) {
+    return !window.KongCareCore || KongCareCore.isEnabled(id);
+  }
+  function openTaxi(opts) {
+    if (!blockEnabled('taxi-link')) { toast('‘콜택시 원터치’ 블록이 꺼져 있어요. 앱 정보 → 블록 관리에서 켤 수 있어요.'); return false; }
+    var c = getBlockCtl('taxi-link');
+    if (!c || typeof c.open !== 'function') { toast('콜택시 블록을 아직 준비하지 못했어요.'); return false; }
+    c.open(opts || {});
+    return true;
+  }
+  function openTaxiHome() {
+    if (!blockEnabled('dialysis-taxi')) { toast('‘투석 귀가 콜택시 패턴’ 블록이 꺼져 있어요.'); return false; }
+    var dc = getBlockCtl('dialysis-taxi');
+    if (dc && typeof dc.goHome === 'function') { dc.goHome(); return true; }
+    return openTaxi({ reason: 'home' });
+  }
+  function openDialysis() {
+    setTab('home');
+    if (!blockEnabled('dialysis-taxi')) { toast('‘투석 귀가 콜택시 패턴’ 블록이 꺼져 있어요. 앱 정보 → 블록 관리에서 켤 수 있어요.'); return false; }
+    var dc = getBlockCtl('dialysis-taxi');
+    if (dc && typeof dc.focusProfileForm === 'function') dc.focusProfileForm();
+    var anchor = document.getElementById('dialysisTaxiRoot');
+    if (anchor && anchor.scrollIntoView) { try { anchor.scrollIntoView({ block: 'start' }); } catch (e) { /* ignore */ } }
+    toast('투석 요일·시작 시각을 한 번만 저장해 두세요');
+    return true;
+  }
+  function openTown() {
+    setTab('home');
+    if (!blockEnabled('town-contacts')) { toast('‘내 동네 전화’ 블록이 꺼져 있어요.'); return false; }
+    var tc = getBlockCtl('town-contacts');
+    if (tc && typeof tc.open === 'function') { tc.open(); return true; }
+    return false;
+  }
+  function openTaxiDest(dest) {
+    var d = dest || {};
+    if (d.type === 'home') return openTaxiHome();
+    if (d.type === 'town') {
+      /* 저장된 동네 주민센터가 있으면 저장된 이름을 우선 사용 */
+      var savedTown = null;
+      try { savedTown = JSON.parse(store('kc.town') || 'null'); } catch (e) { savedTown = null; }
+      var toTown = d.label || (savedTown && savedTown.officeName) || '쌍봉동 주민센터';
+      return openTaxi({ fromText: homeTextOf(), toText: toTown, kind: 'voucher', name: nameOf(), reason: 'ara' });
+    }
+    if (!d.type && !d.label) return openTaxi({ reason: 'ara' });
+    var kind = d.type === 'cnuh' ? 'intercity' : 'voucher';
+    return openTaxi({ fromText: homeTextOf(), toText: d.label || '', kind: kind, name: nameOf(), reason: 'ara' });
+  }
+  function homeTextOf() {
+    try { var p = JSON.parse(store('kc.dialysisProfile') || 'null'); return (p && p.homeText) || '집'; } catch (e) { return '집'; }
+  }
+  function nameOf() {
+    try { var p = JSON.parse(store('kc.dialysisProfile') || 'null'); return (p && p.registrantName) || ''; } catch (e) { return ''; }
+  }
+
+  /* ===== v3.2: 비서 이름 바꾸기 (kc.assistantName · 비면 기본 '아라') ===== */
+  function getAssistantName() {
+    var n = String(store(LS.assistantName) || '').replace(/\s+/g, ' ').trim().slice(0, 12);
+    return n || '아라';
+  }
+  function applyAssistantName() {
+    var name = getAssistantName();
+    var t = $('#araTitleName'); if (t) t.textContent = name;
+    var inp = $('#araDockInput');
+    if (inp) { inp.setAttribute('placeholder', name + '에게 물어보기…'); inp.setAttribute('aria-label', name + '에게 물어보기 (입력)'); }
+    var mic = $('#araDockVoice');
+    if (mic && mic.getAttribute('aria-pressed') !== 'true') mic.setAttribute('aria-label', name + '에게 말로 물어보기');
+    var call = $('#araDockCall'); if (call) call.setAttribute('aria-label', name + '와 음성 통화');
+    var vbtn = $('#araVoiceBtn'); if (vbtn && vbtn.getAttribute('aria-pressed') !== 'true') vbtn.setAttribute('aria-label', name + '에게 말로 물어보기');
+    var cbtn = $('#araCallBtn'); if (cbtn) cbtn.setAttribute('aria-label', name + '와 음성 통화');
+    var foot = $('#araFoot');
+    if (foot) foot.textContent = name + '는 AI 보조 도우미예요 · 의료 진단·처방·수치 판정 아님 · 최종 확인은 129·주민센터';
+    var dock = $('#araDock'); if (dock) dock.setAttribute('aria-label', name + '에게 물어보기');
+    return name;
+  }
+  function openAssistantRenameSheet() {
+    var cur = getAssistantName();
+    var inp = el('input', { id: 'assistantNameInput', class: 'text-input', type: 'text', maxlength: '12', value: cur, placeholder: '예: 아라, 콩이 (비우면 기본 아라)', attrs: { autocomplete: 'off', 'aria-label': '비서 이름' } });
+    var nodes = [
+      el('p', { class: 'small', text: '비서 이름을 바꾸면 아라 시트 헤더·인사말·말풍선·하단 바 안내가 모두 바뀐 이름으로 표시돼요. 이름은 이 기기에만 저장되고(외부 전송 없음), 비워 두면 기본 이름 ‘아라’로 돌아가요.' }),
+      el('div', { class: 'field' }, [el('label', { for: 'assistantNameInput', text: '비서 이름 (최대 12자)' }), inp]),
+      el('div', { class: 'btn-row two-col' }, [
+        el('button', { type: 'button', class: 'btn', id: 'assistantNameSave', dataset: { renameAct: 'save' }, text: '이 이름으로 저장' }),
+        el('button', { type: 'button', class: 'btn ghost', id: 'assistantNameReset', dataset: { renameAct: 'reset' }, text: '기본 이름 아라로' })
+      ]),
+      el('p', { class: 'dev-note', text: '기본값: 아라(ARA-01). 빈칸으로 저장해도 기본 이름이 유지돼요.' })
+    ];
+    openSheet('비서 이름 바꾸기', nodes, 'rename-assistant');
+    var root = $('#sheetBody');
+    var save = $('#assistantNameSave');
+    if (save) save.addEventListener('click', function () {
+      var v = String(inp.value || '').replace(/\s+/g, ' ').trim().slice(0, 12);
+      if (v) store(LS.assistantName, v); else store(LS.assistantName, null);
+      var nm = applyAssistantName();
+      apiNameChangedHook();
+      closeSheet();
+      toast('비서 이름을 ‘' + nm + '’로 저장했어요');
+    });
+    var reset = $('#assistantNameReset');
+    if (reset) reset.addEventListener('click', function () {
+      store(LS.assistantName, null);
+      applyAssistantName();
+      apiNameChangedHook();
+      closeSheet();
+      toast('기본 이름 ‘아라’로 돌아왔어요');
+    });
+    function apiNameChangedHook() {
+      if (window.KongCareCore) KongCareCore.emit('assistant:renamed', { name: getAssistantName() });
+    }
+  }
+
+  /* ===== v3.2: 무료 Beta 의견 — 로컬 저장(kc.betaFeedback) + 문자/공유/복사만(외부 서버 전송 0) ===== */
+  var betaVoiceRec = null, betaVoiceListening = false;
+  function readBetaFeedback() {
+    try { var a = JSON.parse(store(LS.betaFeedback) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function writeBetaFeedback(list) { store(LS.betaFeedback, JSON.stringify((list || []).slice(-50))); }
+  function betaVoiceConsented() {
+    try { var o = JSON.parse(store('kc.voiceConsent') || 'null'); return !!(o && o.granted === true); } catch (e) { return false; }
+  }
+  function openBetaFeedback() {
+    var nodes = [];
+    nodes.push(el('p', { class: 'small', text: '쓰시면서 불편했던 점이나 바라는 기능을 적어 주세요. 적은 내용은 이 기기에만 저장되고, 보내는 건 [문자/공유로 바로 보내기]를 내가 누를 때만 이뤄져요. 외부 서버로 자동 전송하지 않아요.' }));
+    nodes.push(el('p', { class: 'beta-note-text', text: '현재 무료 Beta(시험) 버전입니다. 쓰시면서 불편한 점이나 바라는 기능을 알려주시면 계속 개선합니다.' }));
+    var catRow = el('div', { class: 'quick-add-row', id: 'betaCatRow' });
+    ['불편해요', '바라는 기능', '오류가 있어요', '좋아요'].forEach(function (c) {
+      catRow.appendChild(el('button', { type: 'button', class: 'quick-name-btn', dataset: { betaCat: c }, attrs: { 'aria-pressed': 'false' }, text: c }));
+    });
+    nodes.push(catRow);
+    var ta = el('textarea', { id: 'betaFeedbackText', class: 'text-input textarea', rows: '4', maxlength: '600', placeholder: '예: 투석 타이머를 10분 전에도 알려 줬으면 좋겠어요', attrs: { 'aria-label': '불편한 점 또는 바라는 기능' } });
+    nodes.push(el('div', { class: 'field' }, [el('label', { for: 'betaFeedbackText', text: '불편한 점 / 바라는 기능' }), ta]));
+    var consentBox = el('div', { class: 'family-fallback', id: 'betaVoiceConsent', hidden: 'hidden' }, [
+      el('p', { class: 'f-hint', text: '처음 한 번만 허락을 여쭤요. 폰 마이크로 말씀하신 내용은 이 기기에서 글자로 바뀌어 위 칸에 들어가고, 콩케어는 녹음 파일을 저장하거나 외부로 보내지 않아요. 브라우저가 마이크 권한을 물어보면 허용해 주세요.' }),
+      el('div', { class: 'btn-row two-col' }, [
+        el('button', { type: 'button', class: 'btn', id: 'betaVoiceAllow', dataset: { betaAct: 'voice-allow' }, text: '네, 말해볼게요' }),
+        el('button', { type: 'button', class: 'btn ghost', id: 'betaVoiceDeny', dataset: { betaAct: 'voice-deny' }, text: '아니요, 글로 적을게요' })
+      ])
+    ]);
+    nodes.push(el('div', { class: 'btn-row two-col' }, [
+      el('button', { type: 'button', class: 'btn ghost', id: 'betaVoiceBtn', dataset: { betaAct: 'voice' }, attrs: { 'aria-pressed': 'false' } }, [el('span', { 'aria-hidden': 'true', text: '🎤' }), ' 말로 남기기']),
+      el('button', { type: 'button', class: 'btn ghost', id: 'betaShareBtn', dataset: { betaAct: 'share' } }, [el('span', { 'aria-hidden': 'true', text: '💬' }), ' 문자/공유로 바로 보내기'])
+    ]));
+    nodes.push(consentBox);
+    nodes.push(el('p', { class: 'dia-small', id: 'betaVoiceStatus', attrs: { 'aria-live': 'polite' } }));
+    nodes.push(el('div', { class: 'btn-row' }, [
+      el('button', { type: 'button', class: 'btn', id: 'betaSaveBtn', dataset: { betaAct: 'save' }, text: '이 기기에 저장' })
+    ]));
+    nodes.push(el('p', { class: 'dev-note', text: '보내기 전에 문자·카톡·공유 창에서 내가 한 번 더 누르면 돼요. 공유가 안 되면 내용을 복사해 드려요. 외부 서버로 자동 전송하지 않아요.' }));
+    nodes.push(el('p', { class: 'family-msg-preview', id: 'betaSharePreview', text: '보낼 내용 미리보기: (위 칸에 적으면 여기에 나타나요)' }));
+    nodes.push(el('div', { class: 'sec-mini', text: '이 기기에 남긴 내 의견' }));
+    nodes.push(el('div', { class: 'beta-list', id: 'betaFeedbackList' }));
+    openSheet('불편한 점 남기기 (Beta 의견)', nodes, 'beta-feedback');
+
+    var selectedCat = '';
+    function status(msg) { var st = $('#betaVoiceStatus'); if (st) st.textContent = msg || ''; }
+    function preview() {
+      var pv = $('#betaSharePreview');
+      if (!pv) return;
+      var t = ta.value.trim();
+      pv.textContent = t ? ('보낼 내용: 콩케어 Beta 의견' + (selectedCat ? ' [' + selectedCat + ']' : '') + ' — ' + t) : '보낼 내용 미리보기: (위 칸에 적으면 여기에 나타나요)';
+    }
+    function renderList() {
+      var box = $('#betaFeedbackList');
+      if (!box) return;
+      clearNode(box);
+      var list = readBetaFeedback();
+      if (!list.length) { box.appendChild(el('p', { class: 'calc-empty', text: '아직 남긴 의견이 없어요.' })); return; }
+      list.slice().reverse().slice(0, 8).forEach(function (it) {
+        var row = el('div', { class: 'beta-row' }, [
+          el('span', { class: 'beta-row-txt', text: (it.cat ? '[' + it.cat + '] ' : '') + it.text }),
+          el('button', { type: 'button', class: 'record-del', dataset: { betaDel: it.id }, attrs: { 'aria-label': '의견 삭제' }, text: '삭제' })
+        ]);
+        var del = row.querySelector('[data-beta-del]');
+        if (del) del.addEventListener('click', function () {
+          writeBetaFeedback(readBetaFeedback().filter(function (x) { return x.id !== it.id; }));
+          renderList();
+          toast('의견을 지웠어요.');
+        });
+        box.appendChild(row);
+      });
+    }
+    function stopBetaVoice() {
+      try { if (betaVoiceRec && betaVoiceRec.stop) betaVoiceRec.stop(); } catch (e) { /* ignore */ }
+      betaVoiceListening = false;
+      var b = $('#betaVoiceBtn'); if (b) { b.setAttribute('aria-pressed', 'false'); b.textContent = '🎤 말로 남기기'; }
+    }
+    function startBetaVoice() {
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { status('이 브라우저는 말로 남기기를 지원하지 않아요. 위 칸에 글로 적어 주세요.'); toast('이 브라우저는 말로 남기기를 지원하지 않아요'); return; }
+      try {
+        var rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = false; rec.continuous = false; rec.maxAlternatives = 1;
+        betaVoiceRec = rec; betaVoiceListening = true;
+        var b = $('#betaVoiceBtn'); if (b) { b.setAttribute('aria-pressed', 'true'); b.textContent = '🎤 듣는 중… (눌러 멈춤)'; }
+        status('듣고 있어요… 불편했던 점을 말씀해 주세요.');
+        rec.onresult = function (ev) {
+          var text = ''; try { text = ev.results[ev.resultIndex][0].transcript; } catch (e) { text = ''; }
+          text = String(text || '').replace(/\s+/g, ' ').trim();
+          if (text) { ta.value = (ta.value ? ta.value + ' ' : '') + text; preview(); status('말씀하신 내용을 위 칸에 넣었어요. 고쳐도 돼요.'); }
+          betaVoiceListening = false;
+        };
+        rec.onerror = function (ev) {
+          var code = ev && ev.error;
+          betaVoiceListening = false;
+          if (code === 'not-allowed' || code === 'service-not-allowed') status('마이크 권한이 거부됐어요. 위 칸에 글로 적어 주세요.');
+          else if (code === 'no-speech') status('말씀이 들리지 않았어요. 다시 눌러 말씀하시거나 글로 적어 주세요.');
+          else if (code !== 'aborted') status('말을 알아듣지 못했어요. 위 칸에 글로 적어 주세요.');
+        };
+        rec.onend = function () { betaVoiceListening = false; var bb = $('#betaVoiceBtn'); if (bb) { bb.setAttribute('aria-pressed', 'false'); bb.textContent = '🎤 말로 남기기'; } };
+        rec.start();
+      } catch (e) { betaVoiceListening = false; status('말로 남기기를 시작하지 못했어요. 위 칸에 글로 적어 주세요.'); }
+    }
+    function shareBeta() {
+      var text = ta.value.trim();
+      if (!text) { toast('먼저 위 칸에 불편한 점이나 바라는 기능을 적어 주세요'); return; }
+      var msg = '콩케어 Beta 의견' + (selectedCat ? ' [' + selectedCat + ']' : '') + ': ' + text;
+      var copyFallback = function () { copyText(msg, '의견을 복사했어요. 문자·카톡에 붙여넣어 보내 주세요.'); };
+      if (navigator.share) {
+        navigator.share({ title: '콩케어 Beta 의견', text: msg }).catch(copyFallback);
+      } else { copyFallback(); }
+    }
+    catRow.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-beta-cat]') : null; if (!b) return;
+      var c = b.getAttribute('data-beta-cat');
+      selectedCat = (selectedCat === c) ? '' : c;
+      catRow.querySelectorAll('[data-beta-cat]').forEach(function (x) {
+        var on = x.getAttribute('data-beta-cat') === selectedCat;
+        x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        x.classList.toggle('on', on);
+      });
+      preview();
+    });
+    ta.addEventListener('input', preview);
+    nodes = null;
+    var sheetRoot = $('#sheetBody');
+    var onBetaClick = function (e) {
+      var b = e.target.closest ? e.target.closest('[data-beta-act]') : null;
+      if (!b) return;
+      var act = b.getAttribute('data-beta-act');
+      if (act === 'voice') {
+        if (betaVoiceListening) { stopBetaVoice(); return; }
+        var SR0 = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR0) { status('이 브라우저는 말로 남기기를 지원하지 않아요. 위 칸에 글로 적어 주세요.'); toast('이 브라우저는 말로 남기기를 지원하지 않아요'); return; }
+        if (!betaVoiceConsented()) { consentBox.hidden = false; return; }
+        startBetaVoice();
+      } else if (act === 'voice-allow') {
+        store('kc.voiceConsent', JSON.stringify({ granted: true, at: new Date().toISOString() }));
+        consentBox.hidden = true;
+        startBetaVoice();
+      } else if (act === 'voice-deny') {
+        consentBox.hidden = true;
+        status('괜찮아요. 위 칸에 글로 적어 주세요.');
+        try { ta.focus(); } catch (err) { /* ignore */ }
+      } else if (act === 'save') {
+        var t = ta.value.trim();
+        if (!t) { toast('먼저 위 칸에 불편한 점이나 바라는 기능을 적어 주세요'); return; }
+        var list = readBetaFeedback();
+        list.push({ id: 'bf-' + Date.now(), at: new Date().toISOString(), cat: selectedCat, text: t.slice(0, 600) });
+        writeBetaFeedback(list);
+        renderList();
+        toast('불편한 점을 이 기기에 저장했어요.');
+      } else if (act === 'share') {
+        shareBeta();
+      }
+    };
+    sheetRoot.__betaHandler = onBetaClick;
+    if (!sheetRoot.__betaBound) {
+      sheetRoot.__betaBound = true;
+      sheetRoot.addEventListener('click', function (e) { if (sheetRoot.__betaHandler) sheetRoot.__betaHandler(e); });
+    }
+    renderList();
+  }
+
+  /* ===== v3.2: [+ ] 메뉴 — 사진·서류 첨부(기기 내 보관 kc.photoNotes), 콜택시, 불편한 점 ===== */
+  function closeDockMenu() {
+    var menu = $('#araDockMenu');
+    if (menu) menu.hidden = true;
+    var plus = $('#araDockPlus');
+    if (plus) plus.setAttribute('aria-expanded', 'false');
+  }
+  function readPhotoNotes() {
+    try { var a = JSON.parse(store('kc.photoNotes') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function handlePhotoFile(file) {
+    if (!file) return;
+    if (String(file.type || '').indexOf('image/') !== 0) { toast('사진 파일만 첨부할 수 있어요.'); return; }
+    if (file.size > 15 * 1024 * 1024) { toast('사진이 너무 커요(15MB 이하로 골라 주세요).'); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var dataUrl = String(reader.result || '');
+      function storeIt(thumb) {
+        var note = { id: 'ph-' + Date.now(), at: new Date().toISOString(), name: String(file.name || '사진').slice(0, 80), size: file.size, thumb: thumb, memo: '' };
+        var list = readPhotoNotes();
+        list.push(note);
+        store('kc.photoNotes', JSON.stringify(list.slice(-12)));
+        openPhotoSheet(note.id);
+        toast('사진을 이 기기에만 저장했어요 (외부 전송 0).');
+      }
+      try {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var max = 720, w = img.width, h = img.height, scale = Math.min(1, max / Math.max(w, h));
+            var cv = document.createElement('canvas');
+            cv.width = Math.max(1, Math.round(w * scale)); cv.height = Math.max(1, Math.round(h * scale));
+            var ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+            storeIt(cv.toDataURL('image/jpeg', 0.72));
+          } catch (e) { storeIt(dataUrl); }
+        };
+        img.onerror = function () { storeIt(dataUrl); };
+        img.src = dataUrl;
+      } catch (e) { storeIt(dataUrl); }
+    };
+    reader.onerror = function () { toast('사진을 읽지 못했어요.'); };
+    reader.readAsDataURL(file);
+  }
+  function openPhotoSheet(focusId) {
+    var notes = readPhotoNotes();
+    var nodes = [];
+    nodes.push(el('div', { class: 'photo-notice' }, [
+      el('strong', { text: '사진·서류 첨부 — 기기 내 안전 보관' }),
+      el('p', { text: '현재 무료 버전은 기기 내 안전 보관용이며 추후 자동 판독 연동 예정이에요. 사진은 외부 서버로 전송되지 않고 이 기기(kc.photoNotes)에만 저장돼요.' })
+    ]));
+    var latest = notes.filter(function (n) { return n.id === focusId; })[0] || notes[notes.length - 1];
+    if (latest) {
+      nodes.push(el('div', { class: 'photo-preview' }, [el('img', { id: 'photoPreviewImg', src: latest.thumb, alt: '첨부한 사진 미리보기' })]));
+      nodes.push(el('p', { class: 'photo-meta', id: 'photoMeta', text: latest.name + ' · ' + String(latest.at || '').slice(0, 16).replace('T', ' ') }));
+      nodes.push(el('div', { class: 'field' }, [
+        el('label', { for: 'photoMemo', text: '사진 메모 (선택 · 이 기기에만 저장)' }),
+        el('textarea', { id: 'photoMemo', class: 'text-input textarea', rows: '2', maxlength: '200', placeholder: '예: 12월 검사 결과지' }, latest.memo || '')
+      ]));
+      nodes.push(el('div', { class: 'btn-row two-col' }, [
+        el('button', { type: 'button', class: 'btn', id: 'photoSaveBtn', dataset: { photoSave: latest.id }, text: '메모 저장' }),
+        el('label', { class: 'btn ghost', for: 'araPhotoMore' }, [el('span', { 'aria-hidden': 'true', text: '📷' }), ' 사진 더 첨부'])
+      ]));
+      nodes.push(el('input', { id: 'araPhotoMore', class: 'ara-photo-input', type: 'file', accept: 'image/*', attrs: { 'aria-label': '사진 더 첨부하기' } }));
+    }
+    nodes.push(el('div', { class: 'sec-mini', text: '이 기기에 저장된 사진·서류 (' + notes.length + '장)' }));
+    var list = el('div', { class: 'photo-list', id: 'photoNoteList' });
+    notes.slice().reverse().forEach(function (n) {
+      var row = el('div', { class: 'photo-row', dataset: { photoId: n.id } }, [
+        el('img', { class: 'photo-thumb', src: n.thumb, alt: n.name }),
+        el('div', { class: 'photo-row-txt' }, [el('strong', { text: n.name }), el('span', { text: n.memo || '메모 없음' })]),
+        el('button', { type: 'button', class: 'record-del', dataset: { photoDel: n.id }, attrs: { 'aria-label': n.name + ' 삭제' }, text: '삭제' })
+      ]);
+      var del = row.querySelector('[data-photo-del]');
+      if (del) del.addEventListener('click', function () {
+        store('kc.photoNotes', JSON.stringify(readPhotoNotes().filter(function (x) { return x.id !== n.id; })));
+        openPhotoSheet();
+        toast('사진을 지웠어요.');
+      });
+      list.appendChild(row);
+    });
+    if (!notes.length) list.appendChild(el('p', { class: 'calc-empty', text: '저장된 사진·서류가 없어요. [+ ] → 사진·서류 첨부로 추가해 주세요.' }));
+    nodes.push(list);
+    nodes.push(el('p', { class: 'dev-note', text: '외부 서버 전송 없음 · 비용 0원. 사진은 이 기기 브라우저 저장공간에만 있고, 브라우저 저장 공간을 비우면 지워져요.' }));
+    openSheet('사진·서류 첨부 (기기 내 보관)', nodes, 'photo-attach');
+    var saveBtn = $('#photoSaveBtn');
+    if (saveBtn) saveBtn.addEventListener('click', function () {
+      var memoEl = $('#photoMemo');
+      var id = saveBtn.getAttribute('data-photo-save');
+      var listNow = readPhotoNotes().map(function (x) { if (x.id === id) x.memo = String(memoEl ? memoEl.value : '').trim().slice(0, 200); return x; });
+      store('kc.photoNotes', JSON.stringify(listNow));
+      toast('사진 메모를 저장했어요.');
+      openPhotoSheet(id);
+    });
+    var more = $('#araPhotoMore');
+    if (more) more.addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; if (f) handlePhotoFile(f); });
+  }
+
   function buildApi() {
     return {
       $: $, $all: $all, el: el, icon: icon, clearNode: clearNode, toast: toast, store: store,
       getState: function () { return state; },
       setTab: setTab,
       getActiveTab: function () { return state.activeTab; },
+      getHospitalSub: function () { return state.hospitalSub; },
+      getLastItemId: function () { return state.lastItemId; },
       isAraOpen: isAraOpen, openAra: openAra, closeAra: closeAra,
       refreshBodyLock: refreshBodyLock,
       openSheet: openSheet, closeSheet: closeSheet, showInstallSheet: showInstallSheet,
@@ -1901,7 +2283,12 @@
       familyTargetNodes: familyTargetNodes,
       applyAiChoice: function (choice, opts) { applyAiChoice(choice, opts); },
       getAiChoiceLinks: function (choice) { return (AI_CHOICE_INFO[choice] || AI_CHOICE_INFO.standalone).links || []; },
-      handleGuideNumber: handleGuideNumber
+      handleGuideNumber: handleGuideNumber,
+      openTaxi: openTaxi,
+      openTaxiHome: openTaxiHome,
+      openTaxiDest: openTaxiDest,
+      openDialysis: openDialysis,
+      openTown: openTown
     };
   }
 
@@ -2166,6 +2553,8 @@
         if (a === 'copy-invite') { var Kc = KF(); if (Kc) copyText(Kc.buildInviteMessage(), '초대 문구를 복사했습니다.'); return; }
         if (a === 'open-family') { closeSheet(); closeAra(); setTab('family'); return; }
         if (a === 'consent-open-app') { closeAra(); setTab('app'); return; }
+        if (a === 'beta-feedback') { if (isAraOpen()) closeAra(); openBetaFeedback(); return; }
+        if (a === 'rename-assistant') { openAssistantRenameSheet(); return; }
         if (a === 'guide-show') { closeSheet(); openGuideSheet(); return; }
       }
       var goto = t.closest('[data-goto]');
@@ -2189,6 +2578,26 @@
         var id = card.getAttribute('data-item-id');
         if (id) openAra(id);
       }
+    });
+
+    // ===== v3.2: [+ ] 메뉴 — 사진·서류 첨부, 콜택시, 불편한 점 =====
+    var dockPlus = $('#araDockPlus');
+    if (dockPlus) dockPlus.addEventListener('click', function () {
+      var menu = $('#araDockMenu');
+      if (!menu) return;
+      var openNow = menu.hidden;
+      menu.hidden = !openNow;
+      dockPlus.setAttribute('aria-expanded', openNow ? 'true' : 'false');
+    });
+    var menuTaxi = $('#araMenuTaxi');
+    if (menuTaxi) menuTaxi.addEventListener('click', function () { closeDockMenu(); openTaxi({ reason: 'ara' }); });
+    var menuFb = $('#araMenuFeedback');
+    if (menuFb) menuFb.addEventListener('click', function () { closeDockMenu(); openBetaFeedback(); });
+    var photoInput = $('#araPhotoInput');
+    if (photoInput) photoInput.addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      this.value = '';
+      if (f) handlePhotoFile(f);
     });
 
     $('#updateApply').addEventListener('click', applyUpdate);
@@ -2295,12 +2704,17 @@
     }
     renderBlockManager();
     initAiChoice();
+    if (params.get('taxi')) {
+      var dctl = getBlockCtl('dialysis-taxi');
+      if (dctl && typeof dctl.handleUrl === 'function') dctl.handleUrl(params);
+    }
     if (state.activeTab === 'hospital') syncHospitalSub();
     else applyGuide(guideForTab(state.activeTab), { autoOpen: false });
     applyGuardianUI();
     renderFamilyPage();
     renderGuideSettings();
     renderHospitals();
+    applyAssistantName();
 
     var appEl = $('#metaApp');
     if (appEl) appEl.textContent = APP_VERSION + ' (최신)';

@@ -13,6 +13,279 @@
       var araOpen = false;
       var lastItemId = null;
       var $ = api.$;
+      var VOICE_KEY = 'kc.voiceConsent';
+      var NAME_KEY = 'kc.assistantName';
+      function assistantName() {
+        return String(api.store(NAME_KEY) || '').replace(/\s+/g, ' ').trim().slice(0, 12) || '아라';
+      }
+      /* 비서 이름(kc.assistantName)에 맞춰 말풍선·인사말의 '아라'를 바뀐 이름으로 바꿉니다. */
+      function localizeResp(resp) {
+        var n = assistantName();
+        if (!resp || n === '아라') return resp;
+        var rep = function (v) { return (typeof v === 'string') ? v.replace(/아라/g, n) : v; };
+        resp.title = rep(resp.title); resp.subtitle = rep(resp.subtitle); resp.note = rep(resp.note);
+        resp.where = rep(resp.where); resp.money = rep(resp.money);
+        if (Array.isArray(resp.paragraphs)) resp.paragraphs = resp.paragraphs.map(rep);
+        if (Array.isArray(resp.bullets)) resp.bullets = resp.bullets.map(rep);
+        if (Array.isArray(resp.chips)) resp.chips.forEach(function (c) { if (c && c.label) c.label = rep(c.label); });
+        return resp;
+      }
+      var voiceListening = false;
+      var voiceRec = null;
+      var callMode = false;
+      var pendingGreeting = '';
+      var speakFailsafe = null;
+
+      /* ===== v3.2 음성 대화(Web Speech API · ko-KR) — 말한 내용을 바로 아라 질문으로 처리하고 TTS로 읽어 줍니다
+         [📞 아라 통화]는 아라가 뿅 튀어나와 연속 음성 인식 + TTS 답변으로 전화 통화하듯 이어지는 모드입니다. ===== */
+      function voiceSupported() {
+        return typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+      }
+      function canUseVoice(raw) {
+        try { var o = JSON.parse(raw || 'null'); return !!(o && o.granted === true); } catch (e) { return false; }
+      }
+      function hasVoiceConsent() { return canUseVoice(api.store(VOICE_KEY)); }
+      function grantVoiceConsent() {
+        api.store(VOICE_KEY, JSON.stringify({ granted: true, at: new Date().toISOString() }));
+        return hasVoiceConsent();
+      }
+      function buildSpeechText(resp) {
+        if (!resp) return '';
+        var parts = [];
+        if (resp.title) parts.push(resp.title);
+        (resp.paragraphs || []).forEach(function (p) { if (p) parts.push(p); });
+        if (resp.money) parts.push('받는 금액 ' + resp.money);
+        if (resp.where) parts.push('어디서 ' + resp.where);
+        (resp.bullets || []).slice(0, 6).forEach(function (b) { if (b) parts.push(b); });
+        if (resp.note) parts.push(resp.note);
+        return parts.join(' ');
+      }
+      function speakResponse(resp, onDone) {
+        var text = buildSpeechText(resp);
+        if (!text) { if (typeof onDone === 'function') onDone(); return false; }
+        var synth = window.speechSynthesis;
+        if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') { if (typeof onDone === 'function') onDone(); return false; }
+        try {
+          synth.cancel();
+          var u = new window.SpeechSynthesisUtterance(text);
+          u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1;
+          var done = false;
+          var finish = function () { if (done) return; done = true; if (typeof onDone === 'function') onDone(); };
+          u.onend = finish; u.onerror = finish;
+          synth.speak(u);
+          return true;
+        } catch (e) { if (typeof onDone === 'function') onDone(); return false; }
+      }
+      function afterVoiceSpeech() {
+        if (!callMode || !araOpen || voiceListening) return;
+        setTimeout(function () {
+          if (callMode && araOpen && !voiceListening) startVoice();
+        }, 280);
+      }
+      function appendVoiceNotice(text) {
+        var bubble = api.el('div', { class: 'bubble' }, [api.el('p', { class: 'b-note', text: text })]);
+        var msg = api.el('div', { class: 'ara-msg' }, [api.el('span', { class: 'msg-avatar', 'aria-hidden': 'true' }, [api.icon('i-spark', 'ico-sm')]), bubble]);
+        $('#araLog').appendChild(msg);
+        scrollLog();
+      }
+      function updateVoiceUI(listening) {
+        ['#araDockVoice', '#araVoiceBtn'].forEach(function (sel) {
+          var b = $(sel);
+          if (!b) return;
+          b.classList.toggle('listening', !!listening);
+          b.setAttribute('aria-pressed', listening ? 'true' : 'false');
+        });
+        var dock = $('#araDock');
+        if (dock) dock.classList.toggle('listening', !!listening);
+        var nm = assistantName();
+        var micBtn = $('#araDockVoice');
+        if (micBtn) micBtn.setAttribute('aria-label', listening ? '녹음 중 — 눌러 멈추기' : (nm + '에게 말로 물어보기'));
+        var av2 = $('#araVoiceBtn'); if (av2) av2.setAttribute('aria-label', listening ? '녹음 중 — 눌러 멈추기' : (nm + '에게 말로 물어보기'));
+        var cb2 = $('#araCallBtn'); if (cb2) cb2.setAttribute('aria-label', nm + '와 음성 통화');
+        var dc2 = $('#araDockCall'); if (dc2) dc2.setAttribute('aria-label', nm + '와 음성 통화');
+        ['#araDockCall', '#araCallBtn'].forEach(function (sel) {
+          var call = $(sel);
+          if (!call) return;
+          call.classList.toggle('in-call', !!callMode);
+          call.setAttribute('aria-pressed', callMode ? 'true' : 'false');
+        });
+        var t1 = $('#araDockVoiceText'); if (t1) t1.textContent = listening ? '듣는 중…' : '말하기';
+        var t2 = $('#araVoiceText'); if (t2) t2.textContent = listening ? '듣는 중…' : '말하기';
+        var t3 = $('#araCallText'); if (t3) t3.textContent = callMode ? '통화 중…' : '아라 통화';
+        var t4 = $('#araCallBtnText'); if (t4) t4.textContent = callMode ? '종료' : '통화';
+      }
+      function showVoiceConsent() {
+        var card = api.el('div', { class: 'ara-consent', dataset: { consentKind: 'voice' } });
+        card.appendChild(api.el('h3', { class: 'consent-heading', text: '말로 물어볼까요?' }));
+        card.appendChild(api.el('p', { class: 'consent-why', text: '폰 마이크로 말씀하시면 ' + assistantName() + '가 듣고 바로 답해 드려요. 처음 한 번만 허락을 여쭤요.' }));
+        card.appendChild(api.el('p', { class: 'consent-detail', text: '음성 인식은 브라우저·기기의 음성 인식 기능을 사용해요. 콩케어는 녹음 파일을 저장하거나 외부로 보내지 않아요. 민감한 내용은 글로 입력해 주세요. 브라우저가 마이크 권한을 물어보면 허용해 주세요.' }));
+        var allow = api.el('button', { type: 'button', class: 'consent-allow', dataset: { voiceAllow: '1' }, text: '네, 말해볼게요' });
+        var deny = api.el('button', { type: 'button', class: 'consent-deny', dataset: { voiceDeny: '1' }, text: '아니요, 글로 물어볼게요' });
+        card.appendChild(api.el('div', { class: 'consent-actions' }, [allow, deny]));
+        var wrap = api.el('div', { class: 'ara-msg consent-msg' }, [card]);
+        $('#araLog').appendChild(wrap);
+        scrollLog();
+        if (wrap.scrollIntoView) { try { wrap.scrollIntoView({ block: 'start' }); } catch (e) { /* ignore */ } }
+        allow.addEventListener('click', function () {
+          if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+          grantVoiceConsent();
+          api.toast('말로 물어보기를 켰어요');
+          var g = pendingGreeting; pendingGreeting = '';
+          if (g) {
+            if (callMode) appendVoiceNotice('이제 말씀하세요. ' + assistantName() + '가 듣고 답을 읽어 드리고, 이어서 다시 들을게요. 통화를 끝내려면 [통화 중…]을 누르세요.');
+            speakAndListen(g);
+          } else startVoice();
+        });
+        deny.addEventListener('click', function () {
+          if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+          callMode = false; pendingGreeting = '';
+          updateVoiceUI(false);
+          appendVoiceNotice('괜찮아요. 질문 단추를 누르거나 입력창에 글로 물어보세요.');
+          var inp = $('#araInput'); if (inp && inp.focus) { try { inp.focus(); } catch (e) { /* ignore */ } }
+        });
+      }
+      function showVoiceFallback(code) {
+        if (!araOpen) open(null);
+        callMode = false; pendingGreeting = '';
+        updateVoiceUI(false);
+        var msg = code === 'unsupported'
+          ? '이 브라우저는 말로 묻기를 지원하지 않아요. 아래 질문 단추를 누르거나 입력창에 글로 물어보세요.'
+          : (code === 'denied'
+            ? '마이크 권한이 거부됐어요. 질문 단추를 누르거나 입력창에 글로 물어보세요. 폰 설정에서 마이크 권한을 허용하면 다시 말로 물어볼 수 있어요.'
+            : '말을 알아듣지 못했어요. 다시 눌러 말씀하시거나 입력창에 글로 물어보세요.');
+        appendVoiceNotice(msg);
+        api.toast(code === 'unsupported' ? '이 브라우저는 말로 묻기를 지원하지 않아요' : (code === 'denied' ? '마이크 권한이 거부됐어요. 글로 물어보세요' : '다시 말씀해 주세요'));
+        var inp = $('#araInput'); if (inp && inp.focus) { try { inp.focus(); } catch (e) { /* ignore */ } }
+      }
+      function handleVoiceResult(text) {
+        var q = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+        if (!q) return false;
+        if (!araOpen) open(null);
+        send(q, { viaVoice: true });
+        return true;
+      }
+      function stopVoice(abort) {
+        try { if (voiceRec && typeof voiceRec.stop === 'function') { if (abort && voiceRec.abort) voiceRec.abort(); else voiceRec.stop(); } } catch (e) { /* ignore */ }
+        voiceListening = false; voiceRec = null;
+        updateVoiceUI(false);
+      }
+      function startVoice() {
+        if (!voiceSupported()) { showVoiceFallback('unsupported'); return false; }
+        if (!hasVoiceConsent()) { if (!araOpen) open(null); showVoiceConsent(); return false; }
+        if (voiceListening) { stopVoice(false); return false; }
+        try {
+          var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          var rec = new SR();
+          rec.lang = 'ko-KR'; rec.interimResults = false; rec.continuous = !!callMode; rec.maxAlternatives = 1;
+          voiceRec = rec; voiceListening = true; updateVoiceUI(true);
+          rec.onresult = function (ev) {
+            var text = '';
+            try { text = ev.results[ev.resultIndex][0].transcript; } catch (e) { text = ''; }
+            voiceListening = false; voiceRec = null; updateVoiceUI(false);
+            try { if (rec && typeof rec.stop === 'function') rec.stop(); } catch (e) { /* ignore */ }
+            handleVoiceResult(text);
+          };
+          rec.onerror = function (ev) {
+            voiceListening = false; voiceRec = null; updateVoiceUI(false);
+            var code = ev && ev.error;
+            if (code === 'not-allowed' || code === 'service-not-allowed') showVoiceFallback('denied');
+            else if (code === 'no-speech') {
+              api.toast('말씀이 들리지 않았어요. 다시 눌러 말씀해 주세요.');
+              if (callMode && araOpen) setTimeout(function () { if (callMode && araOpen && !voiceListening) startVoice(); }, 600);
+            } else if (code !== 'aborted') showVoiceFallback('error');
+          };
+          rec.onend = function () { voiceListening = false; voiceRec = null; updateVoiceUI(false); };
+          rec.start();
+          return true;
+        } catch (e) {
+          voiceListening = false; voiceRec = null; updateVoiceUI(false);
+          showVoiceFallback('error');
+          return false;
+        }
+      }
+      function screenName() {
+        var tab = (typeof api.getActiveTab === 'function') ? api.getActiveTab() : 'home';
+        var sub = (typeof api.getHospitalSub === 'function') ? api.getHospitalSub() : 'visit';
+        var names = { home: '홈', medical: '의료비 혜택', living: '생활비 요금 감면', transport: '교통·차량', care: '돌봄·건강', calc: '내 지원금 계산기', family: '가족·보호자 모드', app: '설치·공유·앱 정보' };
+        if (tab === 'hospital') return { visit: '진료실 1장 요약', meds: '복약 기록', trends: '식단·생활기록 추이' }[sub] || '병원·내 기록';
+        return names[tab] || '콩케어';
+      }
+      /* 현재 활성 탭 + 마지막으로 본 항목 ID를 읽어 통화 첫 인사를 만듭니다. */
+      function contextGreeting() {
+        var screen = screenName();
+        var itemId = (typeof api.getLastItemId === 'function' ? api.getLastItemId() : null) || lastItemId || null;
+        var title = '';
+        if (itemId) {
+          var st = api.getState();
+          var list = (st && st.info && st.info.items) || [];
+          for (var i = 0; i < list.length; i++) { if (list[i].id === itemId) { title = list[i].title; break; } }
+          if (!title) itemId = null;
+        }
+        if (itemId) lastItemId = itemId;
+        var text = title
+          ? ('지금 보고 계신 ' + screen + ' 화면의 “' + title + '”에 대해 설명해 드릴게요. 어떤 점이 궁금하신가요?')
+          : ('지금 보고 계신 ' + screen + '에 대해 설명해 드릴게요. 어떤 점이 궁금하신가요?');
+        return { screen: screen, itemId: itemId, title: title, text: text };
+      }
+      function appendGreeting(text) {
+        var bubble = api.el('div', { class: 'bubble' }, [
+          api.el('div', { class: 'b-title', text: '지금 화면 안내' }),
+          api.el('p', { text: text })
+        ]);
+        var msg = api.el('div', { class: 'ara-msg' }, [api.el('span', { class: 'msg-avatar', 'aria-hidden': 'true' }, [api.icon('i-spark', 'ico-sm')]), bubble]);
+        $('#araLog').appendChild(msg);
+        scrollLog();
+      }
+      function speakAndListen(greetText) {
+        var go = function () {
+          if (speakFailsafe) { clearTimeout(speakFailsafe); speakFailsafe = null; }
+          if (!voiceListening && araOpen) startVoice();
+        };
+        var synth = window.speechSynthesis;
+        if (synth && typeof window.SpeechSynthesisUtterance === 'function') {
+          try {
+            synth.cancel();
+            var u = new window.SpeechSynthesisUtterance(greetText);
+            u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1;
+            var done = false;
+            var fin = function () { if (done) return; done = true; go(); };
+            u.onend = fin; u.onerror = fin;
+            speakFailsafe = setTimeout(fin, 8000);
+            synth.speak(u);
+            return true;
+          } catch (e) { /* fall through */ }
+        }
+        go();
+        return true;
+      }
+      function beginVoice() {
+        if (!araOpen) open(null);
+        if (voiceListening) { stopVoice(false); return false; }
+        var g = contextGreeting();
+        appendGreeting(g.text);
+        if (!voiceSupported()) { showVoiceFallback('unsupported'); return false; }
+        if (!hasVoiceConsent()) { pendingGreeting = g.text; showVoiceConsent(); return false; }
+        speakAndListen(g.text);
+        return true;
+      }
+      function onVoiceButton() {
+        callMode = false;
+        updateVoiceUI(false);
+        return beginVoice();
+      }
+      function toggleCallMode() {
+        if (callMode) {
+          callMode = false;
+          stopVoice(true);
+          updateVoiceUI(false);
+          api.toast('통화 모드를 끝냈어요');
+          return false;
+        }
+        callMode = true;
+        updateVoiceUI(false);
+        appendVoiceNotice(assistantName() + ' 통화를 시작할게요. 말씀하시면 ' + assistantName() + '가 듣고 답을 읽어 드리고, 이어서 다시 들을게요. 끝내려면 [통화 중…]을 누르세요.');
+        return beginVoice();
+      }
 
       function initEngine() {
         var st = api.getState();
@@ -22,8 +295,8 @@
       }
 
       function scrollLog() {
-        var log = $('#araLog');
-        if (log) log.scrollTop = log.scrollHeight;
+        var sc = $('#araScroll');
+        if (sc) sc.scrollTop = sc.scrollHeight;
       }
       function appendUserBubble(text) {
         var msg = api.el('div', { class: 'ara-msg user' }, [api.el('div', { class: 'bubble', text: text })]);
@@ -164,29 +437,47 @@
               } else if (c.action === 'open-family') {
                 close();
                 api.setTab('family');
+              } else if (c.action === 'open-taxi') {
+                close();
+                api.openTaxiDest(c.dest || {});
+              } else if (c.action === 'go-home') {
+                close();
+                api.openTaxiHome();
+              } else if (c.action === 'open-dialysis') {
+                close();
+                api.openDialysis();
+              } else if (c.action === 'open-town') {
+                close();
+                api.openTown();
               }
             }
           });
           box.appendChild(btn);
         });
       }
-      function send(text) {
+      function send(text, opts) {
         var q = String(text || '').trim();
-        if (!q) return;
+        if (!q) return null;
         // 숫자(1·2·3)만 입력하면 화면 안내의 '다음 창' 번호로 인식해 바로 이동합니다.
         if (/^[1-9]\s*번?$/.test(q) && typeof api.handleGuideNumber === 'function') {
-          if (api.handleGuideNumber(q)) return;
+          if (api.handleGuideNumber(q)) return null;
         }
         if (!engine) initEngine();
-        if (!engine) { api.toast('아라를 준비하고 있어요.'); return; }
+        if (!engine) { api.toast('아라를 준비하고 있어요.'); return null; }
         appendUserBubble(q);
         var resp = engine.ask(q, { lastItemId: lastItemId });
+        localizeResp(resp);
         if (resp.itemId) lastItemId = resp.itemId;
         appendAraBubble(resp);
         setChips(resp.chips || []);
         if (typeof api.emit === 'function') {
           api.emit('ara:opened', { itemId: resp.itemId || null, consent: resp.consent || null });
         }
+        if (opts && opts.viaVoice) {
+          var spoke = speakResponse(resp, afterVoiceSpeech);
+          if (!spoke) afterVoiceSpeech();
+        }
+        return resp;
       }
       function open(itemId) {
         if (!engine) initEngine();
@@ -200,15 +491,17 @@
         if (itemId) {
           lastItemId = itemId;
           var resp = engine.openForItem(itemId);
+          localizeResp(resp);
           api.clearNode(log);
           if (resp) {
             appendAraBubble(resp);
             setChips(resp.chips || []);
-            log.scrollTop = 0;
+            var sc0 = $('#araScroll'); if (sc0) sc0.scrollTop = 0;
           }
         } else if (!log.children.length) {
           lastItemId = null;
           var hello = engine.ask('안녕', { lastItemId: null });
+          localizeResp(hello);
           appendAraBubble(hello);
           setChips(hello.chips || []);
         }
@@ -218,6 +511,9 @@
       }
       function close() {
         araOpen = false;
+        callMode = false;
+        if (voiceListening) stopVoice(true);
+        updateVoiceUI(false);
         var back = $('#araBack');
         if (back) {
           back.setAttribute('aria-hidden', 'true');
@@ -229,6 +525,29 @@
 
       // 이벤트 바인딩
       $('#araBtn').addEventListener('click', function () { open(null); });
+      var dv = $('#araDockVoice'); if (dv) dv.addEventListener('click', onVoiceButton);
+      var dc = $('#araDockCall'); if (dc) dc.addEventListener('click', toggleCallMode);
+      var scb = $('#araCallBtn'); if (scb) scb.addEventListener('click', toggleCallMode);
+      var avbtn = $('#araVoiceBtn'); if (avbtn) avbtn.addEventListener('click', onVoiceButton);
+      var gToggle = $('#araGuideToggle');
+      if (gToggle) gToggle.addEventListener('click', function () {
+        var body = $('#araGuideBody');
+        if (!body) return;
+        var openNow = body.hidden;
+        body.hidden = !openNow;
+        gToggle.setAttribute('aria-expanded', openNow ? 'true' : 'false');
+        gToggle.textContent = openNow ? '접기' : '펼치기';
+      });
+      var dockForm = $('#araDockForm');
+      if (dockForm) dockForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var di = $('#araDockInput');
+        var val = di ? di.value : '';
+        if (!String(val).trim()) { if (di && di.focus) { try { di.focus(); } catch (err) { /* ignore */ } } return; }
+        if (di) di.value = '';
+        if (!araOpen) open(null);
+        send(val);
+      });
       $('#araClose').addEventListener('click', close);
       $('#araBack').addEventListener('click', function (e) { if (e.target === $('#araBack')) close(); });
       $('#araForm').addEventListener('submit', function (e) {
@@ -241,6 +560,7 @@
       });
 
       api.on('data:changed', function () { initEngine(); });
+      api.on('assistant:renamed', function () { updateVoiceUI(voiceListening); });
       initEngine();
 
       return {
@@ -248,6 +568,19 @@
         close: close,
         send: send,
         isOpen: isOpen,
+        startVoice: startVoice,
+        stopVoice: stopVoice,
+        toggleCallMode: toggleCallMode,
+        isCallMode: function () { return callMode; },
+        contextGreeting: contextGreeting,
+        screenName: screenName,
+        voiceSupported: voiceSupported,
+        hasVoiceConsent: hasVoiceConsent,
+        canUseVoice: canUseVoice,
+        handleVoiceResult: handleVoiceResult,
+        buildSpeechText: buildSpeechText,
+        speakResponse: speakResponse,
+        grantVoiceConsent: grantVoiceConsent,
         disable: function () { close(); },
         getLastItemId: function () { return lastItemId; }
       };

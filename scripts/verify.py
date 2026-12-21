@@ -185,7 +185,7 @@ def check_version_and_sw(info):
             "js/core.js", "js/family.js", "js/app.js", "js/ara.js", "js/calculator.js",
             "blocks/manifest.json",
             "data/info.json", "data/news.json", "data/welfare_rules.json", "data/ara_knowledge.json",
-            "data/hospitals.json",
+            "data/hospitals.json", "data/taxi_link.json", "data/town_contacts.json",
             "vendor/qrcode.js",
         ):
             if f"'{asset}'" not in pre_text:
@@ -280,6 +280,9 @@ def check_html(info, rules, knowledge):
         "지금 여신 화면", "guideBack", "guideSheetSteps", "guideJumpList",
         "guardianChecklist", "familyInviteQr", "familyShareConsent",
         "민감한 진단명·병원 기록은 빼고 보내요",
+        # v3.2 콜택시·투석 패턴·이식일정·내 동네·투석 기록·서류 1장
+        "dialysisTaxiRoot", "taxiLinkRoot", "transplantScheduleRoot", "townContactsRoot", "printChecklistArea",
+        "콜택시", "투석", "내 동네", "투석 가는 날",
     ):
         if need not in combined:
             fail(f"index.html/js: '{need}' 가 없습니다")
@@ -558,7 +561,8 @@ def check_blocks(info, rules):
         fail("blocks/manifest.json: core.scope.outOfScope/cloneNote 가 없습니다")
     blocks = manifest.get("blocks", [])
     ids = [b.get("id") for b in blocks]
-    for need in ("welfare-calc", "ara-ai", "hospital-link", "medication", "lifestyle-trends"):
+    for need in ("welfare-calc", "ara-ai", "hospital-link", "medication", "lifestyle-trends",
+                 "taxi-link", "dialysis-taxi", "transplant-schedule", "town-contacts"):
         if need not in ids:
             fail(f"blocks/manifest.json: 블록 {need} 가 없습니다")
     sw = read_text("sw.js")
@@ -605,7 +609,138 @@ def check_blocks(info, rules):
     for need in ("EMR", "오프라인", "인쇄", "외부 서버", "의료 진단", "본인 입력"):
         if need not in hosp:
             fail(f"blocks/hospital-link/block.js: 문구 '{need}' 가 없습니다")
+    # v3.2 블록 경계: 자동 발신·자동 배차·자동 전환 금지, 미확인 번호 지어냄 금지, 의료 판정 문구 금지
+    new_blocks = ["blocks/taxi-link/block.js", "blocks/dialysis-taxi/block.js", "blocks/transplant-schedule/block.js", "blocks/town-contacts/block.js"]
+    for rel in new_blocks:
+        text = read_text(rel)
+        for bad in ("자동으로 배차", "배차 확정", "자동 전환", "자동으로 전환"):
+            if bad in text:
+                fail(f"{rel}: 금지 문구 '{bad}' 가 있습니다")
+        for pat in (r"location\.href\s*=\s*['\"]tel:", r"window\.location\s*=\s*['\"]tel:", r"\.click\(\)\s*;?\s*//\s*tel", r"autoCall"):
+            if re.search(pat, text):
+                fail(f"{rel}: 사용자 탭 없이 tel: 를 실행하는 코드 흔적({pat})이 있습니다")
+    for rel in ("blocks/hospital-link/block.js", "blocks/taxi-link/block.js", "blocks/dialysis-taxi/block.js", "blocks/transplant-schedule/block.js", "blocks/town-contacts/block.js"):
+        text = read_text(rel)
+        for bad in ("정상입니다", "위험합니다", "위험해요", "늘리세요", "줄이세요", "목표 초과", "복용량을 늘", "복용량을 줄"):
+            if bad in text:
+                fail(f"{rel}: 의료 판정·용량 안내 문구 '{bad}' 가 있습니다")
+    # v3.2: 이전 오류 정정 확인 (여수 특별교통수단 24시간·바우처 15회/10만 원·한국병원 실번호)
+    info = load_json("data/info.json") or {}
+    yt = (next((x for x in info.get("items", []) if x.get("id") == "yeosu-transport"), {}) or {})
+    yt_blob = json.dumps(yt, ensure_ascii=False)
+    for need in ("24시간", "15회", "10만", "1588-0199", "1899-1110"):
+        if need not in yt_blob:
+            fail(f"data/info.json yeosu-transport: '{need}' 안내가 없습니다")
+    if "05:00~23:00" in yt_blob or "새벽 5시" in yt_blob:
+        fail("data/info.json yeosu-transport: 오래된 운영시간(05:00~23:00)이 남아 있습니다")
+    hh = load_json("data/hospitals.json") or {}
+    hk = ((hh.get("hospitals") or {}).get("hankook") or {}).get("fields") or {}
+    if "061-689-9045" not in json.dumps(hk, ensure_ascii=False):
+        fail("data/hospitals.json: 여수한국병원 인공신장실 실번호(061-689-9045)가 없습니다")
+    if "061-653-2000" not in json.dumps(hk, ensure_ascii=False):
+        fail("data/hospitals.json: 여수한국병원 대표번호(061-653-2000)가 없습니다")
     return manifest
+
+
+def check_taxi_link():
+    d = load_json("data/taxi_link.json")
+    if not d:
+        return None
+    for key in ("schemaVersion", "checkedAt", "operators", "places", "rules", "scripts", "links"):
+        if not d.get(key):
+            fail(f"data/taxi_link.json: {key} 가 없습니다")
+    ops = d.get("operators") or {}
+    for oid in ("yeosu", "jeonnam"):
+        if oid not in ops:
+            fail(f"data/taxi_link.json: operators.{oid} 가 없습니다")
+    phone_re = re.compile(r"^(1[0-9]{2,3}(-?[0-9]{3,4})?|0[2-6][0-9]?-?[0-9]{3,4}-?[0-9]{4}|119)$")
+    def check_phone(entry, where):
+        tel = str(entry.get("tel") or "")
+        if not phone_re.match(tel):
+            fail(f"{where}: 전화번호 형식이 아닙니다 — {tel}")
+        su = entry.get("sourceUrl") or ""
+        if not su.startswith("https://"):
+            fail(f"{where}: 전화번호에 https sourceUrl 이 없습니다")
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", str(entry.get("checkedAt") or "")):
+            fail(f"{where}: checkedAt(YYYY-MM-DD) 이 없습니다")
+    for oid, op in ops.items():
+        if not str(op.get("primaryPhone") or ""):
+            fail(f"data/taxi_link.json: {oid} primaryPhone 없음")
+        if not str(op.get("sourceUrl") or "").startswith("https://"):
+            fail(f"data/taxi_link.json: {oid} sourceUrl 이 https 가 아닙니다")
+        for p in op.get("phones", []):
+            check_phone(p, f"taxi_link {oid} phone")
+        for a in op.get("apps", []):
+            for k in ("playUrl", "iosUrl", "webUrl"):
+                if a.get(k):
+                    check_url(a[k], f"taxi_link {oid} app")
+    for pid, pl in (d.get("places") or {}).items():
+        if not str(pl.get("name") or ""):
+            fail(f"data/taxi_link.json: places.{pid} name 없음")
+        if not str(pl.get("sourceUrl") or "").startswith("https://"):
+            fail(f"data/taxi_link.json: places.{pid} sourceUrl 이 https 가 아닙니다")
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", str(pl.get("checkedAt") or "")):
+            fail(f"data/taxi_link.json: places.{pid} checkedAt 없음")
+    hk = (d.get("places") or {}).get("hankook") or {}
+    if hk.get("dialysisTel") != "061-689-9045":
+        fail("data/taxi_link.json: 한국병원 인공신장실 번호가 061-689-9045 가 아닙니다")
+    if ((d.get("places") or {}).get("cnuh") or {}).get("transplantCenterTel") != "062-220-5094":
+        fail("data/taxi_link.json: 전남대병원 장기이식센터 번호가 062-220-5094 가 아닙니다")
+    for ln in d.get("links", []):
+        check_url(ln.get("url", ""), "taxi_link links")
+        if not str(ln.get("sourceUrl") or "").startswith("https://"):
+            fail(f"data/taxi_link.json link '{ln.get('id')}' sourceUrl 없음")
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", str(ln.get("checkedAt") or "")):
+            fail(f"data/taxi_link.json link '{ln.get('id')}' checkedAt 없음")
+    blob = json.dumps(d, ensure_ascii=False)
+    for bad in ("자동으로 배차", "배차 확정", "자동 전환"):
+        if bad in blob:
+            fail(f"data/taxi_link.json: 금지 문구 '{bad}' 가 있습니다")
+    if re.search(r"010-\d{4}-\d{4}", blob) or re.search(r"\d{6}-\d{7}", blob):
+        fail("data/taxi_link.json: 개인 전화번호·주민번호 패턴이 들어 있습니다")
+    return d
+
+
+def check_town_contacts():
+    d = load_json("data/town_contacts.json")
+    if not d:
+        return None
+    for key in ("schemaVersion", "checkedAt", "towns", "healthOffices", "national", "scripts"):
+        if not d.get(key):
+            fail(f"data/town_contacts.json: {key} 가 없습니다")
+    phone_re = re.compile(r"^(1[0-9]{2,3}(-?[0-9]{3,4})?|0[2-6][0-9]?-?[0-9]{3,4}-?[0-9]{4}|119)$")
+    for t in d.get("towns", []):
+        if not t.get("name") or not t.get("officeName"):
+            fail(f"data/town_contacts.json: 동 이름/주민센터명 누락 — {t.get('id')}")
+        if not str(t.get("sourceUrl") or "").startswith("https://"):
+            fail(f"data/town_contacts.json: {t.get('id')} sourceUrl 없음")
+        if t.get("verified") is False and t.get("phones"):
+            fail(f"data/town_contacts.json: {t.get('id')} 미확인인데 전화번호를 지어 넣었습니다")
+        if t.get("verified") is True and not t.get("phones"):
+            fail(f"data/town_contacts.json: {t.get('id')} 확인됨인데 전화번호가 없습니다")
+        for p in t.get("phones", []):
+            if not phone_re.match(str(p.get("tel") or "")):
+                fail(f"data/town_contacts.json: {t.get('id')} 전화번호 형식 오류 — {p.get('tel')}")
+    for grp in ("healthOffices", "national"):
+        for it in d.get(grp, []):
+            if not phone_re.match(str(it.get("tel") or "")):
+                fail(f"data/town_contacts.json: {grp} {it.get('id')} 전화번호 형식 오류 — {it.get('tel')}")
+            if not str(it.get("sourceUrl") or "").startswith("https://"):
+                fail(f"data/town_contacts.json: {grp} {it.get('id')} sourceUrl 없음")
+    ch = d.get("cityHall") or {}
+    if ch.get("verified") is False and ch.get("phones"):
+        fail("data/town_contacts.json: 시청 미확인인데 전화번호를 지어 넣었습니다")
+    ssang = [t for t in d.get("towns", []) if t.get("id") == "ssangbong"]
+    if not ssang or not any(p.get("tel") == "061-659-1570" for p in ssang[0].get("phones", [])):
+        fail("data/town_contacts.json: 쌍봉동 주민센터 061-659-1570 이 없습니다")
+    blob = json.dumps(d, ensure_ascii=False)
+    if not any(x.get("tel") == "129" for x in d.get("national", [])):
+        fail("data/town_contacts.json: 129 폴백이 없습니다")
+    if not any(x.get("tel") == "1577-1000" for x in d.get("national", [])) or not any(x.get("tel") == "1355" for x in d.get("national", [])):
+        fail("data/town_contacts.json: 1577-1000·1355 가 없습니다")
+    if re.search(r"010-\d{4}-\d{4}", blob) or re.search(r"\d{6}-\d{7}", blob):
+        fail("data/town_contacts.json: 개인 전화번호·주민번호 패턴이 들어 있습니다")
+    return d
 
 
 def check_hospitals():
@@ -681,6 +816,8 @@ def main():
     manifest = check_blocks(info, rules)
     check_ara_scope()
     check_hospitals()
+    check_taxi_link()
+    check_town_contacts()
     check_version_and_sw(info)
     check_manifest()
     check_html(info, rules, knowledge)

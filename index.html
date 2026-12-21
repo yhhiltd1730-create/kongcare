@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 
-<body data-version="3.1.0">
+<body data-version="3.2.0">
 
 <!-- ===== SVG 아이콘 스프라이트 (이모지 대신 일관된 아이콘) ===== -->
 <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -59,6 +59,11 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2h8.6L17.2 7"/><path d="M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol>
   <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
   <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.8 19.5c0-3 2.4-5 5.2-5s5.2 2 5.2 5"/><circle cx="17" cy="9.5" r="2.3"/><path d="M15.8 14.7c2.6-.3 4.6 1.4 4.6 4.1"/></symbol>
+  <symbol id="i-taxi" viewBox="0 0 24 24"><path d="M5 15.5V12l1.8-4.2A2 2 0 0 1 8.6 6.6h6.8a2 2 0 0 1 1.8 1.2L19 12v3.5"/><rect x="3.5" y="12" width="17" height="5" rx="1.6"/><circle cx="7.2" cy="17.4" r="1.4"/><circle cx="16.8" cy="17.4" r="1.4"/><path d="M9 9.5h6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3M8 13h2M12 13h2M16 13h.01M8 16.5h2M12 16.5h2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.8 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.2 12 21 12 21Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
 </svg>
 
 <a class="skip" href="#main">본문으로 바로 가기</a>
@@ -163,6 +168,18 @@
       </button>
     </div>
 
+    <!-- v3.2: 투석 가는 날 · 귀가 콜택시 패턴 + 집에 가자 1탭 -->
+    <section class="ride-home" id="dialysisTaxiRoot" aria-label="투석 가는 날 · 귀가 콜택시"></section>
+    <div class="btn-row two-col" id="taxiHomeQuick" style="margin-bottom:.85rem">
+      <button type="button" class="btn ghost" id="taxiHomeQuickBtn"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-taxi"/></svg> 콜택시 불러주기</button>
+      <button type="button" class="btn ghost" data-goto="transport"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-car"/></svg> 교통 탭 보기</button>
+    </div>
+
+    <div class="panel beta-home-panel" id="betaHomePanel">
+      <p class="beta-home-note">현재 무료 Beta(시험) 버전입니다. 쓰시면서 불편한 점이나 바라는 기능을 알려주시면 계속 개선합니다.</p>
+      <button type="button" class="btn ghost" id="betaHomeBtn" data-act="beta-feedback"><span aria-hidden="true">💬</span> 불편한 점 남기기</button>
+    </div>
+
     <div class="urgent" id="urgentBox" hidden>
       <div class="u-ring" aria-hidden="true"><b id="urgentDday">D-0</b><span>마감</span></div>
       <div class="u-body">
@@ -236,6 +253,8 @@
       <div class="sec-head"><h2>자주 쓰는 전화</h2><span class="sec-more">한 번에 연결</span></div>
       <div class="quick" id="quickCalls"></div>
 
+      <div id="townContactsRoot"></div>
+
       <div class="sec-head"><h2>먼저 챙길 것</h2><span class="sec-more">금액이 큰 순서</span></div>
       <div class="cards" id="homeHighlights"></div>
 
@@ -289,6 +308,7 @@
       <div><h2>의료비 · 투석·이식</h2><p class="ph-sub">산정특례 → 여수시 신장장애인 의료비 순서로 챙겨보세요</p></div>
     </div>
     <p class="list-hint"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카드를 누르거나 길게 누르면 아라가 설명해 드려요</p>
+    <div id="transplantScheduleRoot"></div>
     <div class="cards" id="list-medical"></div>
   </section>
 
@@ -309,6 +329,7 @@
       <div><h2>교통 · 차량</h2><p class="ph-sub">병원 가는 길과 차량 유지비, 여수 이동 지원</p></div>
     </div>
     <p class="list-hint"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카드를 누르거나 길게 누르면 아라가 설명해 드려요</p>
+    <div id="taxiLinkRoot"></div>
     <div class="cards" id="list-transport"></div>
   </section>
 
@@ -711,6 +732,26 @@
   </button>
 </nav>
 
+<!-- v3.2: 피클·카톡처럼 맨 아래 1줄 통일 아라 바 — [ + ] [ 아라에게 물어보기... ] [ SVG 마이크 캡슐 ] [ 원형 전화기 ] -->
+<div class="ara-dock-menu" id="araDockMenu" hidden aria-label="더 보기 메뉴">
+  <label class="ara-menu-item" for="araPhotoInput"><span class="mi-ico" aria-hidden="true">📷</span><span>사진·서류 첨부 (카메라/갤러리)</span></label>
+  <input id="araPhotoInput" class="ara-photo-input" type="file" accept="image/*" aria-label="사진·서류 첨부 (카메라/갤러리)">
+  <button type="button" class="ara-menu-item" id="araMenuTaxi"><span class="mi-ico" aria-hidden="true">🚕</span><span>콜택시 바로 부르기</span></button>
+  <button type="button" class="ara-menu-item" id="araMenuFeedback"><span class="mi-ico" aria-hidden="true">💬</span><span>불편한 점 보내기</span></button>
+</div>
+<div class="ara-dock" id="araDock" aria-label="아라에게 물어보기">
+  <button type="button" class="ara-dock-plus" id="araDockPlus" aria-label="더 보기 — 사진·서류 첨부, 콜택시, 불편한 점" aria-expanded="false" aria-controls="araDockMenu"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+  <form class="ara-dock-form" id="araDockForm" autocomplete="off">
+    <input id="araDockInput" type="text" placeholder="아라에게 물어보기…" aria-label="아라에게 물어보기 (입력)">
+    <div class="ara-dock-rec" id="araDockRec" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  </form>
+  <button type="button" class="ara-dock-mic" id="araDockVoice" aria-label="아라에게 말로 물어보기" aria-pressed="false">
+    <svg class="ico ico-mic" aria-hidden="true"><use href="#i-mic"/></svg>
+    <svg class="ico ico-stop" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></svg>
+  </button>
+  <button type="button" class="ara-dock-call" id="araDockCall" aria-label="아라와 음성 통화" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg></button>
+</div>
+
 <!-- ===== 아라 바텀시트 ===== -->
 <div class="sheet-back" id="araBack" data-open="0" aria-hidden="true">
   <div class="sheet ara-sheet" role="dialog" aria-modal="true" aria-labelledby="araTitle">
@@ -718,29 +759,47 @@
     <div class="ara-head">
       <span class="ara-avatar" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-spark"/></svg></span>
       <div class="ara-head-txt">
-        <h2 id="araTitle">아라 <span class="ara-code">ARA-01</span></h2>
+        <h2 id="araTitle"><span id="araTitleName">아라</span> <span class="ara-code">ARA-01</span></h2>
         <p><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 기기 내 로컬 · 외부 전송 0</p>
+        <button type="button" class="ara-rename-btn" id="assistantRenameBtn" data-act="rename-assistant">✏️ 비서 이름 바꾸기</button>
       </div>
       <button class="sheet-close" id="araClose" type="button" aria-label="아라 닫기">
         <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
       </button>
     </div>
-    <div class="ara-guide" id="araGuide">
-      <div class="ara-guide-top">
-        <span class="ara-guide-now"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 지금 화면: <b id="araGuideTitle">아라에게 묻기</b></span>
-        <label class="guide-auto-label"><input type="checkbox" id="araGuideAuto"> 자동 읽기</label>
-        <button type="button" class="ara-guide-tts" id="araGuideTts"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-volume"/></svg> 소리로 듣기</button>
+    <div class="ara-scroll" id="araScroll">
+      <div class="ara-guide" id="araGuide">
+        <div class="ara-guide-top">
+          <span class="ara-guide-now"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 지금 화면: <b id="araGuideTitle">아라에게 묻기</b></span>
+          <div class="ara-guide-tools">
+            <button type="button" class="ara-guide-toggle" id="araGuideToggle" aria-expanded="false" aria-controls="araGuideBody">펼치기</button>
+          </div>
+        </div>
+        <div class="ara-guide-body" id="araGuideBody" hidden>
+          <div class="ara-guide-tools ara-guide-body-tools">
+            <button type="button" class="ara-guide-tts" id="araGuideTts"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-volume"/></svg> 소리로 듣기</button>
+            <label class="guide-auto-label"><input type="checkbox" id="araGuideAuto"> 자동 읽기</label>
+          </div>
+          <ol class="ara-guide-steps" id="araGuideSteps"></ol>
+          <button type="button" class="ara-howto-btn" id="araHowto" data-act="howto"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 사용 방법 쉽게 보기</button>
+          <div class="ara-beta-block" id="araBetaBlock">
+            <p class="beta-note-text">현재 무료 Beta(시험) 버전입니다. 쓰시면서 불편한 점이나 바라는 기능을 알려주시면 계속 개선합니다.</p>
+            <button type="button" class="btn ghost beta-feedback-btn" data-act="beta-feedback"><span aria-hidden="true">💬</span> 불편한 점 남기기</button>
+          </div>
+        </div>
       </div>
-      <ol class="ara-guide-steps" id="araGuideSteps"></ol>
-      <button type="button" class="ara-howto-btn" id="araHowto" data-act="howto"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 사용 방법 쉽게 보기</button>
+      <div class="ara-log" id="araLog" aria-live="polite"></div>
+      <div class="ara-chips" id="araChips" aria-label="빠른 질문"></div>
     </div>
-    <div class="ara-log" id="araLog" aria-live="polite"></div>
-    <div class="ara-chips" id="araChips"></div>
     <form class="ara-form" id="araForm" autocomplete="off">
       <input id="araInput" type="text" placeholder="더 궁금하신 점이 있으세요? (예: 서류 뭐 필요해?)" aria-label="아라에게 질문 입력">
       <button type="submit" aria-label="질문 보내기"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></button>
     </form>
-    <p class="ara-foot">아라는 신장·투석·장애·기초 복지·복약·진료 요약 영역의 AI 보조 도우미이며 의료 진단·처방·수치 판정이 아닙니다. 최종 판정은 복지로·주민센터(129)에서 확인하세요.</p>
+    <div class="ara-voice-row" id="araVoiceRow">
+      <button type="button" class="ara-voice-btn" id="araVoiceBtn" aria-label="아라에게 말로 물어보기" aria-pressed="false"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-mic"/></svg><span id="araVoiceText">말하기</span></button>
+      <button type="button" class="ara-voice-btn ara-call-btn" id="araCallBtn" aria-label="아라와 음성 통화" aria-pressed="false"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-phone"/></svg><span id="araCallBtnText">통화</span></button>
+    </div>
+    <p class="ara-foot" id="araFoot">아라는 AI 보조 도우미예요 · 의료 진단·처방·수치 판정 아님 · 최종 확인은 129·주민센터</p>
   </div>
 </div>
 
@@ -853,6 +912,7 @@
   <p class="small">휴대폰 카메라로 QR을 찍으면 설치 안내가 바로 열립니다.</p>
 </div>
 <div id="printVisitArea"></div>
+<div id="printChecklistArea"></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 

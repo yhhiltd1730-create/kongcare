@@ -1,0 +1,225 @@
+{
+  "tag": "r3",
+  "checks": [
+    {
+      "name": "레이아웃 감사 · 기본 홈",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "홈 가로 넘침 0 · 기본",
+      "ok": true,
+      "detail": "{'overflowX': False, 'scrollW': 390, 'vw': 390, 'offscreen': [], 'clipped': [], 'smallTap': [], 'tinyText': []}"
+    },
+    {
+      "name": "레이아웃 감사 · 기본 의료비 탭",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "레이아웃 감사 · 기본 생활비 탭",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "레이아웃 감사 · 기본 교통 탭",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "레이아웃 감사 · 기본 돌봄 탭",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "레이아웃 감사 · 기본 병원 탭",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "레이아웃 감사 · 기본 계산기 탭",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "7탭 순회 가로 넘침 0 · 기본",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "레이아웃 감사 · 기본 콜택시 시트",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "콜택시 선택 카드 4개·높이 64px↑·전화 버튼 64px↑ · 기본",
+      "ok": true,
+      "detail": "{'ops': [119, 161, 119, 98], 'callH': 72, 'n': 4}"
+    },
+    {
+      "name": "레이아웃 감사 · 기본 내 동네",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "하단 바 4버튼 56px↑·탭바와 안 겹침 · 기본",
+      "ok": true,
+      "detail": "{'araDockPlus': [56, 56], 'araDockInput': [190, 56], 'araDockVoice': [56, 56], 'araDockCall': [56, 56], 'gap': 1, 'ph': '아라에게 물어보기…'}"
+    },
+    {
+      "name": "[+] 메뉴 항목 3개·높이 56px↑ · 기본",
+      "ok": true,
+      "detail": "[61, 61, 61]"
+    },
+    {
+      "name": "아라 풀스크린·가이드 접힘·본문 공간 확보 · 기본",
+      "ok": true,
+      "detail": "{'top': 0, 'h': 844, 'vh': 844, 'guideH': 59, 'logH': 299, 'scrollH': 553, 'collapsed': True, 'voiceH': 57, 'callH': 57, 'inputW': 289}"
+    },
+    {
+      "name": "가이드 번호 중복 0(1.·2.·3.만) · 기본",
+      "ok": true,
+      "detail": "{'txt': ['궁금한 것을 입력하거나 아래 질문 단추를 눌러요.', '서류·신청처·마감을 이어서 물어볼 수 있어요.', '의료 진단·약 용량은 의료진에게 확인해요.'], 'ls': 'decimal', 'numDisp': 'none'}"
+    },
+    {
+      "name": "아라 질문 답변 · 기본",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "통화 모드 문맥 인사·TTS·인식 · 기본",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "레이아웃 감사 · 기본 투석 기록 카드",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "레이아웃 감사 · 기본 서류 체크리스트 카드",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "기본 브라우저 오류 0·외부 요청 0",
+      "ok": true,
+      "detail": "errs=[] ext=[]"
+    },
+    {
+      "name": "레이아웃 감사 · 큰글씨고대비 홈",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "홈 가로 넘침 0 · 큰글씨고대비",
+      "ok": true,
+      "detail": "{'overflowX': False, 'scrollW': 390, 'vw': 390, 'offscreen': [], 'clipped': [], 'smallTap': [], 'tinyText': []}"
+    },
+    {
+      "name": "레이아웃 감사 · 큰글씨고대비 의료비 탭",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "레이아웃 감사 · 큰글씨고대비 생활비 탭",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "레이아웃 감사 · 큰글씨고대비 교통 탭",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "레이아웃 감사 · 큰글씨고대비 돌봄 탭",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "레이아웃 감사 · 큰글씨고대비 병원 탭",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "레이아웃 감사 · 큰글씨고대비 계산기 탭",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "7탭 순회 가로 넘침 0 · 큰글씨고대비",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "레이아웃 감사 · 큰글씨고대비 콜택시 시트",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "콜택시 선택 카드 4개·높이 64px↑·전화 버튼 64px↑ · 큰글씨고대비",
+      "ok": true,
+      "detail": "{'ops': [180, 240, 153, 153], 'callH': 94, 'n': 4}"
+    },
+    {
+      "name": "레이아웃 감사 · 큰글씨고대비 내 동네",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "하단 바 4버튼 56px↑·탭바와 안 겹침 · 큰글씨고대비",
+      "ok": true,
+      "detail": "{'araDockPlus': [56, 56], 'araDockInput': [180, 56], 'araDockVoice': [56, 56], 'araDockCall': [56, 56], 'gap': 1, 'ph': '아라에게 물어보기…'}"
+    },
+    {
+      "name": "[+] 메뉴 항목 3개·높이 56px↑ · 큰글씨고대비",
+      "ok": true,
+      "detail": "[91, 80, 80]"
+    },
+    {
+      "name": "아라 풀스크린·가이드 접힘·본문 공간 확보 · 큰글씨고대비",
+      "ok": true,
+      "detail": "{'top': 0, 'h': 844, 'vh': 844, 'guideH': 76, 'logH': 522, 'scrollH': 438, 'collapsed': True, 'voiceH': 74, 'callH': 74, 'inputW': 258}"
+    },
+    {
+      "name": "가이드 번호 중복 0(1.·2.·3.만) · 큰글씨고대비",
+      "ok": true,
+      "detail": "{'txt': ['궁금한 것을 입력하거나 아래 질문 단추를 눌러요.', '서류·신청처·마감을 이어서 물어볼 수 있어요.', '의료 진단·약 용량은 의료진에게 확인해요.'], 'ls': 'decimal', 'numDisp': 'none'}"
+    },
+    {
+      "name": "아라 질문 답변 · 큰글씨고대비",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "통화 모드 문맥 인사·TTS·인식 · 큰글씨고대비",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "레이아웃 감사 · 큰글씨고대비 투석 기록 카드",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "레이아웃 감사 · 큰글씨고대비 서류 체크리스트 카드",
+      "ok": true,
+      "detail": "smallTap=0 tiny=0"
+    },
+    {
+      "name": "큰글씨고대비 브라우저 오류 0·외부 요청 0",
+      "ok": true,
+      "detail": "errs=[] ext=[]"
+    }
+  ],
+  "issues": [],
+  "summary": {
+    "total": 42,
+    "passed": 42,
+    "issues_by_kind": {},
+    "smallTap": [],
+    "clipped": [],
+    "offscreen": [],
+    "tinyText": []
+  }
+}

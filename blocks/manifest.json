@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "core": {
     "name": "CareBlock",
-    "version": "3.0.0",
+    "version": "3.2.0",
     "product": "콩케어 플러스 (KongCare+)",
     "tagline": "내 손안의 투석·복지 비서",
     "note": "CareBlock — 콩케어 플러스의 확장형 레고 블록 엔진. 코어는 화면 껍데기·탭·검색·PWA 설치·자동 업데이트만 담당하고, 기능은 blocks/* 의 독립 블록을 조립해 켜고 끕니다.",
@@ -49,12 +49,12 @@
     {
       "id": "hospital-link",
       "name": "병원 간편 연계",
-      "version": "3.0.0",
+      "version": "3.2.0",
       "enabledByDefault": true,
       "entry": "blocks/hospital-link/block.js",
       "icon": "i-clipboard",
       "tab": "hospital",
-      "summary": "투석 일정·복약·생활기록을 진료실 제시용 1장 요약, 오프라인 QR, 인쇄 카드로 바로 보여 줘요. 병원 서버·EMR 연동은 없어요.",
+      "summary": "투석 일정·복약·생활기록과 투석 전/후 체중·컨디션 기록을 진료실 제시용 1장 요약, 오프라인 QR, 인쇄 카드로 바로 보여 줘요. 복지 신청 서류 체크리스트 1장 인쇄·PDF도 만들 수 있어요.",
       "privacy": "local-only",
       "caps": [
         "local-only",
@@ -95,6 +95,75 @@
         "trend-only",
         "no-medical-judgment",
         "no-risk-alert"
+      ]
+    },
+    {
+      "id": "taxi-link",
+      "name": "콜택시 원터치",
+      "version": "3.2.0",
+      "enabledByDefault": true,
+      "entry": "blocks/taxi-link/block.js",
+      "icon": "i-taxi",
+      "tab": null,
+      "summary": "여수 교통약자 콜센터(1588-0199)와 전남광역이동지원센터(1899-1110)를 상황에 맞게 골라 주소 복사·1줄 대본·전화·공식 앱 열기·도착 준비 알림까지 한 화면에서 도와줘요. 자동 배차는 하지 않아요.",
+      "privacy": "local-only",
+      "caps": [
+        "local-only",
+        "no-external-send",
+        "no-auto-dispatch",
+        "tel-sms-open-only"
+      ]
+    },
+    {
+      "id": "dialysis-taxi",
+      "name": "투석 귀가 콜택시 패턴",
+      "version": "3.2.0",
+      "enabledByDefault": true,
+      "entry": "blocks/dialysis-taxi/block.js",
+      "icon": "i-clock",
+      "tab": null,
+      "summary": "투석 요일·시작 시각을 한 번 넣어 두면 시작 40분 전과 시작+4시간에 먼저 콜택시를 제안하고 이번 달 사용 기록(N/15회)을 함께 보여 줘요. 위치 동의 버튼으로 집·병원을 저장하고 [집에 가자] 1탭으로 귀가 대본을 준비해요.",
+      "privacy": "local-only",
+      "caps": [
+        "local-only",
+        "no-external-send",
+        "no-auto-dispatch",
+        "user-entered-schedule",
+        "opt-in-geolocation"
+      ]
+    },
+    {
+      "id": "transplant-schedule",
+      "name": "이식대기·대학병원 정기일정",
+      "version": "3.2.0",
+      "enabledByDefault": true,
+      "entry": "blocks/transplant-schedule/block.js",
+      "icon": "i-cal",
+      "tab": null,
+      "summary": "전남대병원 장기이식센터 등 병원과 다음 검사일을 저장하면 D-7·D-1·D-day 카드로 교통편·관외예약 시각·준비 서류 체크·캘린더(.ics) 등록을 챙겨 드려요.",
+      "privacy": "local-only",
+      "caps": [
+        "local-only",
+        "no-external-send",
+        "ics-export",
+        "user-entered-schedule"
+      ]
+    },
+    {
+      "id": "town-contacts",
+      "name": "내 동네 전화",
+      "version": "3.2.0",
+      "enabledByDefault": true,
+      "entry": "blocks/town-contacts/block.js",
+      "icon": "i-pin",
+      "tab": null,
+      "summary": "내 동네를 한 번 고르면 관할 주민센터·보건소·129·건강보험공단·국민연금공단·119로 1탭 전화와 말하기 대본을 보여 줘요. 확인된 공개 번호만 넣고 미확인 동은 129로 연결해요.",
+      "privacy": "local-only",
+      "caps": [
+        "local-only",
+        "no-external-send",
+        "verified-contacts-only",
+        "tel-open-only"
       ]
     }
   ]

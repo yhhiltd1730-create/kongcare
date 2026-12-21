@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "1.0.0",
+  "checkedAt": "2026-12-21",
+  "region": "여수시",
+  "disclaimer": "기관 전화번호는 공개 안내 기준으로 확인한 값이에요. 번호가 바뀌었을 수 있으니 연결이 안 되면 129(보건복지상담)로 물어보세요. 콩케어는 자동으로 전화를 걸지 않아요.",
+  "recordLabel": "이 숫자는 이 기기에 적은 내 기록이에요. 공식 잔액이 아니에요.",
+  "towns": [
+    {
+      "id": "ssangbong",
+      "name": "쌍봉동",
+      "officeName": "쌍봉동 주민센터",
+      "addr": "여수시 흥국로 25",
+      "phones": [
+        { "label": "쌍봉동 주민센터", "tel": "061-659-1570", "primary": true },
+        { "label": "쌍봉동 주민센터(보조)", "tel": "061-692-2620" }
+      ],
+      "verified": true,
+      "sourceUrl": "https://www.yeosu.go.kr/dong/center/ssangbong-dong",
+      "checkedAt": "2026-12-21"
+    },
+    {
+      "id": "soho",
+      "name": "소호동",
+      "officeName": "소호동 주민센터",
+      "phones": [],
+      "verified": false,
+      "note": "주민센터 직통번호 확인 중 · 129로 연결해 안내받을 수 있어요",
+      "sourceUrl": "https://www.yeosu.go.kr/",
+      "checkedAt": "2026-12-21"
+    },
+    {
+      "id": "singi",
+      "name": "신기동",
+      "officeName": "신기동 주민센터",
+      "phones": [],
+      "verified": false,
+      "note": "주민센터 직통번호 확인 중 · 129로 연결해 안내받을 수 있어요",
+      "sourceUrl": "https://www.yeosu.go.kr/",
+      "checkedAt": "2026-12-21"
+    }
+  ],
+  "healthOffices": [
+    { "id": "yeosu-health", "name": "여수시보건소", "addr": "여수시 시청서4길 47", "tel": "061-683-4000", "kind": "보건소", "sourceUrl": "https://www.yeosu.go.kr/health", "checkedAt": "2026-12-21" },
+    { "id": "jungbu", "name": "중부보건지소", "tel": "061-659-4354", "kind": "보건지소", "sourceUrl": "https://www.yeosu.go.kr/health", "checkedAt": "2026-12-21" },
+    { "id": "dongbu", "name": "동부도시보건지소", "tel": "061-659-4359", "kind": "보건지소", "sourceUrl": "https://www.yeosu.go.kr/health", "checkedAt": "2026-12-21" },
+    { "id": "dementia", "name": "여수시 치매안심센터", "tel": "061-659-5440", "kind": "치매안심센터", "sourceUrl": "https://www.yeosu.go.kr/health", "checkedAt": "2026-12-21" }
+  ],
+  "national": [
+    { "id": "129", "name": "보건복지상담센터 129", "tel": "129", "hours": "24시간 긴급 상담", "desc": "복지·의료비 상담", "sourceUrl": "https://129.go.kr/", "checkedAt": "2026-12-21" },
+    { "id": "nhis", "name": "국민건강보험공단", "tel": "1577-1000", "hours": "평일 09:00~18:00", "desc": "본인부담상한제·보험료", "sourceUrl": "https://www.nhis.or.kr/", "checkedAt": "2026-12-21" },
+    { "id": "nps", "name": "국민연금공단", "tel": "1355", "hours": "평일 09:00~18:00", "desc": "장애인연금·연금 상담", "sourceUrl": "https://www.nps.or.kr/", "checkedAt": "2026-12-21" }
+  ],
+  "cityHall": {
+    "id": "yeosu-cityhall",
+    "name": "여수시청",
+    "verified": false,
+    "phones": [],
+    "note": "여수시청 대표번호 확인 중 · 129 또는 여수시 누리집에서 확인하세요",
+    "sourceUrl": "https://www.yeosu.go.kr/",
+    "checkedAt": "2026-12-21"
+  },
+  "scripts": {
+    "office": "안녕하세요, 신장장애(투석) 환자인데 여수시 신장장애인 의료비 지원 대상인지 여쭤보려고요. 필요 서류와 신청 기간도 알려 주세요.",
+    "health": "안녕하세요, 신장장애(투석) 환자인데 보건소에서 챙길 수 있는 복지·건강 서비스가 있는지 여쭤보려고요.",
+    "dementia": "안녕하세요, 신장장애(투석) 환자 가족인데 치매안심센터에서 도움받을 수 있는 서비스가 있는지 여쭤보려고요.",
+    "129": "안녕하세요, 신장장애(투석) 환자인데 받을 수 있는 복지 지원이 무엇인지 궁금해서 전화드렸어요.",
+    "nhis": "안녕하세요, 본인부담상한제 초과금 환급 대상인지 여쭤보려고요.",
+    "nps": "안녕하세요, 장애인연금 대상 조건과 신청 방법을 여쭤보려고요.",
+    "cityHall": "안녕하세요, 신장장애(투석) 환자인데 여수시에서 챙길 수 있는 교통·의료비 지원을 여쭤보려고요.",
+    "prepare": "준비물: 신분증 · 복지카드 · (있으면)진단서"
+  }
+}
