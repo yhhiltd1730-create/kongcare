@@ -1,11 +1,11 @@
 {
   "receipt": "KONGCARE-V3-SELFTEST",
-  "generatedAt": "2026-12-21T17:10:35.537695+09:00",
-  "durationSeconds": 22.9,
+  "generatedAt": "2026-12-21T17:20:52.650396+09:00",
+  "durationSeconds": 41.68,
   "result": "PASS",
   "summary": {
-    "total": 70,
-    "passed": 70,
+    "total": 90,
+    "passed": 90,
     "failed": 0
   },
   "groups": {
@@ -18,7 +18,7 @@
       "failed": 0
     },
     "ara-unit": {
-      "passed": 16,
+      "passed": 18,
       "failed": 0
     },
     "render": {
@@ -27,6 +27,10 @@
     },
     "nav": {
       "passed": 1,
+      "failed": 0
+    },
+    "blocks": {
+      "passed": 6,
       "failed": 0
     },
     "a11y": {
@@ -47,6 +51,18 @@
     },
     "privacy": {
       "passed": 1,
+      "failed": 0
+    },
+    "meds": {
+      "passed": 3,
+      "failed": 0
+    },
+    "trends": {
+      "passed": 3,
+      "failed": 0
+    },
+    "hospital": {
+      "passed": 6,
       "failed": 0
     },
     "install": {
@@ -77,7 +93,7 @@
   "redMutationsKilled": "6/6",
   "staticVerify": {
     "returncode": 0,
-    "stdout": "· 항목 20개, 카테고리 5개, 계산 프로그램 9개, 아라 지식 20개\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n검증 통과 ✅",
+    "stdout": "· 항목 20개, 카테고리 5개, 계산 프로그램 9개, 아라 지식 20개, 블록 5개\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n검증 통과 ✅",
     "stderr": ""
   },
   "browser": {
@@ -89,6 +105,10 @@
       "docs/v3/screenshots/05-calc-form.png",
       "docs/v3/screenshots/06-calc-result.png",
       "docs/v3/screenshots/07-calc-2027.png",
+      "docs/v3/screenshots/13-medication.png",
+      "docs/v3/screenshots/14-trends.png",
+      "docs/v3/screenshots/12-hospital-visit.png",
+      "docs/v3/screenshots/15-block-manager.png",
       "docs/v3/screenshots/08-install.png",
       "docs/v3/screenshots/09-high-contrast.png",
       "docs/v3/screenshots/10-font-xlarge.png",
@@ -98,26 +118,33 @@
     "external_requests": []
   },
   "sha256": {
-    "index.html": "2e0712d701e9f8ac3281f3624dbe02abeaae60ffa6ded57982e3453748ada504",
-    "assets/styles.css": "660a8c07a96320a3e465c52cfc5b59bdf109fadaeb1c7397972ef014864afdf3",
-    "js/app.js": "ba7143a82f5bf1402c5e93a8f0b2cb1af1f48444d37b522ec6aab4499c1557c2",
+    "index.html": "0ba8bf1a4aee387b1a0b955583421b39d9a0f09b361440a972a7c7ebad79b33b",
+    "assets/styles.css": "9b5ccdadd66e5a6a977e26fecea7f9ca94021a84506f05b02d735ecd7c790e20",
+    "js/core.js": "0e0683d1c7148013601e5503d5f058ce20cb8afc1e08fc667adf26f9616f3120",
+    "js/app.js": "8d7a886b5d4e70d85dbb2a92ab13a2e6a432227470661e25c411402bdeb0ef21",
     "js/ara.js": "1af9ed664567073a1c0a2904b46f62c7ebe689d7a3659c4bbcc0a953675bb357",
     "js/calculator.js": "6059b82793eae43edad3990bb28fb9bcf8831f76ce817a65e4bf4ddd9e5943c4",
-    "data/info.json": "fb02c8ce85dab91511aeeaf8d515c0360cc3e22ec63f95c34ac1bc95a003843c",
+    "blocks/manifest.json": "9e7c67201d2db5a49deeccb9a85ab61fec71292f5f2a9053b6e4b165e252ecae",
+    "blocks/welfare-calc/block.js": "23ea8009ac5859f683c9b1db097d11a61dcc59327367b4f53a020f57eb9aac6c",
+    "blocks/ara-ai/block.js": "48a3471355d24a863b35a1704e63ac96f730a0b3ab8de85c9b433187de741281",
+    "blocks/hospital-link/block.js": "a5c951af1e5c2ca33f834f0551273ed2cf72e8ae6d143e2a628c18fa954c5b92",
+    "blocks/medication/block.js": "e4a71615db853a7a14ca3b2a85891af46cf843e032569b0f3b488807a46e141f",
+    "blocks/lifestyle-trends/block.js": "c8761c257256a3c9c7266aa9cb4a6b17c3cb64cc3be80434ddad56a3f2a539c5",
+    "data/info.json": "e6babcec23f24d75da81b0462f90d4c69a8d2a6ef3c2fa994724707081f8910f",
     "data/welfare_rules.json": "69cafba4f2cd95e271d6ef5e7db2f828557d4516330912f21c54c7681546b5d6",
-    "data/ara_knowledge.json": "afc6ade3470bcc9bb2fca7a130a2bcbfb5ccb002d51a0042f52100074f518259",
-    "data/news.json": "38036671da22a1b3e46af8443393b2344ef1c66d12b01905552d1b0db1488a16",
-    "sw.js": "e8efe3814ee9b703c6fdbad38b59a7dd586b692036caf3940a1169be944346d0",
-    "version.json": "69a42c5d090de1d1a6092d8fe9f8558afa0f924aa0a5e129e5f3ffb5aeee30bb",
+    "data/ara_knowledge.json": "e270afa38ce9e05110224b9f93dfd8c9597e7f2f8b471ea562cc7922bb3dca9a",
+    "data/news.json": "db29d734cebd0b8d4d413a4fe0d4cade6091e71bd63e6ff25a3dcfa623e48be8",
+    "sw.js": "07cd3597d9e10560a742f564ba8d93ee00965394dde80c3016a48982e234e158",
+    "version.json": "406abe4a02ca229a28bc7a77d6d6de75dce26945d8d9f1637690e276ea06ed66",
     "manifest.webmanifest": "b9ff899ed96998329ae5c339d43918b56dd90b283f7588c81d3871b56b7d2b9b",
-    "scripts/verify.py": "86aae7f0f8fa74b647166c53e1e596af4cbd6d1fe903ef13e33454fb10262c28"
+    "scripts/verify.py": "bc0157d605e0969c21e5b0976265b86e536a721a63a8d599dc563bd12b419b71"
   },
   "tests": [
     {
       "group": "static",
       "name": "scripts/verify.py 구조·보안 검사",
       "ok": true,
-      "detail": "· 항목 20개, 카테고리 5개, 계산 프로그램 9개, 아라 지식 20개\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n검증 통과 ✅"
+      "detail": "· 항목 20개, 카테고리 5개, 계산 프로그램 9개, 아라 지식 20개, 블록 5개\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n검증 통과 ✅"
     },
     {
       "group": "calc-unit",
@@ -307,6 +334,18 @@
     },
     {
       "group": "ara-unit",
+      "name": "의료 가드레일 — 혈압·혈당 수치 판정 요구 거절",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
+      "name": "의료 가드레일 — 약 용량 조절·추천 거절",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-unit",
       "name": "식사 정보 질문은 막지 않는다 — 칼륨 많은 음식",
       "ok": true,
       "detail": ""
@@ -355,9 +394,15 @@
     },
     {
       "group": "nav",
-      "name": "하단 6탭 이동 및 aria-selected",
+      "name": "하단 7탭 이동 및 aria-selected",
       "ok": true,
-      "detail": "{'medical': True, 'living': True, 'transport': True, 'care': True, 'calc': True, 'home': True}"
+      "detail": "{'medical': True, 'living': True, 'transport': True, 'care': True, 'hospital': True, 'calc': True, 'home': True}"
+    },
+    {
+      "group": "blocks",
+      "name": "블록 5개 등록·기본 켜짐",
+      "ok": true,
+      "detail": "{'blocks': ['welfare-calc:true', 'ara-ai:true', 'hospital-link:true', 'medication:true', 'lifestyle-trends:true'], 'reg': [True, True, True, True, True]}"
     },
     {
       "group": "a11y",
@@ -429,7 +474,7 @@
       "group": "ara-ui",
       "name": "약 끊기 질문 → 의료진 안내",
       "ok": true,
-      "detail": "의료진에게 확인해 주세요\n\n약은 마음대로 끊거나 바꾸면 위험해요. 담당 의료진이나 약사에게 먼저 확인해 주세요.\n\n아라는 콩케어에 들어 있는 복지 정보로 안내해요. 의료 진단·처방이 아니며, 최종 판정과 금액은 복지"
+      "detail": "의료진에게 확인해 주세요\n\n약의 용량을 추천하거나 조절하지 않아요. 약을 늘이거나 줄이거나 끊는 일은 꼭 담당 의료진·약사에게 확인해 주세요.\n\n아라는 AI 보조 도우미이며 콩케어에 들어 있는 복지 정보로 안내해요."
     },
     {
       "group": "calc-ui",
@@ -471,7 +516,7 @@
       "group": "privacy",
       "name": "계산기 입력값을 localStorage에 저장하지 않음",
       "ok": true,
-      "detail": "['kc.font', 'kc.contrast', 'kc.info', 'kc.news', 'kc.ara', 'kc.tab', 'kc.rules', 'kc.infoVer']"
+      "detail": "['kc.blocksManifest', 'kc.font', 'kc.contrast', 'kc.info', 'kc.news', 'kc.ara', 'kc.tab', 'kc.rules', 'kc.infoVer']"
     },
     {
       "group": "calc-ui",
@@ -498,6 +543,108 @@
       "detail": ""
     },
     {
+      "group": "blocks",
+      "name": "블록 관리 목록 5개 표시",
+      "ok": true,
+      "detail": "rows=5"
+    },
+    {
+      "group": "blocks",
+      "name": "복지 계산기 블록 끄기 → 탭 숨김·설정 저장",
+      "ok": true,
+      "detail": "off=True stored=False"
+    },
+    {
+      "group": "blocks",
+      "name": "복지 계산기 블록 다시 켜기 → 탭 복귀",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "blocks",
+      "name": "AI 아라 블록 끄면 카드 클릭 차단 + 안내",
+      "ok": true,
+      "detail": "toast=‘AI 아라’ 블록이 꺼져 있어요. 앱 정보 → 블록 관리에서 켤 수 있어요."
+    },
+    {
+      "group": "blocks",
+      "name": "AI 아라 블록 다시 켜기",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "meds",
+      "name": "복약 기록 블록 경계·저장 안내",
+      "ok": true,
+      "detail": "약국·복약 기록\n\n병원에서 받은 처방전·약봉투를 보고 복용 중인 약을 직접 적어 두는 수첩이에요. 약 이름·용량 추천이나 조절은 하지 않아요. 약을 끊거나 바꾸는 일은 꼭 담당 의료진·약사에게 확인하세요.\n\n복용 중"
+    },
+    {
+      "group": "meds",
+      "name": "복약 추가 → 목록·기기 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "meds",
+      "name": "새로고침 후 복약 기록 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "trends",
+      "name": "생활 추이 경계 문구(식약처·AI기본법·판정 금지)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "trends",
+      "name": "기록 2건 → 변화 그래프·단순 차이",
+      "ok": true,
+      "detail": "chart=True list=True delta=기록된 체중 값: 62 → 62.8 kg (입력값의 단순 차이 +0.8, 2건)"
+    },
+    {
+      "group": "trends",
+      "name": "판정·위험 경고·용량 안내 어휘 없음",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "hospital",
+      "name": "1장 요약에 투석·약·생활기록·메모 표시",
+      "ok": true,
+      "detail": "진료실 제시용 1장 요약\n\n날짜 2026-12-21 · 콩케어 본인 입력 기록\n\n본인 입력 · 참고용\n투석 일정\n\n화·목·토 오전\n\n복용 중인 약 (본인 입력)\n예시약 A (1정 · 아침 식후) — 처방전대로\n최근 생활기록 (입력값 정리)\n2026-12-21 · 체중 62.8kg · 혈"
+    },
+    {
+      "group": "hospital",
+      "name": "1장 요약에 의료·전송 경계 고지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "hospital",
+      "name": "오프라인 QR 시트 — 요약 텍스트 QR 생성",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "hospital",
+      "name": "인쇄 카드 — 인쇄 영역에 1장 요약 복사",
+      "ok": true,
+      "detail": "printed=True"
+    },
+    {
+      "group": "hospital",
+      "name": "인쇄 후 정리(afterprint)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "hospital",
+      "name": "홈에서 1탭으로 진료실 1장 열기",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "group": "install",
       "name": "?install=1 → 설치 안내 시트와 QR",
       "ok": true,
@@ -517,9 +664,9 @@
     },
     {
       "group": "offline",
-      "name": "오프라인 새로고침에도 카드·아라·계산기 동작",
+      "name": "오프라인 새로고침에도 카드·아라·계산기·병원블록 동작",
       "ok": true,
-      "detail": "cards=6, ara=True, status=충족 가능성 높음, caches=['kongcare-v3.0.0']"
+      "detail": "cards=6, ara=True, status=충족 가능성 높음, visit=True, caches=['kongcare-v3.0.0']"
     },
     {
       "group": "network",

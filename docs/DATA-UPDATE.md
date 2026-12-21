@@ -6,9 +6,16 @@
 ```
 index.html                  화면 껍데기
 assets/styles.css           디자인·접근성 스타일
-js/app.js                   탭·검색·설치·자동 업데이트·아라 UI·계산기 UI
+js/core.js                  레고 블록 레지스트리·로더 (blocks/manifest.json 읽기, on/off 저장)
+js/app.js                   코어 껍데기: 탭·검색·설치·자동 업데이트·블록 관리·공용 시트/QR
 js/ara.js                   아라 로컬 도우미 엔진 (네트워크 없음)
 js/calculator.js            자격 계산 엔진 (네트워크 없음)
+blocks/manifest.json        블록 목록·버전·on/off 기본값·설명
+blocks/welfare-calc/block.js       복지 계산기 블록 UI
+blocks/ara-ai/block.js             AI 아라 블록 UI
+blocks/hospital-link/block.js      병원 간편 연계 블록 (1장 요약·오프라인 QR·인쇄)
+blocks/medication/block.js         약국·복약 기록 블록 (기기 저장)
+blocks/lifestyle-trends/block.js   식단·생활기록 추이 블록 (그래프만, 판정 없음)
 sw.js                       서비스 워커 — 오프라인 저장 · 새 버전 감지 (VERSION 올리기)
 manifest.webmanifest        홈 화면 설치 정보
 version.json                앱·정보·기준표 버전, 설치 QR 주소
@@ -85,3 +92,23 @@ python3 tests/test_v3.py            # 자체 시험 70개 (+ 화면 캡처·영�
 - 개발자 도구 → Application 탭에서 Manifest·Service Worker·Cache Storage(`kongcare-v3.0.0`) 확인.
 - 아이콘을 다시 만들려면: `python3 tools/make_icons.py`.
 - 오프라인 확인: 한 번 연 뒤 비행기 모드로 새로고침 → 카드·아라·계산기가 그대로 동작해야 합니다.
+
+
+## 8. 블록(레고) 추가·끄기
+
+- **끄기/켜기**: 앱 정보 → 블록(레고) 관리의 스위치. 설정은 이 기기 `localStorage`의 `kc.blocks`에만 저장됩니다(예: `{"welfare-calc":false}`). 데이터는 지우지 않습니다.
+- **새 블록 추가**:
+  1. `blocks/<id>/block.js`에 `KongCareCore.define({ id: '<id>', init: function(api){ ... return 컨트롤러; } })`를 만듭니다.
+  2. `blocks/manifest.json`의 `blocks` 배열에 `id·name·version·enabledByDefault(false 권장)·entry·icon·summary·privacy:"local-only"·caps`를 추가합니다.
+  3. `sw.js`의 `relative` 미리 저장 목록에 새 `block.js`를 추가합니다.
+  4. `scripts/verify.py`가 매니페스트·entry·define 등록·로컬 전용(네트워크 코드 금지)·PRECACHE를 검사합니다.
+- 블록은 `init(api)`로 받은 `api`(DOM 도우미·store·toast·getState·getBlockController·on/emit)만 사용합니다. 외부 전송 코드(`fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`)는 `verify.py`가 차단합니다.
+- 블록 간 통신은 이벤트(`data:changed`, `records:changed`, `hospital:subtab`, `blocks:changed`)와 컨트롤러(`getSummary()`)로만 느슨하게 합니다.
+- **설계만 된 예정 블록**: `pickle-bridge`(피클 ↔ 콩케어 1탭 데이터 브리지)는 실제 코드에 넣지 않았고 설계 문서(`drafts/kongcare_v3_redesign_20261221.md`)에만 있습니다. 붙일 때도 사용자 명시적 1탭 동의·로컬 전달 원칙을 지킵니다.
+
+## 9. 규제 경계를 건드리지 않는 수정 규칙
+
+- 블록·아라·앱에 **수치 판정, 정상/위험 등급, 위험 경고, 약물 용량 추천/조절, 복약 변경 지시**를 추가하지 않습니다.
+- 생활 추이 그래프는 기준선·정상 범위·위험 색을 넣지 않고 입력값의 변화만 그립니다.
+- 복약 기록은 사용자가 적은 글자만 저장·표시합니다.
+- 병원·약국 서버(EMR·조제 시스템)와 자동으로 통신하는 코드를 넣지 않습니다. 병원 제시는 화면·오프라인 QR·인쇄로만 합니다.

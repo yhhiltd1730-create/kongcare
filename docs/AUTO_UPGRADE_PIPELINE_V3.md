@@ -90,6 +90,13 @@
 
 > **정직 고지**: 운영 호스팅은 GitHub Pages가 아니라 Vercel이다. 이번 작업은 `main`을 건드리지 않았으므로 운영 배포에는 아무 변화가 없다. PR이 머지되면 Vercel이 `main`을 자동 배포하는 구조(현재 저장소에 `vercel.json` 없음 = 정적 사이트 자동 배포)를 전제로 한다. 만약 Vercel 프로젝트가 GitHub 연동이 아니라 수동 배포라면, 머지 후 Vercel 대시보드에서 한 번 `Deploy`를 눌러야 한다(이 작업 환경에서는 Vercel 계정 권한을 확인하지 않았다).
 
+## 1.1 레고 블록도 같은 파이프라인을 탄다
+
+- 기준표는 `welfare-calc` 블록이 `data/welfare_rules.json`만 읽습니다. 기준표 PR은 블록 코드를 건드리지 않고 데이터만 바꿉니다.
+- 블록 자체(`blocks/<id>/block.js`)나 `blocks/manifest.json`이 바뀌면 `sw.js`의 `VERSION`을 올려야 폰이 새 블록 스크립트를 받습니다.
+- 기준표 갱신 뒤 `tests/test_v3.py`가 계산기 19 + RED 변이 6 + 블록 시험(관리 on/off·복약·추이·병원 1장/QR/인쇄)을 모두 통과해야 PR이 머지됩니다.
+- 규제 체크밸브: PR마다 `scripts/verify.py`가 `식약처`·`AI 기본법`·`판정`·`위험`·`용량` 경계 문구와 금지 코드(외부 전송·수치 판정 로직 유입)를 확인합니다.
+
 ## 2. 자동화 구성요소별 계약
 
 ### 2.1 감시(가온) — 무엇을 보는가
@@ -156,7 +163,7 @@ curl -s -o /dev/null -w "%{http_code}\n" "https://kongcare.vercel.app/?install=1
 
 ## 3. 이번 범위에서 하지 않은 것 (정직)
 
-- 가온 감시 스케줄러, 사라 검증 스크립트, 자동 PR 생성기, Vercel 토큰 배선은 **설계만** 했다. 실제 배선은 다음 단계다(PC 좌석 $0, GitHub PR API 사용).
+- 가온 감시 스케줄러, 사라 검증 스크립트, 자동 PR 생성기, Vercel 토큰 배선은 **설계만** 했다. 피클 ↔ 콩케어 1탭 데이터 브리지 블록(`pickle-bridge`)도 설계만 했고 코드에는 없다. 실제 배선은 다음 단계다(PC 좌석 $0, GitHub PR API 사용).
 - 2027년 기준 중 장애인연금 선정기준액·긴급복지 재산/금융 기준·여수시 120%·희귀질환 140%는 2027년 고시 전이라 2026년 값을 잠정 사용하며 UI에 "2027 고시 전 잠정 기준" 배지가 붙는다.
 - GitHub Actions 워크플로는 `docs/workflows/verify.yml`에 두었다(저장소의 GitHub 연결에 workflows 파일 쓰기 권한이 없어 `.github/workflows/`로 옮기지 못한 기존 제약). 연결 설정에서 Actions 권한을 켜거나 GitHub 웹에서 옮기면 즉시 켜진다.
 - 실제 폰(S23 Ultra 등) 브라우저·홈 화면 설치·백그라운드 업데이트는 이 환경에서 실측하지 못했다. Chromium 헤드리스(390×844)와 오프라인 모드로만 검증했다.

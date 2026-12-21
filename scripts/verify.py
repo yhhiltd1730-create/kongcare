@@ -17,6 +17,7 @@
 
 종료 코드 0 = 통과, 1 = 실패.
 """
+import glob
 import json
 import os
 import re
@@ -181,13 +182,14 @@ def check_version_and_sw(info):
         pre_text = pre.group(1)
         for asset in (
             "index.html", "manifest.webmanifest", "version.json", "assets/styles.css",
-            "js/app.js", "js/ara.js", "js/calculator.js",
+            "js/core.js", "js/app.js", "js/ara.js", "js/calculator.js",
+            "blocks/manifest.json",
             "data/info.json", "data/news.json", "data/welfare_rules.json", "data/ara_knowledge.json",
             "vendor/qrcode.js",
         ):
             if f"'{asset}'" not in pre_text:
                 fail(f"sw.js: 미리 저장 목록에 {asset} 이 없습니다")
-        for ref in re.findall(r'(?:src|href)="((?:\./)?(?:assets|js|icons|vendor)/[^"]+)"', html):
+        for ref in re.findall(r'(?:src|href)="((?:\./)?(?:assets|js|icons|vendor|blocks)/[^"]+)"', html):
             rel = ref[2:] if ref.startswith("./") else ref
             if f"'{rel}'" not in pre_text:
                 fail(f"sw.js: HTML이 참조하는 {rel} 이 미리 저장 목록에 없습니다")
@@ -239,7 +241,8 @@ def check_html(info, rules, knowledge):
     for need in (
         'rel="manifest"', "manifest.webmanifest", "serviceWorker", "sw.js", "vendor/qrcode.js",
         "data/info.json", "data/welfare_rules.json", "data/ara_knowledge.json",
-        "beforeinstallprompt", "apple-touch-icon", "assets/styles.css", "js/app.js", "js/ara.js", "js/calculator.js",
+        "beforeinstallprompt", "apple-touch-icon", "assets/styles.css", "js/core.js", "js/app.js", "js/ara.js", "js/calculator.js",
+        "KongCareCore", "blockManager",
     ):
         if need not in combined:
             fail(f"index.html/js: '{need}' 가 없습니다")
@@ -264,7 +267,9 @@ def check_html(info, rules, knowledge):
         (r"new\s+Function\s*\(", "new Function"),
         (r"srcdoc", "srcdoc"),
     ]
-    script_files = ["index.html", "js/app.js", "js/ara.js", "js/calculator.js", "sw.js"]
+    script_files = ["index.html", "js/app.js", "js/ara.js", "js/calculator.js", "js/core.js", "sw.js"] + sorted(
+        os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "blocks", "*", "block.js"))
+    )
     for rel in script_files:
         text = read_text(rel)
         for pat, label in banned:
@@ -272,31 +277,45 @@ def check_html(info, rules, knowledge):
                 fail(f"{rel}: 금지된 코드 '{label}' 가 있습니다")
     # 추적기·외부 분석 금지
     tracker_pat = re.compile(r"(googletagmanager|google-analytics|\bgtag\s*\(|analytics\.js|sentry|hotjar|mixpanel|facebook\.net)", re.I)
-    for rel in ["index.html", "js/app.js", "js/ara.js", "js/calculator.js", "sw.js"]:
+    for rel in script_files:
         if tracker_pat.search(read_text(rel)):
             fail(f"{rel}: 외부 추적기 흔적이 있습니다")
 
-    # 계산기·아라는 외부 전송 코드가 없어야 한다
-    for rel in ["js/ara.js", "js/calculator.js"]:
+    # 계산기·아라·블록 스크립트는 외부 전송 코드가 없어야 한다
+    local_only_files = ["js/ara.js", "js/calculator.js"] + sorted(
+        os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "blocks", "*", "block.js"))
+    )
+    for rel in local_only_files:
         text = read_text(rel)
         for pat in ("fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket", "import("):
             if pat in text:
                 fail(f"{rel}: 로컬 전용 모듈에 네트워크 코드 '{pat}' 가 있습니다")
-    # app.js 의 fetch 대상은 로컬 상대 경로만
-    for target in re.findall(r"fetch\s*\(\s*['\"]([^'\"]+)['\"]", app):
-        if target.startswith("http"):
-            fail(f"js/app.js: 외부 fetch 대상 — {target}")
+    # app.js·core.js 의 fetch 대상은 로컬 상대 경로만
+    for rel in ("js/app.js", "js/core.js"):
+        for target in re.findall(r"fetch\s*\(\s*['\"]([^'\"]+)['\"]", read_text(rel)):
+            if target.startswith("http"):
+                fail(f"{rel}: 외부 fetch 대상 — {target}")
 
     # 법적·의료적 고지 문구
+    all_code = combined
+    for rel in sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "blocks", "*", "block.js"))):
+        all_code += "\n" + read_text(rel)
     for need, label in (
         ("의료 진단", "의료 진단 아님 고지"),
         ("복지로", "복지로 확인 고지"),
         ("주민센터", "주민센터 확인 고지"),
         ("모의 계산", "모의 계산 고지"),
         ("기기 안에서만", "기기 내 계산 고지"),
+        ("식약처", "식약처 웰니스 판단기준 경계 고지"),
+        ("AI 기본법", "한국 AI기본법 고지"),
+        ("의료기기", "의료기기 아님 고지"),
+        ("진료실 제시용 1장", "진료실 1장 요약"),
+        ("오프라인 QR", "오프라인 QR"),
+        ("인쇄 카드", "인쇄 카드"),
+        ("판정", "수치 판정 금지 고지"),
     ):
-        if need not in combined:
-            fail(f"index.html/js: '{label}' 문구('{need}')가 없습니다")
+        if need not in all_code:
+            fail(f"index.html/js/blocks: '{label}' 문구('{need}')가 없습니다")
 
     if not rules:
         fail("welfare_rules.json 이 없어 계산기 고지를 확인하지 못했습니다")
@@ -460,6 +479,65 @@ def check_knowledge(info, rules):
     return kn
 
 
+def check_blocks(info, rules):
+    manifest = load_json("blocks/manifest.json")
+    if not manifest:
+        return None
+    for key in ("schemaVersion", "core", "blocks"):
+        if not manifest.get(key):
+            fail(f"blocks/manifest.json: {key} 가 없습니다")
+    blocks = manifest.get("blocks", [])
+    ids = [b.get("id") for b in blocks]
+    for need in ("welfare-calc", "ara-ai", "hospital-link", "medication", "lifestyle-trends"):
+        if need not in ids:
+            fail(f"blocks/manifest.json: 블록 {need} 가 없습니다")
+    sw = read_text("sw.js")
+    pre = re.search(r"const relative = \[(.*?)\];", sw, re.S)
+    pre_text = pre.group(1) if pre else ""
+    for b in blocks:
+        bid = b.get("id")
+        for key in ("name", "summary", "entry", "icon", "caps", "privacy"):
+            if not b.get(key):
+                fail(f"blocks/manifest.json: {bid} 에 {key} 가 없습니다")
+        if b.get("privacy") != "local-only":
+            fail(f"blocks/manifest.json: {bid} privacy 가 local-only 가 아닙니다 — {b.get('privacy')}")
+        entry = b.get("entry") or ""
+        if entry.startswith("http"):
+            fail(f"blocks/manifest.json: {bid} entry 가 외부 URL 입니다 — {entry}")
+        if not os.path.exists(os.path.join(ROOT, entry)):
+            fail(f"blocks/manifest.json: {bid} entry 파일이 없습니다 — {entry}")
+        else:
+            code = read_text(entry)
+            if "KongCareCore.define" not in code or ("id: '" + str(bid) + "'") not in code:
+                fail(f"{entry}: KongCareCore.define({{ id: '{bid}' ... }}) 등록이 없습니다")
+            if "innerHTML" in code:
+                fail(f"{entry}: innerHTML 이 있습니다")
+        if ("'" + entry + "'") not in pre_text:
+            fail(f"sw.js: 블록 스크립트 {entry} 가 미리 저장 목록에 없습니다")
+    if "'blocks/manifest.json'" not in pre_text:
+        fail("sw.js: blocks/manifest.json 이 미리 저장 목록에 없습니다")
+    if not os.path.exists(os.path.join(ROOT, "js", "core.js")):
+        fail("js/core.js: 파일이 없습니다")
+    core = read_text("js/core.js")
+    if "KongCareCore" not in core or "define" not in core:
+        fail("js/core.js: 블록 레지스트리(define)가 없습니다")
+
+    # 경계 문구(블록별)
+    life = read_text("blocks/lifestyle-trends/block.js")
+    for need in ("판정", "위험", "용량", "식약처", "AI 기본법", "추이", "의학적"):
+        if need not in life:
+            fail(f"blocks/lifestyle-trends/block.js: 경계 문구 '{need}' 가 없습니다")
+    med = read_text("blocks/medication/block.js")
+    for need in ("추천", "조절", "의료진", "약사"):
+        if need not in med:
+            fail(f"blocks/medication/block.js: 경계 문구 '{need}' 가 없습니다")
+    hosp = read_text("blocks/hospital-link/block.js")
+    for need in ("EMR", "오프라인", "인쇄", "외부 서버", "의료 진단", "본인 입력"):
+        if need not in hosp:
+            fail(f"blocks/hospital-link/block.js: 문구 '{need}' 가 없습니다")
+    return manifest
+
+
 def check_links(info, news):
     urls = set()
     if info:
@@ -495,6 +573,7 @@ def main():
     news = check_news()
     rules = check_rules(info)
     knowledge = check_knowledge(info, rules)
+    manifest = check_blocks(info, rules)
     check_version_and_sw(info)
     check_manifest()
     check_html(info, rules, knowledge)
@@ -504,7 +583,8 @@ def main():
     count = len(info.get("items", [])) if info else 0
     print(f"· 항목 {count}개, 카테고리 {len(info.get('categories', [])) if info else 0}개, "
           f"계산 프로그램 {len(rules.get('programs', [])) if rules else 0}개, "
-          f"아라 지식 {len((knowledge or {}).get('items', {}))}개")
+          f"아라 지식 {len((knowledge or {}).get('items', {}))}개, "
+          f"블록 {len((manifest or {}).get('blocks', []))}개")
     for w in warnings:
         print(f"경고: {w}")
     if errors:

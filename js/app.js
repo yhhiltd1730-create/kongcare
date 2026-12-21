@@ -13,7 +13,7 @@
     rules: 'kc.rules', araKnowledge: 'kc.ara', infoVer: 'kc.infoVer',
     installClosed: 'kc.installBarClosed', tab: 'kc.tab'
   };
-  var TAB_ORDER = ['home', 'medical', 'living', 'transport', 'care', 'calc', 'app'];
+  var TAB_ORDER = ['home', 'medical', 'living', 'transport', 'care', 'hospital', 'calc', 'app'];
   var CAT_PAGES = { medical: 'list-medical', living: 'list-living', transport: 'list-transport', care: 'list-care', health: 'list-health' };
   var CAT_ICON = { medical: 'i-hospital', living: 'i-bolt', transport: 'i-car', care: 'i-heart', health: 'i-drop' };
   var ITEM_ICON = {
@@ -28,10 +28,8 @@
 
   var state = {
     info: null, news: null, rules: null, knowledge: null, version: null,
-    ara: null, araOpen: false, lastItemId: null,
-    activeTab: 'home', sheetMode: null, deferredPrompt: null,
-    qrUrl: '', qrLabel: '',
-    calcYear: '2026', hh: 1, calcResult: null
+    activeTab: 'home', hospitalSub: 'visit', sheetMode: null, deferredPrompt: null,
+    qrUrl: '', qrLabel: ''
   };
 
   /* ===== DOM 도우미 (textContent·createElement 만 사용) ===== */
@@ -151,7 +149,8 @@
     if (!(opts && opts.silent)) {
       window.scrollTo({ top: 0, behavior: (opts && opts.instant) ? 'auto' : 'smooth' });
     }
-    if (id === 'calc') updateCalcYearUI();
+    if (id === 'hospital') syncHospitalSub();
+    if (window.KongCareCore) KongCareCore.emit('tab:changed', id);
   }
 
   /* ===== 3. QR (문자열 대신 DOMParser 로 SVG 노드화) ===== */
@@ -186,7 +185,7 @@
     return !!b && b.getAttribute('data-open') === '1';
   }
   function lockBody() {
-    document.body.style.overflow = (state.araOpen || isSheetOpen('#sheetBack')) ? 'hidden' : '';
+    document.body.style.overflow = (isAraOpen() || isSheetOpen('#sheetBack')) ? 'hidden' : '';
   }
   function openSheet(title, nodes, mode) {
     state.sheetMode = mode || null;
@@ -368,7 +367,7 @@
   }
   function autoApplyIfIdle() {
     if (!swReg || !swReg.waiting) return;
-    if (state.araOpen || isSheetOpen('#sheetBack')) {
+    if (isAraOpen() || isSheetOpen('#sheetBack')) {
       autoApplyTimer = setTimeout(autoApplyIfIdle, 10000);
       return;
     }
@@ -421,10 +420,9 @@
       var changed = !!(v.dataVersion && String(v.dataVersion) !== current);
       if (changed) {
         await loadData(true);
-        initAra();
         renderAll();
-        updateCalcYearUI();
-        if (!(state.calcResult === null)) runCalc(true);
+        renderRuleInfo();
+        if (window.KongCareCore) KongCareCore.emit('data:changed', { manual: !!isManual });
         toast('새 정보를 반영했습니다 (' + v.dataVersion + ')');
       } else if (isManual) {
         toast('이미 최신 정보입니다 (' + (v.dataVersion || '-') + ')');
@@ -662,16 +660,22 @@
     var box = $('#ruleSources');
     if (box) {
       clearNode(box);
-      var year = (r.years && r.years[state.calcYear]) ? r.years[state.calcYear] : null;
-      var sources = year && year.sources ? year.sources : [];
-      if (sources.length) {
-        box.appendChild(el('p', { style: 'margin:0 0 .35rem;font-weight:800;color:var(--ink-2)', text: year.label + ' 출처 (' + (r.updatedAt || '') + ' 확인)' }));
+      var years = Object.keys(r.years || {}).sort();
+      var seen = {};
+      years.forEach(function (yk) {
+        var yr = r.years[yk];
+        var sources = (yr && yr.sources) ? yr.sources : [];
+        if (!sources.length) return;
+        box.appendChild(el('p', { style: 'margin:.35rem 0 .25rem;font-weight:800;color:var(--ink-2)', text: (yr.label || yk) + ' 출처 (' + (r.updatedAt || '') + ' 확인)' }));
         var ul = el('ul', { style: 'margin:0;padding-left:1.1rem' });
-        sources.forEach(function (s) {
-          ul.appendChild(el('li', null, [el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer', text: s.label })]));
+        sources.forEach(function (sr) {
+          var key = sr.url || sr.label;
+          if (seen[key]) return;
+          seen[key] = true;
+          ul.appendChild(el('li', null, [el('a', { href: sr.url, target: '_blank', rel: 'noopener noreferrer', text: sr.label })]));
         });
         box.appendChild(ul);
-      }
+      });
     }
     var metaRules = $('#metaRules');
     if (metaRules) metaRules.textContent = (r.schemaVersion || '-') + ' · ' + (r.updatedAt || '-');
@@ -713,287 +717,131 @@
     }
   }
 
-  /* ===== 10. 아라(ARA-01) UI ===== */
-  function initAra() {
-    if (typeof KongCareAra === 'undefined' || !state.info) { state.ara = null; return; }
-    var knowledge = state.knowledge || { items: {}, guardrails: { medical: [] }, global: {}, suggestedQuestions: [] };
-    state.ara = KongCareAra.createEngine(knowledge, state.info);
+  /* ===== 10. 블록(레고) 연동 — 아라·계산기·병원·복약·추이 ===== */
+  function getAraController() {
+    return (window.KongCareCore && KongCareCore.getController) ? KongCareCore.getController('ara-ai') : null;
   }
-  function scrollAraLog() {
-    var log = $('#araLog');
-    if (log) log.scrollTop = log.scrollHeight;
-  }
-  function appendUserBubble(text) {
-    var msg = el('div', { class: 'ara-msg user' }, [el('div', { class: 'bubble', text: text })]);
-    $('#araLog').appendChild(msg);
-    scrollAraLog();
-  }
-  function appendAraBubble(resp) {
-    var bubble = el('div', { class: 'bubble' });
-    if (resp.title) bubble.appendChild(el('div', { class: 'b-title', text: resp.title }));
-    if (resp.subtitle) bubble.appendChild(el('p', { class: 'b-sub', text: resp.subtitle }));
-    (resp.paragraphs || []).forEach(function (p) { if (p) bubble.appendChild(el('p', { text: p })); });
-    if (resp.money) {
-      bubble.appendChild(el('div', { class: 'b-money' }, [el('span', { text: '받는 금액' }), el('strong', { text: resp.money })]));
-    }
-    if (resp.where) {
-      bubble.appendChild(el('div', { class: 'b-where' }, [el('span', { text: '어디서' }), el('div', { text: resp.where })]));
-    }
-    if (resp.bulletLabel) bubble.appendChild(el('div', { class: 'b-label', text: resp.bulletLabel }));
-    if (resp.bullets && resp.bullets.length) {
-      var ul = el('ul', { class: 'b-list' });
-      resp.bullets.forEach(function (b) { ul.appendChild(el('li', null, [icon('i-check'), el('span', { text: b })])); });
-      bubble.appendChild(ul);
-    }
-    if (resp.note) bubble.appendChild(el('p', { class: 'b-note', text: resp.note }));
-    if (resp.links && resp.links.length) {
-      var linksWrap = el('div', { class: 'b-links' });
-      resp.links.forEach(function (l) {
-        linksWrap.appendChild(el('div', { class: 'b-links-row' }, [
-          el('a', { class: 'b-link', href: l.url, target: '_blank', rel: 'noopener noreferrer' }, [
-            el('span', { text: l.label }), el('span', { class: 'go', 'aria-hidden': 'true', text: '↗' })
-          ]),
-          el('button', { type: 'button', class: 'b-qr', dataset: { qr: l.url, qrLabel: l.label }, attrs: { 'aria-label': l.label + ' QR 코드 보기' } }, 'QR')
-        ]));
-      });
-      bubble.appendChild(linksWrap);
-    }
-    var msg = el('div', { class: 'ara-msg' + (resp.emergency ? ' emergency' : '') }, [
-      el('span', { class: 'msg-avatar', 'aria-hidden': 'true' }, [icon('i-spark', 'ico-sm')]),
-      bubble
-    ]);
-    $('#araLog').appendChild(msg);
-    scrollAraLog();
-  }
-  function sendAra(text) {
-    var q = String(text || '').trim();
-    if (!q || !state.ara) return;
-    appendUserBubble(q);
-    var resp = state.ara.ask(q, { lastItemId: state.lastItemId });
-    if (resp.itemId) state.lastItemId = resp.itemId;
-    appendAraBubble(resp);
-    setAraChips(resp.chips || []);
-  }
-  function setAraChips(chips) {
-    var box = $('#araChips');
-    if (!box) return;
-    clearNode(box);
-    (chips || []).forEach(function (c) {
-      if (!c || c.action === 'show-links' || c.kind === 'action' && c.action === 'show-links') return;
-      var btn;
-      if (c.kind === 'tel') {
-        btn = el('a', { class: 'ara-chip tel', href: 'tel:' + String(c.tel).replace(/[^0-9+]/g, '') }, [icon('i-phone', 'ico-sm'), c.label]);
-        box.appendChild(btn);
-        return;
-      }
-      var cls = 'ara-chip' + (c.kind === 'action' && c.action === 'open-calc' ? ' primary' : '');
-      btn = el('button', { type: 'button', class: cls, dataset: { chipKind: c.kind || 'ask' } }, [c.label]);
-      btn.addEventListener('click', function () {
-        if (c.kind === 'ask') { sendAra(c.text || c.label); return; }
-        if (c.kind === 'action') {
-          if (c.action === 'open-calc') {
-            closeAra();
-            setTab('calc');
-            toast('계산기에 값을 넣고 계산해 보세요');
-          } else if (c.action === 'open-install') {
-            closeAra();
-            showInstallSheet('ara');
-          } else if (c.action === 'contact') {
-            sendAra('상담 전화번호 알려줘');
-          } else if (c.action === 'open-item' && c.itemId) {
-            openAra(c.itemId);
-          }
-        }
-      });
-      box.appendChild(btn);
-    });
+  function isAraOpen() {
+    var c = getAraController();
+    return !!(c && typeof c.isOpen === 'function' && c.isOpen());
   }
   function openAra(itemId) {
-    if (!state.ara) { toast('아라를 준비하고 있어요. 잠시 뒤 다시 눌러 주세요.'); return; }
-    state.araOpen = true;
-    var back = $('#araBack');
-    back.setAttribute('data-open', '1');
-    back.setAttribute('aria-hidden', 'false');
-    lockBody();
-    var log = $('#araLog');
-    if (itemId) {
-      state.lastItemId = itemId;
-      var resp = state.ara.openForItem(itemId);
-      clearNode(log);
-      if (resp) {
-        appendAraBubble(resp);
-        setAraChips(resp.chips || []);
-        log.scrollTop = 0;
-      }
-    } else if (!log.children.length) {
-      state.lastItemId = null;
-      var hello = state.ara.ask('안녕', { lastItemId: null });
-      appendAraBubble(hello);
-      setAraChips(hello.chips || []);
+    var c = getAraController();
+    if (!c || !window.KongCareCore || !KongCareCore.isEnabled('ara-ai')) {
+      toast('‘AI 아라’ 블록이 꺼져 있어요. 앱 정보 → 블록 관리에서 켤 수 있어요.');
+      return false;
     }
-    var close = $('#araClose');
-    if (close) close.focus();
+    c.open(itemId);
+    return true;
   }
   function closeAra() {
-    state.araOpen = false;
-    var back = $('#araBack');
-    if (back) {
-      back.setAttribute('aria-hidden', 'true');
-      back.setAttribute('data-open', '0');
+    var c = getAraController();
+    if (c && typeof c.close === 'function') c.close();
+  }
+  function refreshBodyLock() { lockBody(); }
+
+  function isHospitalSubAvailable(sub) {
+    if (!window.KongCareCore) return true;
+    if (sub === 'meds') return KongCareCore.isEnabled('medication');
+    if (sub === 'trends') return KongCareCore.isEnabled('lifestyle-trends');
+    if (sub === 'visit') return KongCareCore.isEnabled('hospital-link');
+    return false;
+  }
+  function selectHospitalSub(sub, opts) {
+    if (['visit', 'meds', 'trends'].indexOf(sub) < 0) sub = 'visit';
+    if (!isHospitalSubAvailable(sub)) {
+      if (!(opts && opts.silent)) {
+        toast(sub === 'visit' ? '병원 간편 연계 블록이 꺼져 있어요.' : (sub === 'meds' ? '복약 기록 블록이 꺼져 있어요.' : '생활 추이 블록이 꺼져 있어요.'));
+      }
+      if (!isHospitalSubAvailable('visit')) {
+        if (!(opts && opts.silent)) { setTab('home'); return; }
+      }
+      sub = 'visit';
     }
-    lockBody();
+    state.hospitalSub = sub;
+    $all('.sub-tabs [data-subtab]').forEach(function (b) {
+      var on = b.getAttribute('data-subtab') === sub;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $all('.subpage').forEach(function (p) {
+      var on = p.getAttribute('data-subpage') === sub;
+      if (on) p.setAttribute('data-active', '1'); else p.removeAttribute('data-active');
+    });
+    if (window.KongCareCore) KongCareCore.emit('hospital:subtab', sub);
+  }
+  function syncHospitalSub() {
+    $all('.sub-tabs [data-subtab]').forEach(function (b) {
+      var hidden = !isHospitalSubAvailable(b.getAttribute('data-subtab'));
+      b.style.display = hidden ? 'none' : '';
+    });
+    selectHospitalSub(state.hospitalSub || 'visit', { silent: true });
+  }
+  function ensureValidView() {
+    if (!window.KongCareCore) return;
+    if (state.activeTab === 'calc' && !KongCareCore.isEnabled('welfare-calc')) {
+      setTab('home');
+      return;
+    }
+    if (state.activeTab === 'hospital') {
+      if (!KongCareCore.isEnabled('hospital-link')) { setTab('home'); return; }
+      if (state.hospitalSub === 'meds' && !KongCareCore.isEnabled('medication')) selectHospitalSub('visit', { silent: true });
+      if (state.hospitalSub === 'trends' && !KongCareCore.isEnabled('lifestyle-trends')) selectHospitalSub('visit', { silent: true });
+      syncHospitalSub();
+    }
   }
 
-  /* ===== 11. 자가계산기 UI ===== */
-  function toWonFromManwon(str) {
-    var n = Number(String(str == null ? '' : str).replace(/[^0-9.-]/g, ''));
-    if (!isFinite(n) || n < 0) n = 0;
-    return Math.round(n * 10000);
-  }
-  function checkedRadio(name, fallback) {
-    var elx = document.querySelector('input[name="' + name + '"]:checked');
-    return elx ? elx.value : fallback;
-  }
-  function updateCalcYearUI() {
-    var rules = state.rules;
-    var year = state.calcYear;
-    $all('[data-calc-year]').forEach(function (b) {
-      b.setAttribute('aria-pressed', b.getAttribute('data-calc-year') === year ? 'true' : 'false');
-    });
-    var note = $('#yearNote');
-    if (note) {
-      if (rules && rules.years && rules.years[year]) {
-        note.textContent = rules.years[year].statusNote || '';
-      } else {
-        note.textContent = '기준표를 불러오는 중…';
-      }
+  function renderBlockManager() {
+    var box = $('#blockManager');
+    if (!box || !window.KongCareCore) return;
+    clearNode(box);
+    var blocks = KongCareCore.getBlocks();
+    if (!blocks.length) {
+      box.appendChild(el('p', { class: 'calc-empty', text: '블록 목록을 불러오지 못했어요.' }));
+      return;
     }
-    var hhVal = $('#hhVal');
-    if (hhVal) hhVal.textContent = state.hh + '명';
+    blocks.forEach(function (b) {
+      var inputId = 'block-toggle-' + b.id;
+      var cb = el('input', { type: 'checkbox', id: inputId, dataset: { blockToggle: b.id }, attrs: { role: 'switch', 'aria-label': b.name + ' 블록 켜기/끄기' } });
+      if (b.enabled) cb.checked = true;
+      var caps = (b.caps || []).slice(0, 4).map(function (c) {
+        return el('span', { class: 'block-cap', text: c });
+      });
+      box.appendChild(el('div', { class: 'block-row' }, [
+        el('span', { class: 'block-ic', 'aria-hidden': 'true' }, [icon(b.icon || 'i-info')]),
+        el('div', { class: 'block-info' }, [
+          el('label', { class: 'block-name', for: inputId }, [b.name, el('small', { text: 'v' + (b.version || '-') + ' · ' + b.id })]),
+          el('p', { class: 'block-desc', text: b.summary || '' }),
+          el('div', null, caps)
+        ]),
+        el('label', { class: 'switch', attrs: { 'aria-label': b.name + ' 블록 켜기/끄기' } }, [cb, el('span', { class: 'slider', 'aria-hidden': 'true' })])
+      ]));
+    });
+  }
+
+  function onBlocksChanged() {
+    renderBlockManager();
     renderRuleInfo();
   }
-  function collectCalcInput() {
+
+  function buildApi() {
     return {
-      year: state.calcYear,
-      householdSize: state.hh,
-      region: $('#calcRegion') ? $('#calcRegion').value : 'other',
-      monthlyIncome: toWonFromManwon($('#calcIncome') ? $('#calcIncome').value : 0),
-      housingValue: toWonFromManwon($('#calcHousing') ? $('#calcHousing').value : 0),
-      otherAssets: toWonFromManwon($('#calcOther') ? $('#calcOther').value : 0),
-      financialAssets: toWonFromManwon($('#calcFinancial') ? $('#calcFinancial').value : 0),
-      debt: toWonFromManwon($('#calcDebt') ? $('#calcDebt').value : 0),
-      severity: checkedRadio('calcSeverity', 'severe'),
-      hasSpouse: checkedRadio('calcSpouse', 'no') === 'yes',
-      incomeIsEarned: $('#calcEarned') ? $('#calcEarned').checked : false,
-      onBasicLivelihood: checkedRadio('calcOnBasic', 'unknown')
+      $: $, $all: $all, el: el, icon: icon, clearNode: clearNode, toast: toast, store: store,
+      getState: function () { return state; },
+      setTab: setTab,
+      getActiveTab: function () { return state.activeTab; },
+      isAraOpen: isAraOpen, openAra: openAra, closeAra: closeAra,
+      refreshBodyLock: refreshBodyLock,
+      openSheet: openSheet, closeSheet: closeSheet, showInstallSheet: showInstallSheet,
+      qrNode: qrNode, openQR: openQR,
+      on: function (evt, cb) { if (window.KongCareCore) KongCareCore.on(evt, cb); },
+      emit: function (evt, data) { if (window.KongCareCore) KongCareCore.emit(evt, data); },
+      getBlockController: function (id) { return (window.KongCareCore && KongCareCore.getController) ? KongCareCore.getController(id) : null; },
+      ensureValidView: ensureValidView,
+      onBlocksChanged: onBlocksChanged
     };
   }
-  function resultFigText(r) {
-    if (r.limit !== null && r.limit !== undefined && r.recognized !== null && r.recognized !== undefined) {
-      return '기준 ' + KongCareCalc.formatWon(r.limit) + ' · ' + r.basisLabel + ' ' + KongCareCalc.formatWon(r.recognized);
-    }
-    if (r.limit !== null && r.limit !== undefined) return '기준 ' + KongCareCalc.formatWon(r.limit);
-    if (r.recognized !== null && r.recognized !== undefined) return r.basisLabel + ' ' + KongCareCalc.formatWon(r.recognized);
-    return r.basisLabel || '';
-  }
-  function renderCalcResult(result) {
-    state.calcResult = result;
-    var ph = $('#calcPlaceholder');
-    if (ph) ph.hidden = true;
-    var section = $('#calcResult');
-    if (section) section.hidden = false;
-    var fmt = KongCareCalc.formatWon;
 
-    var sum = $('#calcSummary');
-    clearNode(sum);
-    sum.appendChild(el('h3', { text: '모의 계산 결과 · ' + result.yearLabel + (result.yearStatus === 'partial' ? ' (일부 잠정)' : '') }));
-    var counts = el('div', { class: 'sum-counts' });
-    var labelMap = { pass: '충족 가능성', borderline: '경계', over: '초과', check: '확인 필요', na: '해당 없음' };
-    ['pass', 'borderline', 'check', 'over', 'na'].forEach(function (k) {
-      if (result.counts[k] > 0) counts.appendChild(el('span', { class: 'sum-pill ' + k, text: labelMap[k] + ' ' + result.counts[k] }));
-    });
-    sum.appendChild(counts);
-
-    var basic = result.breakdown.basic;
-    var pension = result.breakdown.pension;
-    var sizeText = result.input.householdSize + '인';
-    var line = el('p', { class: 'sum-line' });
-    line.appendChild(document.createTextNode('기준 중위소득(' + sizeText + ') '));
-    line.appendChild(el('b', { text: fmt(result.median) }));
-    line.appendChild(document.createTextNode(' · 기초생활 소득인정액 '));
-    line.appendChild(el('b', { text: fmt(basic.recognized) }));
-    sum.appendChild(line);
-
-    var brk = '월 소득 ' + fmt(basic.incomeEval) + ' + 재산 환산 ' + fmt(basic.propertyIncome) +
-      ' (주거 ' + fmt(basic.housingIncome) + ' + 일반 ' + fmt(basic.generalIncome) + ' + 금융 ' + fmt(basic.financialIncome) + ')';
-    if (result.input.severity === 'severe') {
-      brk += ' · 장애인연금 소득인정액 ' + fmt(pension.recognized);
-    }
-    if (result.provisionalCount > 0) {
-      brk += ' · 일부 항목은 2027년 고시 전 값으로 잠정 계산했어요(표시됨).';
-    }
-    sum.appendChild(el('p', { class: 'sum-break', text: brk }));
-
-    var list = $('#calcResults');
-    clearNode(list);
-    result.results.forEach(function (r) {
-      var card = el('article', { class: 'result-card', dataset: { status: r.status, program: r.programId } });
-      card.appendChild(el('div', { class: 'rc-top' }, [
-        el('h4', { text: r.title }),
-        el('span', { class: 'status-chip ' + r.status, text: r.statusLabel })
-      ]));
-      var fig = resultFigText(r);
-      if (fig) card.appendChild(el('p', { class: 'rc-fig', text: fig }));
-      (r.reasons || []).forEach(function (reason) { card.appendChild(el('p', { class: 'rc-reason', text: reason })); });
-      if (r.estimate) card.appendChild(el('p', { class: 'rc-estimate', text: r.estimate }));
-      if (r.note) card.appendChild(el('p', { class: 'rc-note', text: r.note }));
-      if (r.nextSteps && r.nextSteps.length) {
-        var ul = el('ul', { class: 'rc-next' });
-        r.nextSteps.forEach(function (s) { ul.appendChild(el('li', { text: s })); });
-        card.appendChild(ul);
-      }
-      var foot = el('div', { class: 'rc-foot' });
-      foot.appendChild(el('span', { class: 'rc-src', text: '출처: ' + (r.source || '-') }));
-      if (r.provisional) foot.appendChild(el('span', { class: 'prov-badge', text: '2027 고시 전 잠정 기준' }));
-      card.appendChild(foot);
-      list.appendChild(card);
-    });
-
-    var disc = $('#calcDisclaimer');
-    clearNode(disc);
-    disc.appendChild(el('b', { text: '참고용 모의 계산입니다. ' }));
-    disc.appendChild(document.createTextNode(result.disclaimer || ''));
-    if (result.localOnlyNotice) disc.appendChild(document.createTextNode(' ' + result.localOnlyNotice));
-  }
-  function runCalc(silentScroll) {
-    if (!state.rules) { toast('기준표를 아직 불러오지 못했어요. 연결 후 다시 시도해 주세요.'); return null; }
-    try {
-      var input = collectCalcInput();
-      var result = KongCareCalc.evaluate(input, state.rules);
-      renderCalcResult(result);
-      if (!silentScroll) {
-        var sec = $('#calcResult');
-        if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-      return result;
-    } catch (e) {
-      toast('계산 중 문제가 생겼어요: ' + (e && e.message ? e.message : '알 수 없는 오류'));
-      return null;
-    }
-  }
-  function resetCalc() {
-    var form = $('#calcForm');
-    if (form) form.reset();
-    state.calcYear = '2026';
-    state.hh = 1;
-    state.calcResult = null;
-    $('#calcResult').hidden = true;
-    $('#calcPlaceholder').hidden = false;
-    clearNode($('#calcSummary'));
-    clearNode($('#calcResults'));
-    clearNode($('#calcDisclaimer'));
-    updateCalcYearUI();
-  }
+  var api = null;
 
   /* ===== 12. 이벤트 ===== */
   var pressTimer = null, pressTarget = null, pressStart = null, suppressCardClickUntil = 0;
@@ -1009,26 +857,33 @@
     $('#contrastBtn').addEventListener('click', function () {
       applyContrast(document.documentElement.getAttribute('data-contrast') !== 'high');
     });
-    $('#araBtn').addEventListener('click', function () { openAra(null); });
     $all('.tabbar button[role="tab"]').forEach(function (btn) {
       btn.addEventListener('click', function () { setTab(btn.getAttribute('data-tab')); });
     });
-    $('#araClose').addEventListener('click', closeAra);
-    $('#araBack').addEventListener('click', function (e) { if (e.target === $('#araBack')) closeAra(); });
-    $('#araForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var inp = $('#araInput');
-      var val = inp ? inp.value : '';
-      if (!String(val).trim()) return;
-      if (inp) inp.value = '';
-      sendAra(val);
+    $all('.sub-tabs [data-subtab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (state.activeTab !== 'hospital') setTab('hospital');
+        selectHospitalSub(btn.getAttribute('data-subtab'));
+      });
+    });
+    document.addEventListener('change', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var toggle = t.closest('[data-block-toggle]');
+      if (toggle && window.KongCareCore) {
+        var id = toggle.getAttribute('data-block-toggle');
+        var on = !!toggle.checked;
+        KongCareCore.setEnabled(id, on, api);
+        renderBlockManager();
+        toast(on ? '블록을 켰어요' : '블록을 껐어요');
+      }
     });
     $('#sheetClose').addEventListener('click', closeSheet);
     $('#sheetBack').addEventListener('click', function (e) { if (e.target === $('#sheetBack')) closeSheet(); });
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (state.araOpen) closeAra();
+        if (isAraOpen()) closeAra();
         else if (isSheetOpen('#sheetBack')) closeSheet();
         return;
       }
@@ -1095,6 +950,9 @@
         if (goto.tagName === 'A') e.preventDefault();
         var target = goto.getAttribute('data-goto');
         setTab(target);
+        if (target === 'hospital' && goto.getAttribute('data-subtab')) {
+          selectHospitalSub(goto.getAttribute('data-subtab'));
+        }
         if (target === 'app') {
           var st2 = $('#installState');
           if (st2 && isStandalone()) st2.textContent = '이미 홈 화면에 설치되어 있습니다. 다른 분께는 아래 QR을 보여 주세요.';
@@ -1173,39 +1031,6 @@
       }
     });
 
-    /* --- 계산기 이벤트 --- */
-    $all('[data-calc-year]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        state.calcYear = btn.getAttribute('data-calc-year');
-        updateCalcYearUI();
-        if (state.calcResult !== null) runCalc(true);
-      });
-    });
-    $('#hhMinus').addEventListener('click', function () {
-      state.hh = Math.max(1, state.hh - 1);
-      updateCalcYearUI();
-    });
-    $('#hhPlus').addEventListener('click', function () {
-      state.hh = Math.min(8, state.hh + 1);
-      updateCalcYearUI();
-    });
-    ['#calcIncome', '#calcHousing', '#calcOther', '#calcFinancial', '#calcDebt'].forEach(function (sel) {
-      var inp = $(sel);
-      if (!inp) return;
-      inp.addEventListener('input', function () {
-        var cleaned = inp.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
-        if (cleaned.length > 9) cleaned = cleaned.slice(0, 9);
-        inp.value = cleaned;
-      });
-      inp.addEventListener('focus', function () { inp.select(); });
-    });
-    $('#calcForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      runCalc(false);
-    });
-    $('#calcReset').addEventListener('click', resetCalc);
-    $('#calcAskAra').addEventListener('click', function () { openAra(null); });
-
     // 저장된 탭이 해시로 열렸을 때 뒤로가기 대응
     window.addEventListener('popstate', function () {
       var params = new URLSearchParams(location.search);
@@ -1215,6 +1040,7 @@
 
   /* ===== 13. 시작 ===== */
   async function boot() {
+    if (window.KongCareCore) api = buildApi();
     applyFont(store(LS.font) || 'normal');
     applyContrast(store(LS.contrast) === 'high');
     bind();
@@ -1231,9 +1057,11 @@
 
     registerSW();
     await loadData(false);
-    initAra();
     renderAll();
-    updateCalcYearUI();
+    if (window.KongCareCore) await KongCareCore.init(api);
+    renderBlockManager();
+    if (state.activeTab === 'hospital') syncHospitalSub();
+    if (state.activeTab === 'calc') selectHospitalSub(state.hospitalSub, { silent: true });
 
     var appEl = $('#metaApp');
     if (appEl) appEl.textContent = APP_VERSION + ' (최신)';

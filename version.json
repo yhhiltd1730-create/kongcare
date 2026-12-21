@@ -1,9 +1,9 @@
 {
   "appVersion": "3.0.0",
-  "dataVersion": "2026.12.21.1",
+  "dataVersion": "2026.12.21.2",
   "checkedAt": "2026-12-21",
-  "builtAt": "2026-12-21T17:00:00+09:00",
+  "builtAt": "2026-12-21T17:25:00+09:00",
   "installUrl": "https://kongcare.vercel.app/?install=1",
   "swVersion": "kongcare-v3.0.0",
-  "notes": "v3.0 — 상품급 UI 대개조, 로컬 복지 도우미 아라(ARA-01), 2026~2027 자격 자가계산기, 자동 업데이트 배너"
+  "notes": "v3.0 — 상품급 UI, 레고 블록(복지 계산기·AI 아라·병원 간편 연계·약국·복약 기록·식단·생활기록 추이), 2026~2027 자격 자가계산기, 자동 업데이트"
 }

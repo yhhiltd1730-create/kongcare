@@ -51,6 +51,12 @@
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8L12 3.5Z"/><path d="M18.5 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 4.8 6v5.4c0 4.2 3 7.5 7.2 9.4 4.2-1.9 7.2-5.2 7.2-9.4V6L12 3.2Z"/><path d="m8.8 12 2.3 2.3 4.2-4.5"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="m9.2 14.8 5.6-5.6"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3.5 17.5 9 11.5l3.5 3.2 7.5-8.2"/><path d="M15.5 6.5H20v4.5"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16.5" rx="2.2"/><path d="M9 4.5V3.2h6v1.3"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4.5"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3.5h10V8"/><rect x="4" y="8" width="16" height="8.5" rx="2"/><path d="M7 14h10v6H7z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2h8.6L17.2 7"/><path d="M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol>
 </svg>
 
 <a class="skip" href="#main">본문으로 바로 가기</a>
@@ -131,15 +137,25 @@
     </div>
 
     <div class="feature-row">
-      <button type="button" class="feature-card calc" data-goto="calc">
+      <button type="button" class="feature-card calc" data-goto="calc" data-block-entry="welfare-calc">
         <span class="fc-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-calc"/></svg></span>
         <span class="fc-title">내 지원금 계산</span>
         <span class="fc-desc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 기기 안에서만 · 외부 전송 0</span>
       </button>
-      <button type="button" class="feature-card" data-act="open-ara">
+      <button type="button" class="feature-card" data-act="open-ara" data-block-entry="ara-ai">
         <span class="fc-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-chat"/></svg></span>
         <span class="fc-title">아라에게 물어보기</span>
         <span class="fc-desc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-spark"/></svg> 탭하면 툭 튀어나와 설명</span>
+      </button>
+      <button type="button" class="feature-card" data-goto="hospital" data-subtab="visit" data-block-entry="hospital-link">
+        <span class="fc-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-clipboard"/></svg></span>
+        <span class="fc-title">병원 1장 보여주기</span>
+        <span class="fc-desc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 진료실 제시 · 오프라인 QR·인쇄</span>
+      </button>
+      <button type="button" class="feature-card" data-goto="hospital" data-subtab="meds" data-block-entry="medication">
+        <span class="fc-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-pill"/></svg></span>
+        <span class="fc-title">복약·생활기록</span>
+        <span class="fc-desc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trend"/></svg> 직접 적고 추이만 보기</span>
       </button>
     </div>
 
@@ -251,6 +267,28 @@
     <div class="cards" id="list-health"></div>
     <div class="sec-head"><h2>연금 · 서비스</h2><span class="sec-more">신청처가 달라요</span></div>
     <div class="cards" id="list-care"></div>
+  </section>
+
+  <!-- ===== 병원 간편 연계 · 기록 ===== -->
+  <section class="page" id="page-hospital" role="tabpanel" aria-labelledby="tab-hospital">
+    <div class="page-head">
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-clipboard"/></svg></span>
+      <div><h2>병원 · 내 기록</h2><p class="ph-sub">진료실 제시용 1장 · 복약 기록 · 생활 추이 (기기 내 저장)</p></div>
+    </div>
+    <div class="segmented three sub-tabs" role="tablist" aria-label="병원 제시와 기록">
+      <button type="button" id="subtab-visit" data-subtab="visit" aria-pressed="true">진료실 1장</button>
+      <button type="button" id="subtab-meds" data-subtab="meds" data-block-entry="medication" aria-pressed="false">복약 기록</button>
+      <button type="button" id="subtab-trends" data-subtab="trends" data-block-entry="lifestyle-trends" aria-pressed="false">생활 추이</button>
+    </div>
+    <div class="subpage" id="subpage-visit" data-subpage="visit" data-active="1">
+      <div id="hospitalBlock"></div>
+    </div>
+    <div class="subpage" id="subpage-meds" data-subpage="meds">
+      <div id="medsBlock"></div>
+    </div>
+    <div class="subpage" id="subpage-trends" data-subpage="trends">
+      <div id="trendsBlock"></div>
+    </div>
   </section>
 
   <!-- ===== 자가계산기 ===== -->
@@ -419,9 +457,22 @@
 
     <div class="panel">
       <h2><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> 아라와 계산기는 어떻게 동작하나요?</h2>
-      <p><b>아라(ARA-01)</b>는 이 앱 안에 들어 있는 규칙과 복지 사전지식으로만 답해요. 인터넷이나 외부 AI 서버로 질문을 보내지 않는 <b>100% 기기 내 로컬 동작</b>입니다. 앱에 없는 내용은 지어내지 않고 129·주민센터·의료진을 안내해요.</p>
+      <p><b>아라(ARA-01)</b>는 <b>AI 보조 도우미</b>로, 이 앱 안에 들어 있는 규칙과 복지 사전지식으로만 답해요. 인터넷이나 외부 AI 서버로 질문을 보내지 않는 <b>100% 기기 내 로컬 동작</b>입니다. 앱에 없는 내용은 지어내지 않고 129·주민센터·의료진을 안내해요.</p>
       <p><b>자격 자가계산기</b>도 기기 안에서만 계산하고, 입력한 소득·재산을 저장하거나 전송하지 않아요.</p>
-      <p class="small">앞으로 무료 AI를 선택적으로 붙이는 방법을 검토한다면: ① 기기 내 소형 모델(WebLLM)은 폰 성능·수백 MB 저장공간이 필요하고, ② 외부 무료 API는 질문이 밖으로 나가므로 개인정보를 넣지 않을 때만 동의 후 사용해야 해요. 현재 v3.0은 ①·② 모두 꺼 둔 로컬 전용입니다.</p>
+      <p class="small">앞으로 무료 AI를 선택적으로 붙이는 방법을 검토한다면: ① 기기 내 소형 모델(WebLLM)은 폰 성능·수백 MB 저장공간이 필요하고, ② 외부 무료 API는 질문이 밖으로 나가므로 개인정보를 넣지 않을 때만 동의 후 사용해야 해요. 현재 버전은 ①·② 모두 꺼 둔 로컬 전용입니다.</p>
+    </div>
+
+    <div class="panel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg> 의료·규제 경계 (AI 기본법 · 식약처 웰니스 기준)</h2>
+      <p><b>앱은 의료기기가 아닙니다.</b> 식약처 2026-02 웰니스(건강관리) 소프트웨어 판단기준과 한국 AI기본법 취지에 따라, 혈압·혈당·체중·수치를 <b>판정·위험 경고·약물 용량 조절</b>하는 기능을 일부러 넣지 않았어요.</p>
+      <p>제공하는 것은 ① 입력값의 <b>추이(그래프)</b>, ② 사용자가 적은 <b>생활·복약 기록 정리</b>, ③ <b>공식 복지제도 안내</b>, ④ <b>AI 생성·보조 고지</b>뿐입니다. 수치가 걱정되거나 몸 상태가 달라졌다고 느껴지면 담당 의료진에게 확인하세요.</p>
+      <p class="small">병원 간편 연계는 병원 서버·EMR 연동이 아니라, 내 폰에 저장된 기록을 진료실에서 1장 요약·오프라인 QR·인쇄 카드로 보여 주는 방식입니다.</p>
+    </div>
+
+    <div class="panel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> 블록(레고) 관리</h2>
+      <p class="small">콩케어는 코어 위에 기능 블록을 조립해 켜고 끌 수 있어요. 모든 블록은 이 기기 안에서만 동작하고 외부로 보내지 않아요.</p>
+      <div id="blockManager" class="block-list"></div>
     </div>
 
     <div class="panel">
@@ -469,7 +520,10 @@
   <button type="button" role="tab" id="tab-care" data-tab="care" aria-selected="false" aria-controls="page-care">
     <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-heart"/></svg></span><span>돌봄</span>
   </button>
-  <button type="button" role="tab" id="tab-calc" data-tab="calc" aria-selected="false" aria-controls="page-calc">
+  <button type="button" role="tab" id="tab-hospital" data-tab="hospital" aria-selected="false" aria-controls="page-hospital" data-block-entry="hospital-link">
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-clipboard"/></svg></span><span>병원</span>
+  </button>
+  <button type="button" role="tab" id="tab-calc" data-tab="calc" aria-selected="false" aria-controls="page-calc" data-block-entry="welfare-calc">
     <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-calc"/></svg></span><span>계산기</span>
   </button>
 </nav>
@@ -494,7 +548,7 @@
       <input id="araInput" type="text" placeholder="아라에게 물어보세요 (예: 서류 뭐 필요해?)" aria-label="아라에게 질문 입력">
       <button type="submit" aria-label="질문 보내기"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></button>
     </form>
-    <p class="ara-foot">의료 진단·처방이 아닌 생활·복지 안내예요. 최종 판정은 복지로·주민센터(129)에서 확인하세요.</p>
+    <p class="ara-foot">아라는 AI 보조 도우미이며 의료 진단·처방·수치 판정이 아닙니다. 최종 판정은 복지로·주민센터(129)에서 확인하세요.</p>
   </div>
 </div>
 
@@ -519,6 +573,7 @@
   <p>https://kongcare.vercel.app/?install=1</p>
   <p class="small">휴대폰 카메라로 QR을 찍으면 설치 안내가 바로 열립니다.</p>
 </div>
+<div id="printVisitArea"></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -527,6 +582,7 @@
 </noscript>
 
 <script src="vendor/qrcode.js"></script>
+<script src="js/core.js"></script>
 <script src="js/calculator.js"></script>
 <script src="js/ara.js"></script>
 <script src="js/app.js"></script>

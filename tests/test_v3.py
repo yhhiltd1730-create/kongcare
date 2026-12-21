@@ -470,6 +470,25 @@ ARA_SUITE_JS = r"""
     return true;
   });
 
+  T('의료 가드레일 — 혈압·혈당 수치 판정 요구 거절', () => {
+    const r = eng.ask('혈압 160이야 괜찮아?', {});
+    eq(r.intent, 'medical_guard');
+    has(r.paragraphs, '판정', '판정 거절');
+    const r2 = eng.ask('혈당 수치 위험한가요?', {});
+    eq(r2.intent, 'medical_guard');
+    has(r2.paragraphs, '위험', '위험 경고 거절');
+    return true;
+  });
+
+  T('의료 가드레일 — 약 용량 조절·추천 거절', () => {
+    const r = eng.ask('약 용량 늘려도 돼?', {});
+    eq(r.intent, 'medical_guard');
+    has(r.paragraphs, '조절하지', '용량 조절 거절');
+    const r2 = eng.ask('내 약 추천해줘', {});
+    eq(r2.intent, 'medical_guard');
+    return true;
+  });
+
   T('식사 정보 질문은 막지 않는다 — 칼륨 많은 음식', () => {
     const r = eng.ask('칼륨 많은 음식 뭐야?', {});
     eq(r.itemId, 'diet');
@@ -521,6 +540,11 @@ def run_browser(checks, port, info, rules, knowledge):
     shots = []
 
     def shot(page, name, full_page=False):
+        try:
+            page.evaluate("var t=document.getElementById('toast'); if(t) t.removeAttribute('data-show'); if(document.activeElement && document.activeElement.blur) document.activeElement.blur();")
+            page.wait_for_timeout(280)
+        except Exception:
+            pass
         path = os.path.join(SHOT_DIR, name)
         page.screenshot(path=path, full_page=full_page)
         shots.append(os.path.relpath(path, ROOT))
@@ -552,12 +576,14 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("render", "홈 핵심 카드 4개·자주 쓰는 전화 4개·소식", counts["highlights"] == 4 and counts["quick"] == 4 and counts["news"] >= 5, str(counts))
         checks.check("render", "확인 기준일 표시", "2026-12-13" in page.inner_text("#checkedStamp"), page.inner_text("#checkedStamp"))
 
-        # 탭 이동
+        # 탭 이동 (7탭: 홈·의료비·생활비·교통·돌봄·병원·계산기)
         tab_results = {}
-        for tab in ["medical", "living", "transport", "care", "calc", "home"]:
+        for tab in ["medical", "living", "transport", "care", "hospital", "calc", "home"]:
             page.click(f"#tab-{tab}")
             tab_results[tab] = page.evaluate("(t) => document.querySelector('#page-'+t).getAttribute('data-active')==='1' && document.querySelector('#tab-'+t).getAttribute('aria-selected')==='true'", tab)
-        checks.check("nav", "하단 6탭 이동 및 aria-selected", all(tab_results.values()), str(tab_results))
+        checks.check("nav", "하단 7탭 이동 및 aria-selected", all(tab_results.values()), str(tab_results))
+        block_info = page.evaluate("({blocks: KongCareCore.getBlocks().map(b => b.id + ':' + b.enabled), reg: KongCareCore.getBlocks().map(b => KongCareCore.isRegistered(b.id))})")
+        checks.check("blocks", "블록 5개 등록·기본 켜짐", len(block_info["blocks"]) == 5 and all(x.endswith(":true") for x in block_info["blocks"]) and all(block_info["reg"]), str(block_info))
 
         # 글자 크기·고대비
         page.click("#fontBtn")
@@ -700,6 +726,106 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("calc-ui", "결과 화면에서 아라 열기", page.locator("#araBack[data-open='1']").count() == 1)
         page.click("#araClose")
 
+        # ---------- 3.5) 레고 블록: 관리·on/off ----------
+        page.click("#tab-home")
+        page.wait_for_timeout(150)
+        page.click("[data-goto='app']")
+        page.wait_for_timeout(250)
+        rows = page.locator("#blockManager .block-row").count()
+        checks.check("blocks", "블록 관리 목록 5개 표시", rows == 5, f"rows={rows}")
+        page.evaluate("(()=>{const cb=document.querySelector('#block-toggle-welfare-calc'); cb.checked=false; cb.dispatchEvent(new Event('change',{bubbles:true}));})()")
+        page.wait_for_timeout(150)
+        calc_off = page.evaluate("document.body.getAttribute('data-block-welfare-calc')") == "off" and not page.locator("#tab-calc").is_visible()
+        stored = page.evaluate("JSON.parse(localStorage.getItem('kc.blocks') || '{}')['welfare-calc']")
+        checks.check("blocks", "복지 계산기 블록 끄기 → 탭 숨김·설정 저장", calc_off and stored is False, f"off={calc_off} stored={stored}")
+        page.evaluate("(()=>{const cb=document.querySelector('#block-toggle-welfare-calc'); cb.checked=true; cb.dispatchEvent(new Event('change',{bubbles:true}));})()")
+        page.wait_for_timeout(150)
+        checks.check("blocks", "복지 계산기 블록 다시 켜기 → 탭 복귀", page.locator("#tab-calc").is_visible())
+        page.evaluate("(()=>{const cb=document.querySelector('#block-toggle-ara-ai'); cb.checked=false; cb.dispatchEvent(new Event('change',{bubbles:true}));})()")
+        page.wait_for_timeout(150)
+        page.click("#tab-medical")
+        page.wait_for_timeout(220)
+        page.locator("#page-medical #item-yeosu-kidney .card-sum").click()
+        page.wait_for_timeout(200)
+        ara_blocked = page.get_attribute("#araBack", "data-open") != "1" and "AI 아라" in page.inner_text("#toast")
+        checks.check("blocks", "AI 아라 블록 끄면 카드 클릭 차단 + 안내", ara_blocked and not page.locator("#araBtn").is_visible(), f"toast={page.inner_text('#toast')}")
+        page.click("#tab-home"); page.wait_for_timeout(120)
+        page.click("[data-goto='app']"); page.wait_for_timeout(180)
+        page.evaluate("(()=>{const cb=document.querySelector('#block-toggle-ara-ai'); cb.checked=true; cb.dispatchEvent(new Event('change',{bubbles:true}));})()")
+        page.wait_for_timeout(150)
+        checks.check("blocks", "AI 아라 블록 다시 켜기", page.locator("#araBtn").is_visible())
+
+        # ---------- 3.6) 약국·복약 기록 블록 ----------
+        page.click("#tab-hospital"); page.wait_for_timeout(200)
+        page.click("#subtab-meds"); page.wait_for_timeout(180)
+        med_text = page.inner_text("#medsBlock")
+        checks.check("meds", "복약 기록 블록 경계·저장 안내", all(k in med_text for k in ["추천", "조절", "의료진", "약사", "이 기기 브라우저에만"]), med_text[:120])
+        page.fill("#medName", "예시약 A"); page.fill("#medDose", "1정"); page.fill("#medTimes", "아침 식후"); page.fill("#medNote", "처방전대로")
+        page.click("#medAdd"); page.wait_for_timeout(200)
+        checks.check("meds", "복약 추가 → 목록·기기 저장", page.locator("#medList .record-item").count() == 1 and "예시약 A" in page.inner_text("#medList") and "예시약 A" in (page.evaluate("localStorage.getItem('kc.meds')") or ""))
+        page.evaluate("document.documentElement.style.scrollBehavior='auto'; var el=document.querySelector('#medList'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 220);")
+        page.wait_for_timeout(300)
+        shot(page, "13-medication.png")
+        page.reload(wait_until="networkidle")
+        page.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        page.wait_for_timeout(300)
+        if not page.locator("#subpage-meds").is_visible():
+            page.click("#subtab-meds")
+            page.wait_for_timeout(150)
+        checks.check("meds", "새로고침 후 복약 기록 유지", "예시약 A" in page.inner_text("#medList"))
+
+        # ---------- 3.7) 식단·생활기록 추이 블록 ----------
+        page.click("#tab-hospital"); page.wait_for_timeout(150)
+        page.click("#subtab-trends"); page.wait_for_timeout(180)
+        trend_text = page.inner_text("#trendsBlock")
+        checks.check("trends", "생활 추이 경계 문구(식약처·AI기본법·판정 금지)", all(k in trend_text for k in ["추이", "판정", "위험 경고", "용량 조절", "식약처", "AI 기본법"]))
+        page.fill("#lifeDate", "2026-12-20"); page.fill("#lifeWeight", "62.0"); page.fill("#lifeSys", "130"); page.fill("#lifeDia", "80"); page.fill("#lifeGlucose", "110"); page.fill("#lifeFluid", "800"); page.fill("#lifeMeal", "점심 국물 적게")
+        page.click("#lifeAdd"); page.wait_for_timeout(150)
+        page.fill("#lifeDate", "2026-12-21"); page.fill("#lifeWeight", "62.8"); page.fill("#lifeSys", "128"); page.fill("#lifeDia", "82"); page.fill("#lifeFluid", "900"); page.fill("#lifeMeal", "오후 산책")
+        page.click("#lifeAdd"); page.wait_for_timeout(250)
+        chart_ok = page.locator("#lifeChart svg.trend-svg polyline.trend-line").count() == 1
+        delta = page.locator("#lifeChart .chart-delta").inner_text()
+        list_ok = page.locator("#lifeList .record-item").count() == 2
+        checks.check("trends", "기록 2건 → 변화 그래프·단순 차이", chart_ok and list_ok and "62" in delta and "62.8" in delta, f"chart={chart_ok} list={list_ok} delta={delta}")
+        forbidden = ["고혈압", "저혈압", "당뇨", "정상입니다", "위험합니다", "위험해요", "늘리세요", "줄이세요", "목표 초과"]
+        body_txt = page.inner_text("#trendsBlock")
+        checks.check("trends", "판정·위험 경고·용량 안내 어휘 없음", not any(w in body_txt for w in forbidden), str([w for w in forbidden if w in body_txt]))
+        page.evaluate("document.documentElement.style.scrollBehavior='auto'; var el=document.querySelector('#lifeChart'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 200);")
+        page.wait_for_timeout(300)
+        shot(page, "14-trends.png")
+
+        # ---------- 3.8) 병원 간편 연계 블록: 1장 요약·QR·인쇄 ----------
+        page.click("#subtab-visit"); page.wait_for_timeout(180)
+        page.fill("#dialysisInput", "화·목·토 오전"); page.wait_for_timeout(100)
+        page.fill("#visitMemoInput", "투석 후 피곤한 점 문의"); page.wait_for_timeout(200)
+        visit_text = page.inner_text("#visitSheetCard")
+        checks.check("hospital", "1장 요약에 투석·약·생활기록·메모 표시", all(k in visit_text for k in ["진료실 제시용 1장 요약", "화·목·토 오전", "예시약 A", "62.8", "투석 후 피곤한 점 문의", "본인 입력"]), visit_text[:160])
+        checks.check("hospital", "1장 요약에 의료·전송 경계 고지", "의료 진단·처방·수치 판정" in visit_text and "병원 서버로 전송되지 않" in visit_text)
+        page.evaluate("document.documentElement.style.scrollBehavior='auto'; var el=document.querySelector('#visitSheetCard'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 115);")
+        page.wait_for_timeout(300)
+        shot(page, "12-hospital-visit.png")
+        page.click("#visitQr")
+        page.wait_for_selector("#sheetBack[data-open='1']")
+        qr_txt = page.inner_text("#sheetBody")
+        checks.check("hospital", "오프라인 QR 시트 — 요약 텍스트 QR 생성", page.locator("#sheetBody svg").count() >= 1 and "진료 제시용 요약" in qr_txt and "예시약 A" in qr_txt and "오프라인" in qr_txt)
+        page.click("#sheetClose"); page.wait_for_timeout(120)
+        page.evaluate("window.__printed = false; window.print = function(){ window.__printed = true; };",)
+        page.click("#visitPrint"); page.wait_for_timeout(150)
+        printed = page.evaluate("window.__printed === true && document.body.classList.contains('print-visit')")
+        print_txt = page.inner_text("#printVisitArea")
+        checks.check("hospital", "인쇄 카드 — 인쇄 영역에 1장 요약 복사", printed and "진료실 제시용 1장 요약" in print_txt and "예시약 A" in print_txt, f"printed={printed}")
+        page.evaluate("window.dispatchEvent(new Event('afterprint'))"); page.wait_for_timeout(80)
+        checks.check("hospital", "인쇄 후 정리(afterprint)", not page.evaluate("document.body.classList.contains('print-visit')"))
+        page.click("#tab-home"); page.wait_for_timeout(150)
+        page.click(".feature-card[data-goto='hospital'][data-subtab='visit']")
+        page.wait_for_timeout(280)
+        checks.check("hospital", "홈에서 1탭으로 진료실 1장 열기", page.evaluate("document.querySelector('#page-hospital').getAttribute('data-active')==='1' && document.querySelector('#subpage-visit').getAttribute('data-active')==='1'"))
+        page.click("#tab-home"); page.wait_for_timeout(150)
+        page.click("[data-goto='app']"); page.wait_for_timeout(280)
+        page.evaluate("document.documentElement.style.scrollBehavior='auto'; document.querySelector('#blockManager').scrollIntoView({block:'start'}); window.scrollBy(0,-110);")
+        page.wait_for_timeout(250)
+        shot(page, "15-block-manager.png")
+
         # ---------- 4) 설치 진입 ?install=1 ----------
         p2 = ctx.new_page()
         p2.goto(base_url + "?install=1", wait_until="networkidle")
@@ -783,8 +909,11 @@ def run_browser(checks, port, info, rules, knowledge):
             p5.click("#calcRun")
             p5.wait_for_selector("#calcResult:not([hidden])", timeout=3000)
             off_status = p5.locator('#calcResults [data-program="basic"] .status-chip').inner_text()
-            offline_ok = off_cards == 6 and "에너지바우처" in off_ara and off_status == "충족 가능성 높음"
-            checks.check("offline", "오프라인 새로고침에도 카드·아라·계산기 동작", offline_ok, f"cards={off_cards}, ara={'에너지바우처' in off_ara}, status={off_status}, caches={cache_keys}")
+            p5.click("#tab-hospital")
+            p5.wait_for_timeout(200)
+            off_visit = "진료실 제시용 1장 요약" in p5.inner_text("#page-hospital")
+            offline_ok = off_cards == 6 and "에너지바우처" in off_ara and off_status == "충족 가능성 높음" and off_visit
+            checks.check("offline", "오프라인 새로고침에도 카드·아라·계산기·병원블록 동작", offline_ok, f"cards={off_cards}, ara={'에너지바우처' in off_ara}, status={off_status}, visit={off_visit}, caches={cache_keys}")
         finally:
             ctx2.set_offline(False)
         p5.close()
@@ -865,7 +994,9 @@ def main():
         g["passed" if x["ok"] else "failed"] += 1
 
     key_files = [
-        "index.html", "assets/styles.css", "js/app.js", "js/ara.js", "js/calculator.js",
+        "index.html", "assets/styles.css", "js/core.js", "js/app.js", "js/ara.js", "js/calculator.js",
+        "blocks/manifest.json", "blocks/welfare-calc/block.js", "blocks/ara-ai/block.js",
+        "blocks/hospital-link/block.js", "blocks/medication/block.js", "blocks/lifestyle-trends/block.js",
         "data/info.json", "data/welfare_rules.json", "data/ara_knowledge.json", "data/news.json",
         "sw.js", "version.json", "manifest.webmanifest", "scripts/verify.py",
     ]

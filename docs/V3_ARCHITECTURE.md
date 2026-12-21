@@ -14,12 +14,19 @@
 ## 2. 파일 지도
 
 ```
-index.html                  화면 껍데기 (탭 6개 + 계산기 + 설치·정보 + 아라/QR 바텀시트 + SVG 아이콘 스프라이트)
-assets/styles.css           디자인 토큰·컴포넌트·고대비·글자 크기 3단계·모바일/데스크톱
+index.html                  화면 껍데기 (탭 7개 + 병원·기록 하위 탭 + 계산기 + 설치·정보 + 아라/QR 바텀시트 + SVG 아이콘 스프라이트)
+assets/styles.css           디자인 토큰·컴포넌트·고대비·글자 크기 3단계·블록 on/off·인쇄(QR/진료 1장)
+js/core.js                  레고 블록 레지스트리·로더 (blocks/manifest.json 읽기, on/off 저장, 컨트롤러·이벤트)
 js/calculator.js            복지 자격 계산 순수 엔진 (네트워크 코드 없음, window.KongCareCalc)
 js/ara.js                   아라 로컬 도우미 엔진 (네트워크 코드 없음, window.KongCareAra)
-js/app.js                   탭·검색·PWA 설치·자동 업데이트·아라 UI·계산기 UI (textContent/createElement만 사용)
-data/info.json              지원 정보 20개 항목 (기존 유지, dataVersion만 2026.12.21.1)
+js/app.js                   코어 껍데기: 탭·검색·PWA 설치·자동 업데이트·블록 관리·공용 시트/QR (textContent/createElement만 사용)
+blocks/manifest.json        블록 5개 목록·버전·기본 on/off·설명·privacy/caps
+blocks/welfare-calc/block.js       복지 계산기 블록 (입력·판정 카드·출처)
+blocks/ara-ai/block.js             AI 아라 블록 (바텀시트·후속 질문·칩·가드레일 안내)
+blocks/hospital-link/block.js      병원 간편 연계 블록 (진료실 1장 요약·오프라인 QR·인쇄·투석 일정/메모)
+blocks/medication/block.js         약국·복약 기록 블록 (사용자 입력, localStorage kc.meds)
+blocks/lifestyle-trends/block.js   식단·생활기록 추이 블록 (기록 + SVG 변화 그래프만, localStorage kc.lifestyle)
+data/info.json              지원 정보 20개 항목 (기존 유지, dataVersion 2026.12.21.2)
 data/news.json              소식·변경 로그 (v3.0 추가)
 data/welfare_rules.json     2026·2027 자격 기준표 + 가중치·공제·출처
 data/ara_knowledge.json     20개 항목 쉬운 설명·서류·팁·별칭 + 응급/의료 가드레일 + 전역 의도
@@ -27,9 +34,9 @@ sw.js                       서비스 워커 v3.0.0 (전체 자산 프리캐시,
 version.json                appVersion 3.0.0 / dataVersion 2026.12.21.1 / swVersion kongcare-v3.0.0
 manifest.webmanifest        설치 메타 + 바로가기(계산기·의료비·생활비·설치)
 scripts/verify.py           배포 전 정적 검사 (구조·버전·QR 불변·보안·기준표·아라 지식)
-tests/test_v3.py            자체 시험 70개 (단위·RED 변이·아라·UI·PWA 오프라인·XSS·업데이트)
+tests/test_v3.py            자체 시험 90개 (단위·RED 변이·아라·블록 on/off·복약·추이·병원 1장/QR/인쇄·UI·PWA 오프라인·XSS·업데이트)
 tests/receipts/             시험 영수증 JSON
-docs/v3/screenshots/        v3 화면 캡처 11장
+docs/v3/screenshots/        v3 화면 캡처 15장
 docs/DATA-UPDATE.md         정보·기준표 갱신 절차 (v3)
 docs/AUTO_UPGRADE_PIPELINE_V3.md  자동 업그레이드 배선도
 ```
@@ -135,19 +142,152 @@ v3 조치:
 - 보안: `textContent`·`createElement`만 사용(문자열 HTML 주입 0), 외부 스크립트/추적기 0, `js/ara.js`·`js/calculator.js`에 네트워크 코드 0. QR SVG는 `DOMParser`로 노드화해 삽입.
 - 프라이버시: 저장되는 것은 화면 설정·공개 정보 캐시뿐. 계산기 입력·아라 대화는 저장하지 않는다.
 
-## 7. 시험 (영수증 요약)
+## 7. 레고 블록 아키텍처 (v3.0 추가 지시)
 
-`python3 tests/test_v3.py` → **PASS 70/70, RED 변이 6/6 격파**
+콩케어는 하나로 굳은 앱이 아니라 **코어 + 교체·조립 가능한 독립 블록**입니다.
+
+```
+                     ┌───────────── 콩케어 코어 (js/app.js + js/core.js) ─────────────┐
+                     │ 탭/라우팅 · 검색 · PWA 설치 · 자동 업데이트 · QR/시트 · 블록 관리 │
+                     └───────────────────────┬───────────────────────────────────────┘
+                                             │ blocks/manifest.json (목록·버전·기본 on/off)
+     ┌───────────────┬───────────────┬───────┴────────┬────────────────┬────────────────┐
+     ▼               ▼               ▼                ▼                ▼                ▼
+[복지 계산기]    [AI 아라]      [병원 간편 연계]  [약국·복약 기록]  [식단·생활기록 추이]  (설계만: 피클↔콩케어 브리지)
+welfare-calc     ara-ai          hospital-link     medication       lifestyle-trends     pickle-bridge
+· 9개 모의계산    · 119/의료 가드  · 1장 요약        · 사용자 입력     · 입력값 변화 그래프
+· local-only     · 규칙+사전지식   · 오프라인 QR     · kc.meds        · kc.lifestyle
+· no-external    · 후속 질문 칩    · 인쇄 카드       · 용량 추천 0      · 판정·경고 0
+```
+
+### 7.1 블록 계약 (`KongCareCore.define`)
+
+```js
+KongCareCore.define({
+  id: 'medication',
+  init: function (api) {
+    // api: $, $all, el, icon, clearNode, toast, store, getState, setTab,
+    //      openSheet, closeSheet, qrNode, openAra, openQR, refreshBodyLock,
+    //      getBlockController(id), on(evt, cb), emit(evt, data), ...
+    return { getSummary: function () { ... }, disable: function () { ... } };
+  }
+});
+```
+
+- **조립**: `js/core.js`가 `blocks/manifest.json`을 읽어 각 블록 스크립트(`entry`)를 불러옵니다. 매니페스트는 기기 캐시(`kc.blocksManifest`)에 폴백이 있어 오프라인에서도 뜹니다.
+- **on/off**: 앱 정보 → **블록(레고) 관리**의 스위치 → `localStorage.kc.blocks` (예: `{"welfare-calc":false}`). 코어가 `body[data-block-<id>="on|off"]`를 바꾸면 CSS가 해당 탭·버튼·하위 화면을 숨기고, 현재 보고 있던 화면이면 안전한 화면으로 돌려보냅니다. 블록 데이터는 지우지 않습니다. 꺼진 `ara-ai`는 카드 클릭 시 안내 토스트만 띄웁니다.
+- **느슨한 결합**: 블록끼리 직접 참조하지 않고 코어 이벤트(`data:changed`, `records:changed`, `hospital:subtab`, `blocks:changed`)와 **컨트롤러 조회**(`getBlockController('medication').getSummary()`)로만 연결됩니다. 병원 1장 요약은 복약·생활 블록이 꺼지면 “블록이 꺼져 있어요”로 자동 대체됩니다.
+- **확장**: 새 블록은 `blocks/<id>/block.js` + `blocks/manifest.json` 한 줄 + `sw.js` 미리 저장 목록 한 줄로 추가합니다. `scripts/verify.py`가 define 등록·entry 존재·캐시 목록·외부 전송 코드 0을 검사합니다.
+
+## 8. 병원·약국 최고 간편 연계 (병원 서버·EMR 연동 없음)
+
+**원칙**: 병원 서버·EMR·약국 조제 시스템과 자동 연동하지 않습니다. 사용자가 이 기기에 직접 적은 기록만, 사용자가 화면·QR·인쇄로 **직접 보여 주는** 방식입니다. 외부 전송 0.
+
+| 블록 | 하는 일 | 저장 위치 |
+| --- | --- | --- |
+| `hospital-link` | 투석 일정·오늘 물어볼 것 입력, **진료실 제시용 1장 요약** 카드(날짜·투석 일정·복용 약·최근 생활기록·물어볼 것·경계 고지), **오프라인 QR**(요약 글자 자체를 QR로, 서버 없음), **인쇄 카드**(`@media print` 전용 레이아웃, `#printVisitArea`) | `kc.dialysis`, `kc.visitMemo` (기기) |
+| `medication` | 처방전·약봉투를 보고 본인이 직접 추가/삭제하는 복약 수첩(약 이름·1회 양·복용 시각·메모) | `kc.meds` (기기) |
+| `lifestyle-trends` | 체중·혈압·혈당·수분·식사 메모 기록 + 항목별 SVG 꺾은선 그래프(단일 색)·단순 차이·표 | `kc.lifestyle` (기기) |
+
+- **1탭 동선**: 홈 → “병원 1장 보여주기” 카드(또는 하단 **병원** 탭) → `진료실 1장` → 큰 흰 카드 `진료실 제시용 1장 요약`. 화면을 그대로 보여 주거나 `오프라인 QR로 보여주기` / `인쇄 카드 열기`.
+- **QR 내용**: `[콩케어 진료 제시용 요약 날짜] / 투석 일정 / 복용 약 / 최근 생활기록 3건 / 물어볼 것 / 경계 고지`. 화면에 `<pre class="visit-qr-text">`로 같은 글자를 함께 보여 줘 스캔이 안 돼도 읽을 수 있습니다.
+- **경계 문구**(카드 하단·인쇄물·QR·시트에 모두 포함): “본인 입력 기록 정리 · 의료 진단·처방·수치 판정 아님 · 병원 서버로 전송되지 않습니다.”
+
+## 9. 의료·규제 경계 (식약처 2026-02 웰니스 판단기준 · 한국 AI기본법)
+
+**넣지 않은 것(의도적 금지)**
+- 혈압·혈당·체중·칼륨·크레아티닌 등 생체 수치의 정상/위험 **판정**, **위험 경고**, 목표/기준선 표시
+- 약물 **용량 추천·조절·변경·중단** 지시, 복약 판단
+- 질병 진단·처방·검사 결과 해석 (아라 가드레일 6종 + ARA·블록 양쪽에서 차단)
+
+**제공하는 것**
+- 입력값의 **추이(그래프/표)·단순 차이**(`lifestyle-trends`) — 단일 색 꺾은선, 기준선·위험 색 없음
+- 사용자가 적은 **생활·복약 기록 정리**(`medication`, `lifestyle-trends`, `hospital-link`)
+- **공식 복지제도 안내**(`info.json`, `welfare_rules.json`, `ara`)
+- **AI 생성·보조 고지** — 아라는 AI 보조 도우미이며 로컬 규칙 기반임을 시트 하단·앱 정보·매니페스트에 표시
+
+**아라 가드레일(우선순위 순, 모두 첫 매칭에서 즉시 거절)**
+1. 수치·몸 상태 판정/위험/정상/괜찮/조절/어때/높/낮 질문 → “판정하지 않아요, 의료진에게”
+2. 약 용량/복용량/몇 정/조절/추천/늘려/줄여/바꿔/끊/중단 → “용량을 추천·조절하지 않아요, 의료진·약사에게”
+3. 약 끊기/바꾸기 → 의료진 확인
+4. 진단·처방·검사 결과 해석 → 거절
+5. 수분·칼륨·혈압 수치/양 질문 → 거절
+6. 하루 물/음식 양 질문 → 거절
+7. 응급 키워드(숨이 참·가슴 통증·말이 어눌·쓰러짐·119) → 다른 말 없이 119 즉시
+
+## 10. 시험 (영수증 요약)
+
+`python3 tests/test_v3.py` → **PASS 90/90, RED 변이 6/6 격파**
 
 | 묶음 | 개수 | 대표 항목 |
 | --- | --- | --- |
 | static (`scripts/verify.py`) | 1 | JSON·버전·QR 불변·innerHTML 금지·기준표·아라 지식 |
 | calc-unit | 19 | 2026·2027 표값, 소득인정액 공식 2종, 부채/공제 순서, 9개 프로그램 분류, 경계/정규화, RED 변이 6종 |
-| ara-unit | 16 | 20개 항목 설명, 문맥 후속 질문, 마감 D-day, 응급/의료 가드레일, 모르는 질문 정직 응답 |
-| render·nav·a11y·search | 9 | 20개 카드, 6탭, 글자 3단계, 고대비, 검색 |
+| ara-unit | 18 | 20개 항목 설명, 문맥 후속 질문, 마감 D-day, 응급/의료 가드레일(혈압·혈당 판정, 약 용량 조절·추천 거절 포함), 모르는 질문 정직 응답 |
+| render·nav·a11y·search | 9 | 20개 카드, 7탭, 글자 3단계, 고대비, 검색 |
+| blocks | 6 | 블록 5개 등록·기본 켜짐, 관리 목록 5개, 계산기·아라 블록 끄기/켜기·설정 저장·차단 안내 |
+| meds | 3 | 경계·저장 안내, 복약 추가→기기 저장, 새로고침 후 유지 |
+| trends | 3 | 식약처·AI기본법·판정 금지 문구, 기록 2건→그래프·단순 차이, 판정·위험 경고·용량 어휘 0 |
+| hospital | 6 | 1장 요약(투석·약·생활기록·메모), 경계 고지, 오프라인 QR 시트, 인쇄 카드 복사, afterprint 정리, 홈 1탭 진료실 1장 |
 | ara-ui | 8 | 카드 탭·길게 누르기, 후속 질문 칩, 입력 질문, 119/의료진 말풍선 |
 | calc-ui | 10 | 입력→결과, 요약, 2027 전환·잠정 배지, 입력 지우기, 아라 열기 |
-| privacy·install·update·security·offline·network·console | 7 | localStorage 미저장, `?install=1` QR, 새로고침 없는 데이터 반영, XSS 텍스트 처리, 오프라인 동작, 외부 요청 0, 콘솔 오류 0 |
+| privacy·install·update·security·offline·network·console | 7 | localStorage 미저장, `?install=1` QR, 새로고침 없는 데이터 반영, XSS 텍스트 처리, 오프라인 동작(병원 블록 포함), 외부 요청 0, 콘솔 오류 0 |
 
 - 영수증 파일: `tests/receipts/v3_test_receipt_20261221.json` (테스트별 결과+핵심 파일 SHA-256)
 - KPI: 홈 첫 화면에 기준일·로컬 배지·주 행동 2개 노출, 카드 탭 1회로 20개 항목 모두 아라 설명 도달, 계산기 9개 프로그램 결과 1회 표시.
+
+
+## 11. 피클 ↔ 콩케어 1탭 데이터 브리지 블록 (설계만 · 코드 미탑재)
+
+> 김훈님 추가 아이디어(2026-12-21). 코드에는 아직 넣지 않았고, `blocks/manifest.json`에도 넣지 않았습니다(가짜 토글 금지). 설계 승인 뒤 6번째 블록 `pickle-bridge`로 붙입니다.
+
+**목표**: 사용자가 동의·선택한 경우, 개인 피클 비서가 **필요한 최소 요약 값만** 콩케어에 건네주어 소득·재산·약 목록·일정을 손으로 다시 적지 않아도 복지 계산기·진료실 1장 요약이 정확히 동작하게 한다.
+
+**절대 원칙**
+- **무단 자동 수집 금지**. 피클이 사용자 몰래 값을 읽어 콩케어에 넣지 않는다.
+- **사용자 명시적 1탭 동의**: 콩케어(또는 피클)에서 “피클에서 가져오기”를 누른 그 순간, 화면에 보여 준 항목 미리보기(어떤 값이 넘어가는지)를 확인시킨 뒤 1회성으로 전달.
+- **로컬 전달**: 서버·클라우드 경유 없이 같은 폰 안(공유 링크/딥링크 `#bridge=…` 또는 로컬 QR)으로만. 전달 후 URL·QR에 값이 남지 않게 즉시 정리.
+- **최소 수집**: 이름·주민번호·연락처·진단명·병원 예약 원문은 넘기지 않는다. 목적별 필드만.
+- **언제든 철회**: 마지막 브리지 기록 삭제, 블록 끄기, 콩케어 데이터 전체 지우기 제공.
+- 식약처 웰니스 기준·AI 기본법 경계 유지: 수치 판정·위험 경고·용량 조절에 브리지 값을 쓰지 않는다.
+
+**블록 계약(초안)**
+
+```json
+{
+  "id": "pickle-bridge",
+  "name": "피클 1탭 데이터 가져오기",
+  "enabledByDefault": false,
+  "entry": "blocks/pickle-bridge/block.js",
+  "privacy": "local-only",
+  "caps": ["explicit-one-tap-consent", "local-transfer-only", "minimal-fields", "revocable"]
+}
+```
+
+전달 payload(예시, 모두 선택 필드·사용자 미리보기 후):
+
+```json
+{
+  "bridgeVersion": 1,
+  "issuedAt": "2026-12-21T18:00:00+09:00",
+  "consent": { "granted": true, "scope": ["calc-inputs", "meds", "dialysis-schedule"], "oneTime": true },
+  "calcInputs": { "year": "2026", "householdSize": 1, "region": "other", "monthlyIncome": 800000, "housingValue": 0, "otherAssets": 0, "financialAssets": 0, "debt": 0, "severity": "severe", "hasSpouse": false, "incomeIsEarned": false, "onBasicLivelihood": "yes" },
+  "meds": [{ "name": "예시약 A", "dose": "1정", "times": "아침 식후", "note": "" }],
+  "dialysisSchedule": "화·목·토 오전",
+  "memo": ""
+}
+```
+
+**흐름**
+
+1. 피클이 사용자에게 “콩케어로 넘길 값” 미리보기 카드 표시 → 사용자가 **[콩케어로 1탭 전달]** 선택.
+2. 피클이 payload를 압축(JSON → base64url, 수 KB 이하)해 같은 기기의 콩케어 딥링크 `/?bridge=1#d=<payload>` 또는 로컬 QR(같은 폰이면 딥링크가 1탭) 생성.
+3. 콩케어 `pickle-bridge` 블록이 해시를 읽어 검증: `bridgeVersion`, `consent.granted === true`, `oneTime === true`, `issuedAt` 10분 이내, 허용 필드 화이트리스트 외 값 없음.
+4. 사용자에게 “이 값으로 계산기/기록을 채울까요?” 최종 확인 → 확인해야만 해당 블록 저장소(`kc.calcDraft`, `kc.meds`, `kc.dialysis`)에 반영. 취소하면 아무것도 쓰지 않음.
+5. 즉시 `history.replaceState`로 URL 해시 제거, 브리지 원문은 저장하지 않음(적용값만 저장). 화면에 “피클에서 가져옴 · 이 기기 전용” 배지.
+6. 계산기 입력·진료 1장 요약은 기존 블록의 로컬 경로를 그대로 탄다(브리지는 값을 채워 주는 얇은 입구일 뿐).
+
+**검증 시험(붙일 때 추가할 것)**
+- 동의 없는 payload 거부, 만료(10분 초과) 거부, 허용 외 필드(주민번호 등) 거부, 1회용 토큰 재사용 거부.
+- 적용 취소 시 저장소 무변경, 적용 후 URL 해시 0·원문 미저장.
+- 외부 요청 0, 브리지 블록 꺼짐 기본값, 끄면 딥링크 진입 시 안내만 표시.
