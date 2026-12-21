@@ -884,8 +884,8 @@ def check_v33(info, rules, knowledge):
     if "휴대폰 기본 음성 기능" not in ln or "서버 전송 0" not in ln:
         fail("data/ara_knowledge.json: localNote 가 정직 표기(휴대폰 안에만 저장/음성은 기본 기능)가 아닙니다")
     ver = load_json("version.json") or {}
-    if ver.get("appVersion") != "3.5.1":
-        fail("version.json: appVersion 이 3.5.1 이 아닙니다")
+    if ver.get("appVersion") != "3.6.0":
+        fail("version.json: appVersion 이 3.6.0 이 아닙니다")
 
 
 def check_v331(info, rules, knowledge):
@@ -968,8 +968,8 @@ def check_v331(info, rules, knowledge):
         fail("index.html: v3.3.1 #callTextBtn(글로 물어보기 버튼)이 없습니다")
 
     # 4) 서비스워커 캐시 버전
-    if "const CACHE = 'kongcare-v3.5.1'" not in sw:
-        fail("sw.js: CACHE 가 kongcare-v3.5.1 이 아닙니다")
+    if "const CACHE = 'kongcare-v3.6.0'" not in sw:
+        fail("sw.js: CACHE 가 kongcare-v3.6.0 이 아닙니다")
     if "isCodePath" not in sw:
         fail("sw.js: JS·CSS 네트워크 우선(isCodePath) 처리가 없습니다")
 
@@ -1031,19 +1031,19 @@ def check_v34(info, rules, knowledge):
     man = load_json("blocks/manifest.json") or {}
 
     # 1) 버전
-    if ver.get("appVersion") != "3.5.1":
-        fail(f"version.json: appVersion 이 3.5.1 이 아닙니다 — {ver.get('appVersion')}")
-    if ver.get("swVersion") != "kongcare-v3.5.1":
-        fail(f"version.json: swVersion 이 kongcare-v3.5.1 이 아닙니다 — {ver.get('swVersion')}")
-    if "const CACHE = 'kongcare-v3.5.1'" not in sw or "const VERSION = '3.5.1'" not in sw:
-        fail("sw.js: VERSION/CACHE 가 3.5.1 이 아닙니다")
-    if (man.get("core") or {}).get("version") != "3.5.1":
-        fail("blocks/manifest.json: core.version 이 3.5.1 이 아닙니다")
+    if ver.get("appVersion") != "3.6.0":
+        fail(f"version.json: appVersion 이 3.6.0 이 아닙니다 — {ver.get('appVersion')}")
+    if ver.get("swVersion") != "kongcare-v3.6.0":
+        fail(f"version.json: swVersion 이 kongcare-v3.6.0 이 아닙니다 — {ver.get('swVersion')}")
+    if "const CACHE = 'kongcare-v3.6.0'" not in sw or "const VERSION = '3.6.0'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.6.0 이 아닙니다")
+    if (man.get("core") or {}).get("version") != "3.6.0":
+        fail("blocks/manifest.json: core.version 이 3.6.0 이 아닙니다")
     ara_blk = next((b for b in man.get("blocks", []) if b.get("id") == "ara-ai"), {})
-    if ara_blk.get("version") != "3.5.1":
-        fail("blocks/manifest.json: ara-ai 블록 version 이 3.5.1 이 아닙니다")
-    if 'data-version="3.5.1"' not in html or "var APP_VERSION = '3.5.1'" not in app:
-        fail("index.html/js/app.js: 버전 표기가 3.5.1 이 아닙니다")
+    if ara_blk.get("version") != "3.6.0":
+        fail("blocks/manifest.json: ara-ai 블록 version 이 3.6.0 이 아닙니다")
+    if 'data-version="3.6.0"' not in html or "var APP_VERSION = '3.6.0'" not in app:
+        fail("index.html/js/app.js: 버전 표기가 3.6.0 이 아닙니다")
 
     # 2) 0회전 계약서 · 실기기 스모크
     contract = read_text("docs/V34_CONTRACT.md") or ""
@@ -1139,8 +1139,8 @@ def check_v34(info, rules, knowledge):
         ("@keyframes vfEqThink", "생각 중 이퀄라이저"),
         ("#voiceFull[data-voice-state=\"listening\"] .vf-eq .eq-bar{", "listening 상태 이퀄라이저 애니메이션"),
         ("#voiceFull[data-voice-state=\"speaking\"] .vf-eq .eq-bar{", "speaking 상태 이퀄라이저 애니메이션"),
-        (".vf-actions .btn{ min-height:3.5rem", "하단 멈추기/닫기 버튼 터치 56dp 이상"),
-        (".vf-toggle.listening", "말하기 멈추기 상태 스타일"),
+        (".vf-actions.vf-callbar", "v3.6 하단 통화 버튼 줄"),
+        (".vf-toggle.listening", "말하기 상태 스타일"),
         ("@keyframes kcNod", "listening 고개 끄덕임"),
         ("@keyframes kcTilt", "thinking 기울임"),
         ("@keyframes kcTalk", "speaking 입 움직임"),
@@ -1263,19 +1263,19 @@ def check_v341(info, rules, knowledge):
     kr = load_json("data/ara_knowledge.json") or {}
     tests = read_text("tests/test_v3.py") or ""
 
-    # 1) 버전 3.5.1
-    if ver.get("appVersion") != "3.5.1":
-        fail(f"version.json: appVersion 이 3.5.1 이 아닙니다 — {ver.get('appVersion')}")
-    if ver.get("swVersion") != "kongcare-v3.5.1":
-        fail(f"version.json: swVersion 이 kongcare-v3.5.1 이 아닙니다 — {ver.get('swVersion')}")
-    if "const VERSION = '3.5.1'" not in sw or "const CACHE = 'kongcare-v3.5.1'" not in sw:
-        fail("sw.js: VERSION/CACHE 가 3.5.1 이 아닙니다")
-    if (man.get("core") or {}).get("version") != "3.5.1":
-        fail("blocks/manifest.json: core.version 이 3.5.1 이 아닙니다")
-    if 'data-version="3.5.1"' not in html or "var APP_VERSION = '3.5.1'" not in app:
-        fail("index.html/js/app.js: 버전 표기가 3.5.1 이 아닙니다")
-    if "var VERSION = '3.5.1'" not in ara:
-        fail("js/ara.js: VERSION 이 3.5.1 이 아닙니다")
+    # 1) 버전 3.6.0
+    if ver.get("appVersion") != "3.6.0":
+        fail(f"version.json: appVersion 이 3.6.0 이 아닙니다 — {ver.get('appVersion')}")
+    if ver.get("swVersion") != "kongcare-v3.6.0":
+        fail(f"version.json: swVersion 이 kongcare-v3.6.0 이 아닙니다 — {ver.get('swVersion')}")
+    if "const VERSION = '3.6.0'" not in sw or "const CACHE = 'kongcare-v3.6.0'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.6.0 이 아닙니다")
+    if (man.get("core") or {}).get("version") != "3.6.0":
+        fail("blocks/manifest.json: core.version 이 3.6.0 이 아닙니다")
+    if 'data-version="3.6.0"' not in html or "var APP_VERSION = '3.6.0'" not in app:
+        fail("index.html/js/app.js: 버전 표기가 3.6.0 이 아닙니다")
+    if "var VERSION = '3.6.0'" not in ara:
+        fail("js/ara.js: VERSION 이 3.6.0 이 아닙니다")
 
     # 2) Service Worker v3.4.1 — 구버전 캐시 통일
     for need, label in (
@@ -1362,7 +1362,7 @@ def check_v341(info, rules, knowledge):
 
 
 def check_v35(info, rules, knowledge):
-    """v3.5.1 — ① 말하기·통화 짧은 되묻기 티키타카(≤90자·1~2문장·응/그래 이어 말하기)
+    """v3.6.0 — ① 말하기·통화 짧은 되묻기 티키타카(≤90자·1~2문장·응/그래 이어 말하기)
     ② 집 PC AI 두뇌+사람 목소리 브리지(선택·기본 OFF·동의 게이트·HTTPS 혼합콘텐츠 경고·1.5초 실패 시 즉시 로컬)
     ③ 여수시 장애인 일자리·일일 복지뉴스 20건 + 오늘 1줄 띠·돈·복지 '오늘의 복지·일자리 소식' 카드."""
     html = read_text("index.html") or ""
@@ -1376,15 +1376,15 @@ def check_v35(info, rules, knowledge):
     news = load_json("data/news.json") or {}
     ver = load_json("version.json") or {}
 
-    # 1) 버전 3.5.1
-    if ver.get("appVersion") != "3.5.1" or ver.get("swVersion") != "kongcare-v3.5.1":
-        fail("version.json: 3.5.1 / kongcare-v3.5.1 이 아닙니다")
-    if "const VERSION = '3.5.1'" not in sw or "const CACHE = 'kongcare-v3.5.1'" not in sw:
-        fail("sw.js: VERSION/CACHE 가 3.5.1 이 아닙니다")
-    if "var VERSION = '3.5.1'" not in ara:
-        fail("js/ara.js: VERSION 이 3.5.1 이 아닙니다")
-    if "var APP_VERSION = '3.5.1'" not in app or 'data-version="3.5.1"' not in html:
-        fail("js/app.js·index.html: 버전 표기가 3.5.1 이 아닙니다")
+    # 1) 버전 3.6.0
+    if ver.get("appVersion") != "3.6.0" or ver.get("swVersion") != "kongcare-v3.6.0":
+        fail("version.json: 3.6.0 / kongcare-v3.6.0 이 아닙니다")
+    if "const VERSION = '3.6.0'" not in sw or "const CACHE = 'kongcare-v3.6.0'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.6.0 이 아닙니다")
+    if "var VERSION = '3.6.0'" not in ara:
+        fail("js/ara.js: VERSION 이 3.6.0 이 아닙니다")
+    if "var APP_VERSION = '3.6.0'" not in app or 'data-version="3.6.0"' not in html:
+        fail("js/app.js·index.html: 버전 표기가 3.6.0 이 아닙니다")
 
     # 2) 짧은 되묻기 티키타카 (js/ara.js)
     for need, label in (
@@ -1525,7 +1525,7 @@ def check_v35(info, rules, knowledge):
 
 
 def check_v351(info, rules, knowledge):
-    """v3.5.1 — ① 여수시 장애인 일자리 안내 카드(data/yeosu_jobs.json: 2027 일자리 종류 5·공식 창구 6·직업재활시설 4·투석 팁)
+    """v3.6.0 — ① 여수시 장애인 일자리 안내 카드(data/yeosu_jobs.json: 2027 일자리 종류 5·공식 창구 6·직업재활시설 4·투석 팁)
     ② 복지뉴스·일자리 카드 클릭 시 안내 시트 + 전화 연결(tel:)·원문 링크 ③ 오늘 탭 1줄 띠 실제 탭 이동
     ④ 시니어 18px+ 가독성(제목·본문 1rem 이상)."""
     html = read_text("index.html") or ""
@@ -1536,13 +1536,13 @@ def check_v351(info, rules, knowledge):
     ver = load_json("version.json") or {}
     jobs = load_json("data/yeosu_jobs.json") or {}
 
-    # 1) 버전 3.5.1
-    if ver.get("appVersion") != "3.5.1" or ver.get("swVersion") != "kongcare-v3.5.1":
-        fail("version.json: 3.5.1 / kongcare-v3.5.1 이 아닙니다")
-    if "const VERSION = '3.5.1'" not in sw or "const CACHE = 'kongcare-v3.5.1'" not in sw:
-        fail("sw.js: VERSION/CACHE 가 3.5.1 이 아닙니다")
-    if "var APP_VERSION = '3.5.1'" not in app or 'data-version="3.5.1"' not in html:
-        fail("index.html/js/app.js: 버전 표기가 3.5.1 이 아닙니다")
+    # 1) 버전 3.6.0
+    if ver.get("appVersion") != "3.6.0" or ver.get("swVersion") != "kongcare-v3.6.0":
+        fail("version.json: 3.6.0 / kongcare-v3.6.0 이 아닙니다")
+    if "const VERSION = '3.6.0'" not in sw or "const CACHE = 'kongcare-v3.6.0'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.6.0 이 아닙니다")
+    if "var APP_VERSION = '3.6.0'" not in app or 'data-version="3.6.0"' not in html:
+        fail("index.html/js/app.js: 버전 표기가 3.6.0 이 아닙니다")
     if "'data/yeosu_jobs.json'" not in sw:
         fail("sw.js: data/yeosu_jobs.json 이 미리 저장 목록에 없습니다")
 
@@ -1621,7 +1621,7 @@ def check_v351(info, rules, knowledge):
         ('id="jobsSourceList"', "공식 출처 목록"),
     ):
         if need not in html:
-            fail(f"index.html: v3.5.1 {label}('{need}')가 없습니다")
+            fail(f"index.html: v3.6.0 {label}('{need}')가 없습니다")
     if 'id="todayNewsStrip" href="#page-money" data-goto="money"' not in html:
         fail("index.html: todayNewsStrip 에 data-goto=\"money\" 가 없습니다(띠 클릭 시 탭 이동)")
     for need, label in (
@@ -1640,12 +1640,12 @@ def check_v351(info, rules, knowledge):
         ("renderJobs();", "renderAll 에서 일자리 렌더 호출"),
     ):
         if need not in app:
-            fail(f"js/app.js: v3.5.1 {label}('{need}')가 없습니다")
+            fail(f"js/app.js: v3.6.0 {label}('{need}')가 없습니다")
 
     # 4) 스타일 — 전화 버튼·안내 시트 + 시니어 18px+ 가독성
     for need in (".yj-call", ".yj-open-item", ".yj-type", ".ns-phones", ".yj-dl", ".tu-tap"):
         if need not in css:
-            fail(f"assets/styles.css: v3.5.1 스타일 '{need}' 가 없습니다")
+            fail(f"assets/styles.css: v3.6.0 스타일 '{need}' 가 없습니다")
     size_checks = (
         (r"\.news h3\{[^}]*font-size:([0-9.]+)rem", 1.0, "뉴스 카드 제목"),
         (r"\.today-news \.news p[^{]*\{[^}]*font-size:([0-9.]+)rem", 1.0, "뉴스 카드 본문"),
@@ -1661,15 +1661,232 @@ def check_v351(info, rules, knowledge):
     for pat, floor, label in size_checks:
         m = re.search(pat, css)
         if not m:
-            fail(f"assets/styles.css: v3.5.1 {label} 글자 크기 규칙이 없습니다")
+            fail(f"assets/styles.css: v3.6.0 {label} 글자 크기 규칙이 없습니다")
         elif float(m.group(1)) < floor:
-            fail(f"assets/styles.css: v3.5.1 {label} 글자 크기 {m.group(1)}rem < {floor}rem(18px)")
+            fail(f"assets/styles.css: v3.6.0 {label} 글자 크기 {m.group(1)}rem < {floor}rem(18px)")
 
     # 5) 시험 항목 존재
     for need in ("v351-jobs-news", "RED-39"):
         if need not in tests:
-            fail(f"tests/test_v3.py: v3.5.1 시험 항목 '{need}' 가 없습니다")
+            fail(f"tests/test_v3.py: v3.6.0 시험 항목 '{need}' 가 없습니다")
 
+
+
+
+def check_v36(info, rules, knowledge):
+    """v3.6.0 — ① 무료 AI 대화 두뇌(worker/ Cloudflare Worker + js/ai-brain.js · 선택·기본 OFF·동의 게이트·실패 시 로컬 폴백)
+    ② 확장 로컬 대화 흐름(말꼬리·일상 안부·투석 전후·여수 병원·일자리 · 대화 직전 3턴 문맥 · ≤120자)
+    ③ 익명 1KB 질문 패턴 큐(shadow_queue · 개인정보 마스킹 · 외부 전송 0)
+    ④ 말하기 창 전화 통화 UI(동그란 전화/말하기 버튼 + 동그란 ✕ 통화 끊기·닫기 · 56dp+)."""
+    html = read_text("index.html") or ""
+    app = read_text("js/app.js") or ""
+    ara = read_text("js/ara.js") or ""
+    blk = read_text("blocks/ara-ai/block.js") or ""
+    sw = read_text("sw.js") or ""
+    css = read_text("assets/styles.css") or ""
+    tests = read_text("tests/test_v3.py") or ""
+    ver = load_json("version.json") or {}
+    man = load_json("blocks/manifest.json") or {}
+    aib = read_text("js/ai-brain.js") or ""
+    wrk = read_text("worker/kongcare-ai-worker.js") or ""
+    wrk_rd = read_text("worker/README.md") or ""
+    core = read_text("js/core.js") or ""
+
+    # 1) 버전 3.6.0 — 전 파일 통일
+    if ver.get("appVersion") != "3.6.0" or ver.get("swVersion") != "kongcare-v3.6.0":
+        fail("version.json: 3.6.0 / kongcare-v3.6.0 이 아닙니다")
+    if "const VERSION = '3.6.0'" not in sw or "const CACHE = 'kongcare-v3.6.0'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.6.0 이 아닙니다")
+    if "var VERSION = '3.6.0'" not in ara:
+        fail("js/ara.js: VERSION 이 3.6.0 이 아닙니다")
+    if "var APP_VERSION = '3.6.0'" not in app or 'data-version="3.6.0"' not in html:
+        fail("js/app.js·index.html: 버전 표기가 3.6.0 이 아닙니다")
+    if (man.get("core") or {}).get("version") != "3.6.0":
+        fail("blocks/manifest.json: core.version 이 3.6.0 이 아닙니다")
+    if "core: { name: 'CareBlock', version: '3.6.0' }" not in core:
+        fail("js/core.js: FALLBACK_MANIFEST core.version 이 3.6.0 이 아닙니다")
+    if "'js/ai-brain.js'" not in sw:
+        fail("sw.js: js/ai-brain.js 가 프리캐시 목록에 없습니다")
+    if "<script src=\"js/ai-brain.js\"></script>" not in html:
+        fail("index.html: js/ai-brain.js 스크립트가 없습니다")
+    if html.find("js/ai-brain.js") > html.find("js/app.js"):
+        fail("index.html: js/ai-brain.js 가 js/app.js 보다 뒤에 있습니다")
+
+    # 2) 무료 AI 대화 두뇌 클라이언트 (js/ai-brain.js) — 기본 꺼짐·≤1KB·마스킹·안전 검사·서킷
+    if not aib:
+        fail("js/ai-brain.js: 파일이 없습니다")
+    for need, label in (
+        ("KongCareAiBrain", "무료 AI 클라이언트 노출"),
+        ("KongCareShadowQueue", "익명 1KB 질문 패턴 큐 노출"),
+        ("var MAX_REPLY_CHARS = 120", "답변 상한 120자"),
+        ("var SHADOW_MAX_BYTES = 1024", "익명 큐 1KB 상한"),
+        ("timeoutMs: 2500", "2.5초 데드라인"),
+        ("failThreshold: 3", "3회 서킷"),
+        ("historyTurns: 3", "대화 3턴 문맥"),
+        ("maxBodyBytes: 1024", "요청 패킷 ≤1KB"),
+        ("function maskPII", "개인정보 마스킹"),
+        ("function sanitizeReply", "받은 답 안전 검사"),
+        ("function buildPayload", "≤1KB 마스킹 패킷 생성"),
+        ("exportPacket: function", "익명 패킷 내보내기(≤1KB)"),
+        ("SAFE_MEDICAL_REPLY", "의료 가드 안내문"),
+        ("SAFE_EMERGENCY_REPLY", "응급 119 안내문"),
+        ("[주민번호]", "주민번호 마스킹 토큰"),
+        ("[전화번호]", "전화번호 마스킹 토큰"),
+        ("[주소]", "주소 마스킹 토큰"),
+        ("[이름]", "이름 마스킹 토큰"),
+        ("neverSent: true", "익명 큐 외부 전송 0 표시"),
+        ("source: 'local'", "실패 시 로컬 폴백"),
+    ):
+        if need not in aib:
+            fail(f"js/ai-brain.js: v3.6 {label}('{need}')가 없습니다")
+    if "'/chat'" not in aib or "'/talk'" not in aib:
+        fail("js/ai-brain.js: /chat(없으면 /talk 호환) 브릿지 호출이 없습니다")
+    if "if (!cfg.enabled || !base()) return Promise.resolve(localResult('disabled'))" not in aib:
+        fail("js/ai-brain.js: 기본 꺼짐일 때 네트워크 호출 0 조건이 없습니다")
+
+    # 3) Cloudflare Worker 1파일 (worker/kongcare-ai-worker.js) — 무료 3종 폴백·CORS·토큰·요청 제한·가드
+    if not wrk:
+        fail("worker/kongcare-ai-worker.js: 파일이 없습니다")
+    for need, label in (
+        ("generativelanguage.googleapis.com", "Gemini 호환"),
+        ("integrate.api.nvidia.com", "NVIDIA NIM 호환"),
+        ("api.mistral.ai", "Mistral 호환"),
+        ("export default", "Worker ES module 기본 export"),
+        ("async fetch(request, env)", "Worker fetch 핸들러"),
+        ("/health", "헬스 체크 경로"),
+        ("/chat", "대화 경로"),
+        ("Access-Control-Allow-Origin", "CORS 허용"),
+        ("BRIDGE_TOKEN", "브릿지 토큰 인증"),
+        ("MAX_BODY_BYTES = 1024", "요청 ≤1KB 계약"),
+        ("RATE_LIMIT", "IP 요청 제한"),
+        ("maskPII", "서버 2차 마스킹"),
+        ("cleanReply", "응답 정리·가드"),
+        ("담당 의료진에게 확인해 주세요", "의료 가드레일"),
+        ("119", "응급 119 안내"),
+        ("App 119" if False else "반드시 한국어만", "한국어 100% 시스템 프롬프트"),
+        ("120자 이내", "답변 1~2문장 ≤120자 프롬프트"),
+        ("지어내지 않는다", "모르는 사실 지어내기 금지"),
+    ):
+        if need not in wrk:
+            fail(f"worker/kongcare-ai-worker.js: v3.6 {label}('{need}')가 없습니다")
+    if "providerList" not in wrk or "PROVIDER_ORDER" not in wrk:
+        fail("worker/kongcare-ai-worker.js: 무료 제공자 순차 폴백(PROVIDER_ORDER)이 없습니다")
+    if not wrk_rd or "wrangler" not in wrk_rd:
+        fail("worker/README.md: 배포 안내가 없습니다")
+
+    # 4) 아라 오프라인 대화 흐름 확장 (js/ara.js)
+    for need, label in (
+        ("var CHAT_MAX = 120", "대화 흐름 상한 120자"),
+        ("function chatFlowResponse", "대화 흐름 확장"),
+        ("CRISIS_RE", "위기 신호 대응"),
+        ("ALARM_RE", "몸 힘듦 공감"),
+        ("FILLER_RE", "말꼬리·흐린 말 패턴"),
+        ("FILLER_Q_RE", "흐린 의문형 패턴"),
+        ("recentTurns", "대화 직전 3턴 기억"),
+        ("if (ctx.recentTurns.length > 3) ctx.recentTurns = ctx.recentTurns.slice(-3)", "3턴 상한"),
+        ("'chatFlow'", "chatFlow 의도"),
+        ("다녀왔", "투석 전후 컨디션"),
+        ("여수시 장애인 일자리", "여수 일자리 맥락"),
+        ("여수한국병원", "여수 병원 맥락"),
+        ("109 자살예방상담", "위기 상담 번호"),
+        ("r.shadow = true", "못 알아들음 → 익명 큐 대상 표시"),
+        ("의사 직전 3턴" if False else "chatFlowResponse(q, context, 'early')", "복지 항목보다 먼저 받아치는 대화 흐름"),
+        ("chatFlowResponse(q, context, 'late')", "전역 의도 뒤 말꼬리 대화 흐름"),
+    ):
+        if need not in ara:
+            fail(f"js/ara.js: v3.6 {label}('{need}')가 없습니다")
+    med = (knowledge.get("guardrails") or {}).get("medical") or []
+    medtext = json.dumps(med, ensure_ascii=False)
+    if "투석량" not in medtext or "투석" not in medtext:
+        fail("data/ara_knowledge.json: 투석량·투석 시간 조절 의료 가드레일이 없습니다")
+    if len(med) < 9:
+        fail(f"data/ara_knowledge.json: 의료 가드레일이 9개 미만입니다 — {len(med)}개")
+
+    # 5) 설정·동의 게이트 (index.html + js/app.js)
+    for need, label in (
+        ('id="setAiBrain"', "무료 AI 설정 칸"),
+        ('id="aiBrainToggle"', "무료 AI 토글"),
+        ('id="setAiBrainUrl"', "무료 AI 주소 입력"),
+        ('id="setAiBrainToken"', "무료 AI 토큰 입력(선택)"),
+        ('id="aiBrainTestBtn"', "연결 테스트 버튼"),
+        ('id="aiBrainSaveBtn"', "저장 버튼"),
+        ('id="aiBrainWarn"', "혼합콘텐츠 경고 칸"),
+        ('id="aiBrainMsg"', "상태 메시지"),
+        ('id="shadowQueueInfo"', "익명 질문 패턴 상태"),
+        ('id="shadowQueueClearBtn"', "익명 질문 패턴 비우기"),
+        ("아라 무료 AI 대화 두뇌 (선택)", "설정 칸 제목(선택 표기)"),
+    ):
+        if need not in html:
+            fail(f"index.html: v3.6 {label}('{need}')가 없습니다")
+    if '<input type="checkbox" id="aiBrainToggle">' not in html:
+        fail("index.html: 무료 AI 토글이 기본 꺼짐(checked 없음)이 아닙니다")
+    box = html[html.find('id="setAiBrain"'):html.find('<!-- 4. 가족 초대·보호자 -->')]
+    if 'type="tel"' in box or 'name="phone"' in box or '주민등록번호' in box:
+        fail("index.html: 무료 AI 설정 칸에 개인정보 입력칸이 있습니다")
+    for need, label in (
+        ("function renderAiBrainSettings", "무료 AI 설정 렌더"),
+        ("function onAiBrainToggle", "토글 처리"),
+        ("function onAiBrainSave", "저장 처리"),
+        ("function onAiBrainTest", "연결 테스트"),
+        ("function aiBrainConsentSheet", "외부 전송 동의 창"),
+        ("function hasAiBrainConsent", "동의 게이트"),
+        ("'무료 AI로 질문을 보내도 될까요?'", "첫 켤 때 동의 문구"),
+        ("aiBrain: 'kc.aiBrain'", "무료 AI 설정 저장 키"),
+        ("aiBrainConsent: 'kc.aiBrainConsent'", "동의 저장 키"),
+        ("KongCareShadowQueue", "익명 질문 패턴 큐 연결"),
+        ("aiBrain:changed", "설정 변경 이벤트"),
+    ):
+        if need not in app:
+            fail(f"js/app.js: v3.6 {label}('{need}')가 없습니다")
+    for need, label in (
+        ("KongCareAiBrain", "무료 AI 클라이언트 연결"),
+        ("KongCareShadowQueue", "익명 큐 연결"),
+        ("function aiBrainActive", "기본 OFF 판정"),
+        ("function aiBrainTurn", "무료 AI 대화 턴"),
+        ("function buildBrainResponse", "무료 AI 응답 카드"),
+        ("function enqueueShadow", "못 알아들은 질문 큐 적재"),
+        ("isConversationalIntent", "대화 흐름만 무료 AI로 전송"),
+        ("aiBrain:changed", "설정 변경 구독"),
+        ("getAiBrainState", "무료 AI 상태 노출"),
+        ("kc.aiBrain", "저장된 무료 AI 설정 읽기"),
+        ("kc.aiBrainConsent", "동의 확인"),
+        ("source === 'cloud'", "무료 AI 성공 경로"),
+        ("brain-fallback", "실패 시 로컬 폴백 경로"),
+    ):
+        if need not in blk:
+            fail(f"blocks/ara-ai/block.js: v3.6 {label}('{need}')가 없습니다")
+    if "if (resp.intent === 'unknown') enqueueShadow(q" not in blk and "resp.intent === 'unknown') enqueueShadow" not in blk:
+        fail("blocks/ara-ai/block.js: 못 알아들은 질문을 익명 큐에 넣는 분기가 없습니다")
+
+    # 6) 전화 통화 UI — 말하기 창 하단 동그란 전화/말하기 버튼 + 동그란 ✕(통화 끊기·닫기), 위쪽 중복 X·네모 버튼 제거
+    vf = html[html.find('id="voiceFull"'):html.find('id="sheetBack"')]
+    if 'id="vfClose"' in vf:
+        fail("index.html: 말하기 창 위쪽 중복 닫기(vfClose)가 남아 있습니다")
+    if 'vf-callbar' not in vf or 'vf-call-btn' not in vf or 'vf-hang-btn' not in vf:
+        fail("index.html: 말하기 창 하단 전화 통화 버튼(vf-callbar·vf-call-btn·vf-hang-btn)이 없습니다")
+    if 'href="#i-phone"' not in vf:
+        fail("index.html: 말하기 창 전화기 아이콘이 없습니다")
+    if 'class="btn vf-toggle"' in vf or 'class="btn ghost" id="vfDone"' in vf:
+        fail("index.html: 말하기 창에 옛 네모 [말하기 멈추기]·[닫기] 버튼이 남아 있습니다")
+    for need in (".vf-callbar", ".vf-call-btn", ".vf-hang-btn", ".sr-only", ".ai-brain-box", ".shadow-queue"):
+        if need not in css:
+            fail(f"assets/styles.css: v3.6 스타일 '{need}' 가 없습니다")
+    def _rule_has(sel, needles):
+        m = re.search(re.escape(sel) + r"\{([^}]*)\}", css)
+        return bool(m) and all(n in m.group(1) for n in needles)
+    if not (_rule_has(".vf-call-btn", ["border-radius:50%", "min-width:56px", "min-height:56px"])
+            and _rule_has(".vf-hang-btn", ["border-radius:50%", "min-width:56px", "min-height:56px"])):
+        fail("assets/styles.css: 전화 통화 버튼이 동그란 모양·터치 56px 이상이 아닙니다")
+    if "vfEl('vfToggleLabel')" not in blk:
+        fail("blocks/ara-ai/block.js: 말하기 버튼 라벨(vfToggleLabel) 갱신이 없습니다")
+
+    # 7) 시험 항목·문서 존재
+    for need in ("v36-ai-brain", "v36-chat-context", "v36-shadow-queue", "v36-voice-call-ui", "RED-40", "RED-41", "RED-42", "RED-43", "RED-44", "RED-45"):
+        if need not in tests:
+            fail(f"tests/test_v3.py: v3.6 시험 항목 '{need}' 가 없습니다")
+    for doc in ("docs/V360_GUIDE.md", "docs/V360_CROSSCHECK.md"):
+        if not os.path.exists(os.path.join(ROOT, doc)):
+            fail(f"{doc}: v3.6 문서가 없습니다")
 
 
 def main():
@@ -1692,6 +1909,7 @@ def main():
     check_v341(info, rules, knowledge)
     check_v35(info, rules, knowledge)
     check_v351(info, rules, knowledge)
+    check_v36(info, rules, knowledge)
     if with_links:
         check_links(info, news)
 

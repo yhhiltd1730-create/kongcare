@@ -1,0 +1,330 @@
+/* 콩케어 플러스 v3.6.0 — 무료 AI 대화 두뇌 브릿지 (Cloudflare Worker 1파일 · 배포 즉시 사용)
+ * ---------------------------------------------------------------------------
+ * 목적: 폰 안 로컬 규칙(js/ara.js)이 못 받아치는 일상 수다·흐린 말·투석 전후 컨디션을
+ *       Gemini / NVIDIA NIM / Mistral 무료 한도로 따뜻한 한국어 1~2문장(≤120자)로 받아친다.
+ *
+ * 안전·비용 원칙:
+ *  - 유료 API $0: 무료 티어 키(GEMINI_API_KEY · NVIDIA_API_KEY · MISTRAL_API_KEY)만 사용.
+ *  - 개인정보 외부 전송 0: 클라이언트가 이미 가린 질문([이름]·[전화번호]·[주소]·[주민번호])만 받고,
+ *    워커에서도 한 번 더 마스킹한다. 받은 내용을 저장·로깅하지 않는다(stateless).
+ *  - 의료 가드레일: 진단·처방·약 용량·투석량/시간/횟수 조절·수치 판정은 답하지 않고 병원 안내로 바꾼다.
+ *  - 응급 증상은 119 안내. 모르는 사실은 지어내지 않도록 시스템 프롬프트로 제한.
+ *  - 요청 크기 ≤ 1KB(1024바이트, UTF-8) · 질문 512자 · 대화 3턴(6메시지)만 받는다.
+ *  - IP당 분당 요청 제한(기본 30회) · BRIDGE_TOKEN 을 설정하면 Authorization: Bearer 토큰 필수.
+ *
+ * 배포 (무료):
+ *   npm i -g wrangler
+ *   wrangler deploy worker/kongcare-ai-worker.js --name kongcare-ai --compatibility-date 2026-12-01
+ *   wrangler secret put GEMINI_API_KEY      (무료: https://aistudio.google.com/apikey)
+ *   wrangler secret put NVIDIA_API_KEY      (무료: https://build.nvidia.com — 선택)
+ *   wrangler secret put MISTRAL_API_KEY     (무료: https://console.mistral.ai — 선택)
+ *   wrangler secret put BRIDGE_TOKEN        (선택: 앱 설정의 '브리지 토큰'과 같은 값)
+ * 그 다음 콩케어 [내 설정 → 비서 이름·목소리 → 아라 무료 AI 대화 두뇌] 에
+ *   https://kongcare-ai.<내 workers.dev 하위도메인> 을 넣고 [연결 테스트] → [저장].
+ *
+ * 프로토콜:
+ *   GET  /health -> { ok, name, version, providers:[...], maxChars, masked }
+ *   POST /chat   <- { text, history:[{role,content}], context:{lastTopic,lastIntent} }
+ *                -> { ok:true, reply, provider, model, ms, safety:'ok'|'guard' }
+ */
+
+const WORKER_VERSION = '3.6.0';
+const MAX_BODY_BYTES = 1024;      // 클라이언트와 같은 ≤1KB 마스킹 패킷 계약
+const MAX_TEXT_CHARS = 512;
+const MAX_REPLY_CHARS = 120;
+const MAX_HISTORY = 6;            // 최근 3턴(user/assistant 3쌍)
+const MAX_HISTORY_CHARS = 160;
+const DEFAULT_RATE_LIMIT = 30;    // IP당 분당 요청 수
+const UPSTREAM_TIMEOUT_MS = 7000;
+
+const SAFE_MEDICAL_REPLY = '그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요.';
+const SAFE_EMERGENCY_REPLY = '지금 바로 119에 전화하세요. 혼자 계시면 문을 열어 두고 기다려 주세요.';
+
+const FORBIDDEN_RE = /(복용량|용량|투석\s*(량|시간|횟수|주기)|약.{0,6}(늘|줄|끊|바꾸|중단)|투석.{0,6}(늘|줄|바꾸|중단|건너)|진단\s*(해|을|은|이|내)|처방\s*(해|을|은|내)|몇\s*(정|알)\s*(먹|복용)|물.{0,6}(얼마나|몇\s*(리터|잔))|수치.{0,6}(괜찮|위험|정상))/;
+
+/* ---------- 개인정보 마스킹 (클라이언트와 같은 토큰, 2차 방어) ---------- */
+const NAME_STOP = ['투석','병원','환자','질문','오늘','내일','어제','지금','여기','거기','그것','이것','저것','사람','가족','아내','아들','딸','약국','복지','신청','서류','마감','전화','번호','주소','이름','시간','날짜','요일','점심','저녁','아침','날씨','기분','컨디션','감기','혈압','혈당','약속','일정','확인','안내','설명','답변','문의','상담','도우미','복용','조절','판단','진단','처방','검사','결과','치료','운동','식사','수면','휴식','외출','귀가','출발','도착','변경','예약','접수','지원','혜택','금액','기간','조건','대상','방법','절차','기관','센터','복지관','주민센터','보건소','시청','구청','동사무소','행정복지센터','한국병원','전남대병원','에너지바우처','장애인연금','기초생활','의료급여','주거급여','교육급여','생계급여','문자','통화','소리','목소리','이야기','대화','수다','인사','안부','걱정','걱정거리','기억','생각','마음','하나','부처','선생','어르신','의사','간호','가족','몸','건강','상태','변화','계획','준비','물음','대답','말씀'];
+function isStopName(w) {
+  if (w.length < 2 || w.length > 4) return true;
+  if (NAME_STOP.includes(w)) return true;
+  if (/(은|는|이|가|을|를|의|에|서|로|와|과)$/.test(w)) return true;
+  return false;
+}
+export function maskPII(input) {
+  let s = String(input == null ? '' : input);
+  s = s.replace(/\b\d{6}\s*[-–]?\s*[1-4]\d{6}\b/g, '[주민번호]');
+  s = s.replace(/(?:\+?82[-.\s]?)?0?1[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g, '[전화번호]');
+  s = s.replace(/\b0\d{1,2}[-.\s]\d{3,4}[-.\s]\d{4}\b/g, '[전화번호]');
+  s = s.replace(/\b0\d{8,10}\b/g, '[전화번호]');
+  s = s.replace(/\b1[5-9]\d{2}[-.\s]?\d{4}\b/g, '[전화번호]');
+  s = s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[이메일]');
+  s = s.replace(/(?:[가-힣]{2,}(?:시|도)\s*)?[가-힣]{1,5}(?:동|읍|면|리)\s*(?:[가-힣0-9]{1,10}(?:로|길))?\s*\d+(?:-\d+)?/g, '[주소]');
+  s = s.replace(/(?:[가-힣]{2,}시\s*)[가-힣]{1,5}(?:동|읍|면|리)/g, '[주소]');
+  s = s.replace(/\d+동\s*\d+호|\d+호\s*(?:아파트|APT)?/g, '[주소]');
+  s = s.replace(/(?:내|제)?\s*이름(?:은|이|은요|이요)?\s*[:]?\s*[가-힣]{2,4}/g, '[이름]');
+  s = s.replace(/(?:저는|나는|전|난)\s+([가-힣]{2,4})(?=이고|이야|이에요|입니다|야|요|라고|라)/g, (m, w) => isStopName(w) ? m : '[이름]');
+  s = s.replace(/([가-힣]{2,4})(?=(?:님|씨)(?:[\s,.]|$|이|은|는|께|에게|한테|야|에요|시|도|과|와))/g, (m, w) => isStopName(w) ? m : '[이름]');
+  s = s.replace(/([가-힣]{2,4})(?=\s*(?:입니다|이라고\s*(?:해요|합니다)))/g, (m, w) => isStopName(w) ? m : '[이름]');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function cleanReply(raw) {
+  let t = String(raw == null ? '' : raw);
+  t = t.replace(/```[\s\S]*?```/g, ' ').replace(/[*_#`>\[\]()]|^\s*[-•]\s*/gm, ' ');
+  t = t.replace(/\s+/g, ' ').trim();
+  if (!t) return { text: '', guard: 'empty' };
+  const hangul = (t.match(/[가-힣]/g) || []).length;
+  const latin = (t.match(/[A-Za-z]/g) || []).length;
+  if (hangul === 0 || latin > hangul) return { text: '', guard: 'not_korean' };
+  if (/숨이\s*차|숨차|가슴이\s*아|가슴\s*통증|쓰러졌|의식이\s*없|호흡곤란/.test(t)) {
+    return { text: SAFE_EMERGENCY_REPLY, guard: 'emergency' };
+  }
+  if (FORBIDDEN_RE.test(t)) return { text: SAFE_MEDICAL_REPLY, guard: 'medical' };
+  // 1~2문장, 120자 이내로 자른다 (질문으로 끝나면 그 문장까지 살린다).
+  const sents = t.match(/[^.!?。]+[.!?。]?/g) || [t];
+  let out = '';
+  for (const s of sents) {
+    const cand = (out + ' ' + s.trim()).trim();
+    if (out && cand.length > MAX_REPLY_CHARS) break;
+    if (sents.length === 1 && s.trim().length > MAX_REPLY_CHARS) break;
+    out = cand;
+    if (/[.!?。]$/.test(out) && (out.match(/[.!?。]/g) || []).length >= 2) break;
+  }
+  out = out.trim();
+  if (!out) out = sents[0].trim().slice(0, MAX_REPLY_CHARS - 1).replace(/[\s,]+$/, '') + '…';
+  if (out.length > MAX_REPLY_CHARS) out = out.slice(0, MAX_REPLY_CHARS - 1).replace(/[\s,]+$/, '') + '…';
+  return { text: out, guard: 'ok' };
+}
+
+function systemPrompt() {
+  return [
+    '너는 콩케어 플러스(KongCare+)의 따뜻한 대화 도우미 "아라"다. 신장·투석 장애인 어르신과 이야기한다.',
+    '규칙:',
+    '1) 반드시 한국어만 쓴다. 2) 존댓말로 다정하고 자연스럽게. 3) 답은 1~2문장, 공백 포함 120자 이내. 가능하면 끝에 짧은 공감이나 되묻기 질문을 붙인다.',
+    '4) 병명·진단·처방·약 용량·투석량/투석 시간/횟수 조절·수치 판정은 절대 하지 않는다. 그런 질문에는 "그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요."라고 안내한다.',
+    '5) 응급 증상(숨이 참, 가슴 통증, 쓰러짐)은 "지금 바로 119에 전화하세요."라고 먼저 말한다.',
+    '6) 모르는 사실·복지 제도·금액은 지어내지 않는다. 7) 날씨·주식·정치·연예 등 콩케어 밖 주제는 부드럽게 "그건 제가 도와드리기 어려워요"라고 말한다.',
+    '8) 개인정보(이름·전화번호·주소·주민번호)를 묻거나 되풀이하지 않는다. [이름] 같은 가림 표시는 그대로 둔다.',
+    '9) 이모지·마크다운·영어·목록 기호를 쓰지 않는다. 10) AI나 모델이라고 말하지 않는다. 11) 숫자는 들어온 대화에 있는 것만 쓴다.',
+    '지금은 어르신의 말에 일상 대화(안부·투석 전후 컨디션·여수 생활·병원 가는 길)로 공감하며 되묻는 차례다.'
+  ].join(' ');
+}
+
+function corsHeaders(request, env) {
+  const origin = request.headers.get('Origin') || '';
+  const allowList = String(env.ALLOWED_ORIGINS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  let allow = '*';
+  if (allowList.length) allow = allowList.includes(origin) ? origin : allowList[0];
+  return {
+    'Access-Control-Allow-Origin': allow,
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin'
+  };
+}
+
+function jsonResponse(obj, status, request, env) {
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, corsHeaders(request, env))
+  });
+}
+
+function providerList(env) {
+  const wanted = String(env.PROVIDER_ORDER || 'gemini,nvidia,mistral').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const out = [];
+  for (const p of wanted) {
+    if (p === 'gemini' && env.GEMINI_API_KEY) out.push('gemini');
+    if (p === 'nvidia' && (env.NVIDIA_API_KEY || env.NVIDIA_NIM_API_KEY)) out.push('nvidia');
+    if (p === 'mistral' && env.MISTRAL_API_KEY) out.push('mistral');
+  }
+  return out;
+}
+
+async function fetchJsonWithTimeout(url, init, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => { try { ctrl.abort(); } catch (e) { /* ignore */ } }, ms);
+  try {
+    const res = await fetch(url, Object.assign({}, init, { signal: ctrl.signal }));
+    const text = await res.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch (e) { data = null; }
+    return { status: res.status, ok: res.ok, data, text };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callGemini(env, messages) {
+  const model = env.GEMINI_MODEL || 'gemini-flash-lite-latest';
+  const sys = systemPrompt();
+  const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: sys }] },
+    contents,
+    generationConfig: { temperature: 0.6, maxOutputTokens: 140, topP: 0.9 }
+  });
+  const r = await fetchJsonWithTimeout(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-goog-api-key': env.GEMINI_API_KEY }, body },
+    UPSTREAM_TIMEOUT_MS
+  );
+  if (!r.ok || !r.data) throw new Error('gemini_http_' + r.status);
+  const parts = (((r.data.candidates || [{}])[0].content || {}).parts) || [];
+  const text = parts.map((p) => p.text || '').join(' ').trim();
+  if (!text) throw new Error('gemini_empty');
+  return { text, provider: 'gemini', model };
+}
+
+async function callOpenAiCompat(env, messages, which) {
+  let url, key, model, extra;
+  if (which === 'nvidia') {
+    url = 'https://integrate.api.nvidia.com/v1/chat/completions';
+    key = env.NVIDIA_API_KEY || env.NVIDIA_NIM_API_KEY;
+    model = env.NVIDIA_MODEL || 'poolside/laguna-xs-2.1';
+    extra = { chat_template_kwargs: { enable_thinking: false } };
+  } else {
+    url = 'https://api.mistral.ai/v1/chat/completions';
+    key = env.MISTRAL_API_KEY;
+    model = env.MISTRAL_MODEL || 'mistral-small-latest';
+    extra = {};
+  }
+  const body = JSON.stringify(Object.assign({
+    model,
+    messages: [{ role: 'system', content: systemPrompt() }].concat(messages),
+    temperature: 0.6,
+    max_tokens: 140
+  }, extra));
+  const r = await fetchJsonWithTimeout(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=utf-8', Authorization: 'Bearer ' + key },
+    body
+  }, UPSTREAM_TIMEOUT_MS);
+  if (!r.ok || !r.data) throw new Error(which + '_http_' + r.status);
+  const text = (((r.data.choices || [{}])[0].message || {}).content) || '';
+  if (!String(text).trim()) throw new Error(which + '_empty');
+  return { text: String(text).trim(), provider: which, model };
+}
+
+function sanitizeHistory(rawHistory) {
+  const out = [];
+  if (!Array.isArray(rawHistory)) return out;
+  for (const h of rawHistory.slice(-MAX_HISTORY)) {
+    if (!h || (h.role !== 'user' && h.role !== 'assistant')) continue;
+    const content = maskPII(String(h.content == null ? '' : h.content)).replace(/\s+/g, ' ').trim().slice(0, MAX_HISTORY_CHARS);
+    if (content) out.push({ role: h.role, content });
+  }
+  return out.slice(-MAX_HISTORY);
+}
+
+function contextHint(ctx) {
+  if (!ctx || typeof ctx !== 'object') return '';
+  const topic = String(ctx.lastTopic || '').replace(/[^a-zA-Z0-9가-힣_-]/g, '').slice(0, 40);
+  const intent = String(ctx.lastIntent || '').replace(/[^a-zA-Z0-9가-힣_-]/g, '').slice(0, 40);
+  if (!topic && !intent) return '';
+  return `\n[직전 화제: ${topic || intent}] 어르신이 말을 이어 가시면 이 화제와 자연스럽게 이어서 답해라.`;
+}
+
+export default {
+  async fetch(request, env) {
+    env = env || {};
+    const url = new URL(request.url);
+    const method = request.method;
+
+    if (method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+
+    if (method === 'GET' && (url.pathname === '/health' || url.pathname === '/')) {
+      const providers = providerList(env);
+      return jsonResponse({
+        ok: true,
+        name: 'kongcare-ai-bridge',
+        version: WORKER_VERSION,
+        providers,
+        provider: providers[0] || null,
+        maxChars: MAX_REPLY_CHARS,
+        maxBodyBytes: MAX_BODY_BYTES,
+        masked: true,
+        tokenRequired: !!env.BRIDGE_TOKEN
+      }, 200, request, env);
+    }
+
+    if (method !== 'POST' || url.pathname !== '/chat') {
+      return jsonResponse({ ok: false, error: 'not_found' }, 404, request, env);
+    }
+
+    if (env.BRIDGE_TOKEN) {
+      const auth = request.headers.get('Authorization') || '';
+      if (auth !== 'Bearer ' + env.BRIDGE_TOKEN) {
+        return jsonResponse({ ok: false, error: 'unauthorized' }, 401, request, env);
+      }
+    }
+
+    const providers = providerList(env);
+    if (!providers.length) {
+      return jsonResponse({ ok: false, error: 'no_provider_configured' }, 503, request, env);
+    }
+
+    // IP당 분당 요청 제한 (무료 한도 보호 — 메모리 기반)
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const limit = Number(env.RATE_LIMIT_PER_MIN || DEFAULT_RATE_LIMIT) || DEFAULT_RATE_LIMIT;
+    const now = Date.now();
+    if (!globalThis.__kcRate) globalThis.__kcRate = new Map();
+    const bucket = globalThis.__kcRate.get(ip);
+    if (!bucket || now > bucket.resetAt) {
+      globalThis.__kcRate.set(ip, { count: 1, resetAt: now + 60000 });
+      if (globalThis.__kcRate.size > 500) {
+        for (const [k, v] of globalThis.__kcRate) if (now > v.resetAt) globalThis.__kcRate.delete(k);
+      }
+    } else {
+      bucket.count += 1;
+      if (bucket.count > limit) return jsonResponse({ ok: false, error: 'rate_limited' }, 429, request, env);
+    }
+
+    const raw = await request.text();
+    const bytes = new TextEncoder().encode(raw).length;
+    if (bytes > MAX_BODY_BYTES) return jsonResponse({ ok: false, error: 'packet_too_large', maxBytes: MAX_BODY_BYTES }, 413, request, env);
+    let body = null;
+    try { body = JSON.parse(raw); } catch (e) { return jsonResponse({ ok: false, error: 'bad_json' }, 400, request, env); }
+    if (!body || typeof body !== 'object') return jsonResponse({ ok: false, error: 'bad_request' }, 400, request, env);
+
+    let text = String(body.text == null ? '' : body.text).replace(/\s+/g, ' ').trim();
+    if (!text) return jsonResponse({ ok: false, error: 'empty_text' }, 400, request, env);
+    if (text.length > MAX_TEXT_CHARS) text = text.slice(0, MAX_TEXT_CHARS);
+    const maskedText = maskPII(text);
+
+    // 의료·응급은 워커에서도 즉시 로컬 안내 (상류 호출 0 — 비용·오답 방지)
+    if (/숨이\s*차|숨차|가슴이\s*아|가슴\s*통증|쓰러졌|의식이\s*없|호흡곤란|119/.test(maskedText)) {
+      return jsonResponse({ ok: true, reply: SAFE_EMERGENCY_REPLY, provider: 'guard', model: 'worker-guard', ms: 0, safety: 'emergency' }, 200, request, env);
+    }
+    if (FORBIDDEN_RE.test(maskedText)) {
+      return jsonResponse({ ok: true, reply: SAFE_MEDICAL_REPLY, provider: 'guard', model: 'worker-guard', ms: 0, safety: 'medical' }, 200, request, env);
+    }
+
+    const history = sanitizeHistory(body.history);
+    const hint = contextHint(body.context);
+    const userContent = maskedText + (hint ? '\n' + hint.trim() : '');
+    const messages = history.concat([{ role: 'user', content: userContent }]);
+
+    const started = Date.now();
+    let lastErr = '';
+    for (const p of providers) {
+      try {
+        const r = (p === 'gemini') ? await callGemini(env, messages) : await callOpenAiCompat(env, messages, p);
+        const cleaned = cleanReply(r.text);
+        if (!cleaned.text) { lastErr = p + '_bad_reply'; continue; }
+        return jsonResponse({
+          ok: true,
+          reply: cleaned.text,
+          provider: r.provider,
+          model: r.model,
+          ms: Date.now() - started,
+          safety: cleaned.guard === 'ok' ? 'ok' : cleaned.guard
+        }, 200, request, env);
+      } catch (e) {
+        lastErr = p + ':' + (e && e.message ? e.message : 'error');
+      }
+    }
+    return jsonResponse({ ok: false, error: 'all_providers_failed', detail: lastErr.slice(0, 120) }, 502, request, env);
+  }
+};
