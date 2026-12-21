@@ -1,11 +1,11 @@
 {
   "receipt": "KONGCARE-V3-SELFTEST",
-  "generatedAt": "2026-12-22T00:12:33.038016+09:00",
-  "durationSeconds": 193.76,
+  "generatedAt": "2026-12-22T00:35:47.094854+09:00",
+  "durationSeconds": 194.61,
   "result": "PASS",
   "summary": {
-    "total": 377,
-    "passed": 377,
+    "total": 380,
+    "passed": 380,
     "failed": 0
   },
   "groups": {
@@ -213,12 +213,16 @@
       "passed": 2,
       "failed": 0
     },
+    "v34-eq": {
+      "passed": 5,
+      "failed": 0
+    },
     "v34-tikitaka": {
       "passed": 4,
       "failed": 0
     },
     "v34-critter": {
-      "passed": 7,
+      "passed": 5,
       "failed": 0
     },
     "RED-31 (절전복귀)": {
@@ -338,8 +342,8 @@
     "external_requests": []
   },
   "sha256": {
-    "index.html": "97cc34171f4e2223b2b798a9c5017d46b571c6c485e2b692b764333f2a288c37",
-    "assets/styles.css": "b8b8ef9610a9bd86d42e4dd4f975c4a9b76b1ea348561b9e7a133da59b20af07",
+    "index.html": "7f0396fb0f04ca4cae4c47d3cbe2170f54f29eaa41ba5b642fa1c76f894636a1",
+    "assets/styles.css": "86122ba64f2621b1fe56fe66412a525bb51bac2eb03911debc9303aa0216fc47",
     "js/core.js": "52d3f248754627ef289ec012fe7db8797e61d795e504f9cb2e11a9de1115b6cc",
     "js/family.js": "095287ef4388c6f154eecd58073189879f8c54dca9744e27e13d1d265bc0ccac",
     "js/app.js": "999b036363a084a8905b31a91e7f7403989b5a63aef776a8d221c962d1ddd104",
@@ -347,7 +351,7 @@
     "js/calculator.js": "0186f389e31542929c04e41ca559b4ba62092f623c829abcb97b8b14e74ae3e3",
     "blocks/manifest.json": "118308656289dc9cb3b65061413471cba415e9ba384d8b3afed1018cfc4f4594",
     "blocks/welfare-calc/block.js": "c9249c307b0948b078d7f0e7a1088dfcc67e3300625906774ec18888e6960d0b",
-    "blocks/ara-ai/block.js": "c5c165b2ec0c0e7f99902e0d0fe2c4e4f5f6a7aad31eec69c2c3809c203a1172",
+    "blocks/ara-ai/block.js": "a7f326e75784badb6b90058ab1cc550ca638bb03bfa650fed754b4f1c36870d8",
     "blocks/hospital-link/block.js": "23333795e92a60c4fde7e8064dff08af7d1e4f120ba5c02da0b59d1d6f1208e6",
     "blocks/medication/block.js": "e4a71615db853a7a14ca3b2a85891af46cf843e032569b0f3b488807a46e141f",
     "blocks/lifestyle-trends/block.js": "c8761c257256a3c9c7266aa9cb4a6b17c3cb64cc3be80434ddad56a3f2a539c5",
@@ -365,7 +369,7 @@
     "sw.js": "43efc7bf9b3452f5d6ed909b939396643fdbf27dc65271c0c635573ad86633c8",
     "version.json": "75a53049a673e6c0693d74512f37ec4a3017964059d24cef3247bd6f0804ab8c",
     "manifest.webmanifest": "053b3241f7894238d9f711e853d2e28738932e254d0c6219757a1e085b366151",
-    "scripts/verify.py": "87f8529812d764c5409932b9d94767eb090d8ecadcaea3ca1ed668a0eebf926e"
+    "scripts/verify.py": "394494da05c4677144f4e0730a0cbbd94c4dad150a9c224124fd2c9b143771f6"
   },
   "tests": [
     {
@@ -1200,7 +1204,7 @@
       "group": "privacy",
       "name": "계산기 입력값을 localStorage에 저장하지 않음",
       "ok": true,
-      "detail": "['kc.guideMode', 'kc.taxiLink', 'kc.blocksManifest', 'kc.noticeVer', 'kc.font', 'kc.contrast', 'kc.townContacts', 'kc.info', 'kc.news', 'kc.hospitals', 'kc.ara', 'kc.tab', 'kc.rules', 'kc.infoVer', 'kc.moneySub']"
+      "detail": "['kc.guideMode', 'kc.taxiLink', 'kc.blocksManifest', 'kc.noticeVer', 'kc.font', 'kc.contrast', 'kc.townContacts', 'kc.news', 'kc.info', 'kc.hospitals', 'kc.ara', 'kc.tab', 'kc.rules', 'kc.infoVer', 'kc.moneySub']"
     },
     {
       "group": "calc-ui",
@@ -1344,7 +1348,7 @@
       "group": "ai-connect",
       "name": "① 피클 선택 → 기기 저장 + 공식 스토어 링크만 표시",
       "ok": true,
-      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T15:09:50.170Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
+      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T15:33:04.532Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
     },
     {
       "group": "ai-connect",
@@ -1788,7 +1792,7 @@
       "group": "v32-ui",
       "name": "콜택시 선택 카드 ①~④ · 특별교통수단 고지 · 3/4 카드 1899-1110 · 5분 알림 · 바우처 +1 · 통화 메모",
       "ok": true,
-      "detail": "special=True inter=True timer={'until': 1797866139783, 'minutes': 5} rides=1 log=1"
+      "detail": "special=True inter=True timer={'until': 1797867533611, 'minutes': 5} rides=1 log=1"
     },
     {
       "group": "v32-ui",
@@ -1936,9 +1940,9 @@
     },
     {
       "group": "v33-voice",
-      "name": "🎙 말하기 첫 탭 → 전체화면(v3.4 슬림 112px 원형 마이크·본문 20px·탭/앱바 숨김·200px 쨍한 노랑 제거)",
+      "name": "🎙 말하기 첫 탭 → 전체화면(v3.4 디자인 폴리싱: 상단 60px 컬러 캐릭터·중앙 7막대 이퀄라이저·하단 56dp+ 버튼·본문 20px·탭/앱바 숨김)",
       "ok": true,
-      "detail": "{'open': '1', 'w': 112, 'h': 112, 'heardFs': '20px', 'statusFs': '20px', 'bg': 'rgb(12, 47, 58)', 'tabVis': 'hidden', 'appVis': 'hidden', 'status': '동그란 버튼을 누르고 하고 싶은 말을 해 주세요'}"
+      "detail": "{'open': '1', 'eqN': 7, 'critW': 60, 'critTop': 73, 'toggleH': 63, 'heardFs': '20px', 'statusFs': '20px', 'bg': 'rgb(12, 47, 58)', 'tabVis': 'hidden', 'appVis': 'hidden', 'status': '아래 버튼을 누르고 말씀해 주세요'}"
     },
     {
       "group": "v33-voice",
@@ -1948,9 +1952,9 @@
     },
     {
       "group": "v33-voice",
-      "name": "허락 1탭 → 말하기 전체화면 복귀 + 자동 음성 인식(ko-KR) 시작·큰 버튼 '듣는 중' 전환",
+      "name": "허락 1탭 → 말하기 전체화면 복귀 + 자동 음성 인식(ko-KR) 시작·하단 버튼 '말하기 멈추기'·이퀄라이저 출렁임",
       "ok": true,
-      "detail": "{'open': '1', 'started': 1, 'lang': 'ko-KR', 'cls': 'vf-big listening', 'pr': 'true', 'toggle': '말하기 멈추기', 'status': '듣고 있어요… 하고 싶은 말을 해 주세요'}"
+      "detail": "{'open': '1', 'started': 1, 'lang': 'ko-KR', 'cls': 'btn vf-toggle listening', 'pr': 'true', 'eqAnim': 'vfEqListen', 'toggle': '말하기 멈추기', 'status': '듣고 있어요… 하고 싶은 말을 해 주세요'}"
     },
     {
       "group": "v33-voice",
@@ -2064,7 +2068,7 @@
       "group": "v32-beta",
       "name": "불편한 점 이 기기에 저장(kc.betaFeedback) — 저장만으로는 공유·전송 0",
       "ok": true,
-      "detail": "[{'id': 'bf-1797865872314', 'at': '2026-12-21T15:11:12.314Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
+      "detail": "[{'id': 'bf-1797867267193', 'at': '2026-12-21T15:34:27.193Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
     },
     {
       "group": "v32-beta",
@@ -2334,13 +2338,13 @@
       "group": "v331-android",
       "name": "휴대폰 크롬(412×915) 전화기 버튼 탭 → 통화 풀스크린 즉시 열림 + 상태 전환 + 클릭 제스처에서 음성 잠금 해제 발화",
       "ok": true,
-      "detail": "{'open': '1', 'mode': True, 'status': '마이크 허락을 기다리는 중… 아래 [네, 말해볼게요]를 눌러 주세요', 'consentShown': True, 'calls': [{'fn': 'speak', 'text': ' ', 't': 1797865909247}], 'unlockOk': True}"
+      "detail": "{'open': '1', 'mode': True, 'status': '마이크 허락을 기다리는 중… 아래 [네, 말해볼게요]를 눌러 주세요', 'consentShown': True, 'calls': [{'fn': 'speak', 'text': ' ', 't': 1797867303618}], 'unlockOk': True}"
     },
     {
       "group": "v331-android",
       "name": "[네, 말해볼게요] 클릭 제스처 안에서 첫 인사 즉시 발화(지연 150ms 이하)·발화→듣기 시작 순서·씹힘 0",
       "ok": true,
-      "detail": "delta=3 calls=['speak', 'sr.start']"
+      "detail": "delta=1 calls=['speak', 'sr.start']"
     },
     {
       "group": "v331-android",
@@ -2409,6 +2413,12 @@
       "detail": "{'state': 'listening', 'log': ['idle', 'speaking', 'listening'], 'crit': 'listening', 'cls': 'call-avatar kc-critter listening', 'attr': 'listening', 'bodyAttr': 'listening', 'htmlAttr': 'listening', 'critterStates': ['idle', 'speaking', 'listening'], 'status': '말씀하세요…', 'spoken': '지금 보고 계신 오늘에 대해 설명해 드릴게요. 어떤 점이 궁금하신가요?|'}"
     },
     {
+      "group": "v34-eq",
+      "name": "통화 화면 상단 컬러 캐릭터(60px·56~64px·상단 배치·민트/청록 그라데이션+코랄 볼터치) · 중앙 노란 네모 0 · 7막대 이퀄라이저가 listening에 출렁임",
+      "ok": true,
+      "detail": "{'w': 60, 'h': 60, 'top': 20, 'grad': True, 'cheek': True, 'svg': True, 'eqBars': 7, 'eqTop': 451, 'eqAnim': 'vfEqListen', 'oldYellow': False}"
+    },
+    {
       "group": "v34-tikitaka",
       "name": "1턴 '콜택시 알려줘' → listening→thinking→speaking→listening·문맥 lastTopic=taxi·lastTel=1588-0199·짧은 통화 응답(callReply)",
       "ok": true,
@@ -2452,21 +2462,33 @@
     },
     {
       "group": "v34-critter",
-      "name": "말하기 창 첫 진입 — 캐릭터 idle(data-voice-state·클래스)·장식 전용(aria-hidden·pointer-events none)·순수 SVG",
+      "name": "말하기 창 첫 진입 — 캐릭터 idle(data-voice-state·클래스)·장식 전용(aria-hidden·pointer-events none)·순수 SVG·상단 60px·민트/청록 그라데이션+코랄 볼터치",
       "ok": true,
-      "detail": "{'w': 112, 'h': 112, 'radius': '50%', 'bgImg': 'radial-gradient(circle at 32% 28%, rgb(28, 98, 116) 0%, rgb(18, 74, 88) 52%, rgb(14, 60, 73) 100%)', 'bgColor': 'rgba(0, 0, 0, 0)', 'layerBg': 'rgb(12, 47, 58)', 'statusFs': '20px', 'heardFs': '20px', 'statusCr': 12.168294981382596, 'heardCr': 13.492154575847538, 'critState': 'idle', 'critCls': 'vf-critter kc-critter idle', 'ariaHidden': 'true', 'pointer': 'none', 'critW': 84, 'critSvg': True, 'bgOldYellow': False}"
+      "detail": "{'eqBars': 7, 'eqW': 232, 'eqH': 96, 'eqCenterRatio': 0.483, 'critW': 60, 'critH': 60, 'critTop': 73, 'critState': 'idle', 'critCls': 'vf-critter kc-critter idle', 'ariaHidden': 'true', 'pointer': 'none', 'critSvg': True, 'critGrad': True, 'critCheek': True, 'layerBg': 'rgb(12, 47, 58)', 'statusFs': '20px', 'heardFs': '20px', 'statusCr': 12.168294981382596, 'heardCr': 13.492154575847538, 'toggleH': 63, 'doneH': 63, 'toggleCr': 9.660005898428684, 'doneCr': 9.99503210512722, 'toggleText': '말하기 시작', 'doneText': '닫기', 'oldYellow': False, 'idleAnim': 'none', 'barW': 8}"
     },
     {
-      "group": "v34-critter",
-      "name": "말하기 창 디자인·대비 — 112px 슬림 원형 마이크(200px 쨍한 노랑 제거)·본문 20px·배경 rgb(12,47,58)·상태/본문 대비 7:1 이상(실측)",
+      "group": "v34-eq",
+      "name": "말하기 창 디자인·대비 — 중앙 전축 이퀄라이저(7개 슬림 막대·노란 정지 네모 제거·화면 중앙 배치)·본문 20px·배경 rgb(12,47,58)·상태/본문 대비 7:1 이상(실측)",
       "ok": true,
-      "detail": "{'w': 112, 'h': 112, 'radius': '50%', 'bgImg': 'radial-gradient(circle at 32% 28%, rgb(28, 98, 116) 0%, rgb(18, 74, 88) 52%, rgb(14, 60, 73) 100%)', 'bgColor': 'rgba(0, 0, 0, 0)', 'layerBg': 'rgb(12, 47, 58)', 'statusFs': '20px', 'heardFs': '20px', 'statusCr': 12.168294981382596, 'heardCr': 13.492154575847538, 'critState': 'idle', 'critCls': 'vf-critter kc-critter idle', 'ariaHidden': 'true', 'pointer': 'none', 'critW': 84, 'critSvg': True, 'bgOldYellow': False}"
+      "detail": "{'eqBars': 7, 'eqW': 232, 'eqH': 96, 'eqCenterRatio': 0.483, 'critW': 60, 'critH': 60, 'critTop': 73, 'critState': 'idle', 'critCls': 'vf-critter kc-critter idle', 'ariaHidden': 'true', 'pointer': 'none', 'critSvg': True, 'critGrad': True, 'critCheek': True, 'layerBg': 'rgb(12, 47, 58)', 'statusFs': '20px', 'heardFs': '20px', 'statusCr': 12.168294981382596, 'heardCr': 13.492154575847538, 'toggleH': 63, 'doneH': 63, 'toggleCr': 9.660005898428684, 'doneCr': 9.99503210512722, 'toggleText': '말하기 시작', 'doneText': '닫기', 'oldYellow': False, 'idleAnim': 'none', 'barW': 8}"
     },
     {
-      "group": "v34-critter",
-      "name": "listening — 캐릭터 끄덕임 클래스·잔잔한 파동 링(vfWave/kcCritterWave)·마이크 listening 전환",
+      "group": "v34-eq",
+      "name": "하단 멈추기/닫기 버튼 — 터치 56dp 이상·대비 7:1 이상(실측)·간결한 라벨",
       "ok": true,
-      "detail": "{'critState': 'listening', 'critCls': 'vf-critter kc-critter listening', 'bigCls': 'vf-big listening', 'bigPr': 'true', 'wave': 'vfWave', 'critAnim': 'kcCritterWave', 'status': '듣고 있어요… 하고 싶은 말을 해 주세요'}"
+      "detail": "{'eqBars': 7, 'eqW': 232, 'eqH': 96, 'eqCenterRatio': 0.483, 'critW': 60, 'critH': 60, 'critTop': 73, 'critState': 'idle', 'critCls': 'vf-critter kc-critter idle', 'ariaHidden': 'true', 'pointer': 'none', 'critSvg': True, 'critGrad': True, 'critCheek': True, 'layerBg': 'rgb(12, 47, 58)', 'statusFs': '20px', 'heardFs': '20px', 'statusCr': 12.168294981382596, 'heardCr': 13.492154575847538, 'toggleH': 63, 'doneH': 63, 'toggleCr': 9.660005898428684, 'doneCr': 9.99503210512722, 'toggleText': '말하기 시작', 'doneText': '닫기', 'oldYellow': False, 'idleAnim': 'none', 'barW': 8}"
+    },
+    {
+      "group": "v34-eq",
+      "name": "listening — 이퀄라이저 7막대(vfEqListen) 출렁임·캐릭터 끄덕임·파동 링(kcCritterWave)·하단 버튼 '말하기 멈추기' 전환",
+      "ok": true,
+      "detail": "{'critState': 'listening', 'critCls': 'vf-critter kc-critter listening', 'toggleCls': 'btn vf-toggle listening', 'togglePr': 'true', 'eqAnim': 'vfEqListen', 'critAnim': 'kcCritterWave', 'status': '듣고 있어요… 하고 싶은 말을 해 주세요'}"
+    },
+    {
+      "group": "v34-eq",
+      "name": "이퀄라이저 상태별 keyframe — listening(vfEqListen)·speaking(vfEqSpeak)·thinking(vfEqThink)·idle 정지·막대별 위상 지연",
+      "ok": true,
+      "detail": "{'idle': 'none', 'thinking': 'vfEqThink', 'listening': 'vfEqListen', 'speaking': 'vfEqSpeak', 'delay4': '-0.08s', 'scaleListening': 'matrix(1, 0, 0, 0.4, 0, 0)'}"
     },
     {
       "group": "v34-critter",
@@ -2476,9 +2498,9 @@
     },
     {
       "group": "v34-critter",
-      "name": "prefers-reduced-motion — 캐릭터·파동 애니메이션 정지(animation-name none)",
+      "name": "prefers-reduced-motion — 캐릭터·파동·이퀄라이저 애니메이션 정지(animation-name none)",
       "ok": true,
-      "detail": "{'svg': 'none', 'wave': 'none'}"
+      "detail": "{'svg': 'none', 'wave': 'none', 'bar': 'none', 'barTf': 'none'}"
     },
     {
       "group": "v34-critter",
@@ -2616,7 +2638,7 @@
       "group": "RED-32 (터치지연)",
       "name": "RED-32: pointerdown 뒤 420ms 늦은 click에서도 클릭 시점 ≤150ms 인식 시작·listening 전환·중복 탭으로 두 번 시작 0(결함주입: 무반응이면 실패)",
       "ok": true,
-      "detail": "delta=1 starts=1 a=vf-big listening b={'starts': 1, 'status': '멈췄어요. 다시 말하려면 버튼을 눌러 주세요', 'pr': 'false', 'crit': 'idle'} errs=[]"
+      "detail": "delta=1 starts=1 a=btn vf-toggle listening b={'starts': 1, 'status': '멈췄어요. 다시 말하려면 버튼을 눌러 주세요', 'pr': 'false', 'crit': 'idle'} errs=[]"
     },
     {
       "group": "network",

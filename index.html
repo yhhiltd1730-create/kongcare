@@ -811,29 +811,66 @@
     <button type="button" class="call-round" id="callMin" aria-label="통화 화면 접기 (통화는 계속 이어져요)">
       <svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>
     </button>
+    <div class="call-id">
+      <span class="call-avatar kc-critter idle" id="callCritter" data-voice-state="idle" aria-hidden="true">
+        <svg viewBox="0 0 96 96" class="call-char kc-critter-svg" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="kcBodyCall" x1=".16" y1=".04" x2=".84" y2=".98">
+              <stop offset="0" stop-color="#c6fbe9"/>
+              <stop offset=".36" stop-color="#5ee0cb"/>
+              <stop offset=".72" stop-color="#22a0af"/>
+              <stop offset="1" stop-color="#127486"/>
+            </linearGradient>
+            <radialGradient id="kcGlowCall" cx=".32" cy=".22" r=".66">
+              <stop offset="0" stop-color="#ffffff" stop-opacity=".62"/>
+              <stop offset=".62" stop-color="#ffffff" stop-opacity=".14"/>
+              <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="kcCheekCall" cx=".42" cy=".38" r=".68">
+              <stop offset="0" stop-color="#ffc4b4"/>
+              <stop offset="1" stop-color="#ff7c6c"/>
+            </radialGradient>
+            <linearGradient id="kcLeafCall" x1=".15" y1=".1" x2=".85" y2=".9">
+              <stop offset="0" stop-color="#d2ffe0"/>
+              <stop offset="1" stop-color="#37c9aa"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="48" cy="87" rx="21" ry="3.4" fill="#06262e" opacity=".32"/>
+          <path d="M48 24c0-5 .2-9 1.4-14" fill="none" stroke="#4fd8c4" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M48.6 14.2c-5.2-5.6-12.6-4.6-15.4-.6 4.6 4.6 11 4.8 15.4.6Z" fill="url(#kcLeafCall)"/>
+          <path d="M49.6 11.8c3.8-6.8 11.4-7.6 15-4.2-3.4 5.4-10 6.6-15 4.2Z" fill="#2fbfa4"/>
+          <path d="M48 19c16.2 0 33 13 34 31 1 18.6-14.4 33.4-34 33.4S13 68.6 14 50c1-18 17.8-31 34-31Z" fill="url(#kcBodyCall)"/>
+          <path d="M48 19c16.2 0 33 13 34 31 1 18.6-14.4 33.4-34 33.4S13 68.6 14 50c1-18 17.8-31 34-31Z" fill="url(#kcGlowCall)"/>
+          <ellipse cx="48" cy="66" rx="21" ry="14" fill="#ffffff" opacity=".14"/>
+          <path d="M22 35c4-8 12-12 20-13" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>
+          <g class="kc-head">
+            <circle class="kc-eye" cx="37" cy="50" r="4.8" fill="#0c3a44"/>
+            <circle cx="38.7" cy="48.2" r="1.5" fill="#ffffff"/>
+            <circle class="kc-eye" cx="59" cy="50" r="4.8" fill="#0c3a44"/>
+            <circle cx="60.7" cy="48.2" r="1.5" fill="#ffffff"/>
+            <circle class="kc-cheek" cx="26" cy="60" r="6" fill="url(#kcCheekCall)"/>
+            <circle class="kc-cheek" cx="70" cy="60" r="6" fill="url(#kcCheekCall)"/>
+            <path class="kc-mouth" d="M40 62c3.8 5 12.2 5 16 0" fill="none" stroke="#0c3a44" stroke-width="3.6" stroke-linecap="round"/>
+          </g>
+          <g class="call-badge">
+            <circle cx="72" cy="74" r="12.5" fill="#0e4f63" stroke="#eafaf5" stroke-width="3.2"/>
+            <path d="M65.6 75.2c4-2.2 8.8-2.2 12.8 0l-1.6 2.5-2.9-1.1v-1.6c-1.2-.25-2.4-.25-3.6 0v1.6l-2.9 1.1-1.8-2.5Z" fill="#ffffff"/>
+          </g>
+        </svg>
+        <span class="kc-critter-wave" aria-hidden="true"></span>
+      </span>
+      <h2 class="call-name" id="callName">아라</h2>
+    </div>
     <button type="button" class="call-round" id="callExpand" aria-label="통화 화면 크게 보기" aria-pressed="false">
       <svg class="ico" aria-hidden="true"><use href="#i-expand"/></svg>
     </button>
   </div>
   <div class="call-center">
-    <span class="call-avatar kc-critter idle" id="callCritter" data-voice-state="idle" aria-hidden="true">
-      <svg viewBox="0 0 96 96" class="call-char kc-critter-svg">
-        <circle cx="48" cy="48" r="44" fill="#f4faf9"/>
-        <g class="kc-head">
-          <circle cx="37" cy="43" r="4.6" fill="#16424f" class="kc-eye"/>
-          <circle cx="59" cy="43" r="4.6" fill="#16424f" class="kc-eye"/>
-          <path d="M35 58c4.6 5.6 21.4 5.6 26 0" fill="none" stroke="#16424f" stroke-width="4.4" stroke-linecap="round" class="kc-mouth"/>
-          <circle cx="27" cy="53" r="4" fill="#bfe2d9" class="kc-cheek"/>
-          <circle cx="69" cy="53" r="4" fill="#bfe2d9" class="kc-cheek"/>
-        </g>
-        <circle cx="68" cy="68" r="16" fill="#0e4f63" stroke="#f4faf9" stroke-width="4"/>
-        <path d="M60.5 69.5c4.4-2.4 10.6-2.4 15 0l-2 2.9-3.3-1.2v-1.7c-1.3-.3-2.6-.3-4 0v1.7l-3.3 1.2-2.4-2.9Z" fill="#ffffff"/>
-      </svg>
-      <span class="kc-critter-wave" aria-hidden="true"></span>
-    </span>
-    <h2 class="call-name" id="callName">아라</h2>
     <div class="call-timer" id="callTimer">0:00</div>
     <p class="call-status" id="callStatus" aria-live="polite">연결 중…</p>
+    <div class="call-eq" aria-hidden="true">
+      <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+    </div>
     <button type="button" class="call-text-btn" id="callTextBtn" hidden>글로 물어보기</button>
   </div>
   <div class="call-consent" id="callConsent" hidden>
@@ -857,36 +894,67 @@
   </div>
 </div>
 
-<!-- ===== 말하기 전체화면 모드 (200px 원형 버튼 · 23.5px 글씨 · 조회·기록 자동, 호출·발신·전송은 확인 1탭) ===== -->
-<div class="voice-full" id="voiceFull" data-open="0" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="voiceFullTitle">
+<!-- ===== 말하기 전체화면 모드 (상단 작은 컬러 캐릭터 · 중앙 전축 이퀄라이저 · 하단 멈추기/닫기 · 20px 글씨, 조회·기록 자동, 호출·발신·전송은 확인 1탭) ===== -->
+<div class="voice-full" id="voiceFull" data-open="0" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="voiceFullTitle" data-voice-state="idle">
   <div class="vf-top">
     <h2 id="voiceFullTitle">말로 물어보기</h2>
     <button type="button" class="vf-close" id="vfClose" aria-label="말하기 닫기"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
-  <div class="vf-center">
+  <div class="vf-hero">
     <span class="vf-critter kc-critter idle" id="vfCritter" data-voice-state="idle" aria-hidden="true">
-      <svg viewBox="0 0 96 96" class="kc-critter-svg">
-        <circle cx="48" cy="48" r="44" fill="#e0f1ed"/>
+      <svg viewBox="0 0 96 96" class="kc-critter-svg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="kcBodyVf" x1=".16" y1=".04" x2=".84" y2=".98">
+            <stop offset="0" stop-color="#c6fbe9"/>
+            <stop offset=".36" stop-color="#5ee0cb"/>
+            <stop offset=".72" stop-color="#22a0af"/>
+            <stop offset="1" stop-color="#127486"/>
+          </linearGradient>
+          <radialGradient id="kcGlowVf" cx=".32" cy=".22" r=".66">
+            <stop offset="0" stop-color="#ffffff" stop-opacity=".62"/>
+            <stop offset=".62" stop-color="#ffffff" stop-opacity=".14"/>
+            <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="kcCheekVf" cx=".42" cy=".38" r=".68">
+            <stop offset="0" stop-color="#ffc4b4"/>
+            <stop offset="1" stop-color="#ff7c6c"/>
+          </radialGradient>
+          <linearGradient id="kcLeafVf" x1=".15" y1=".1" x2=".85" y2=".9">
+            <stop offset="0" stop-color="#d2ffe0"/>
+            <stop offset="1" stop-color="#37c9aa"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="48" cy="87" rx="21" ry="3.4" fill="#06262e" opacity=".32"/>
+        <path d="M48 24c0-5 .2-9 1.4-14" fill="none" stroke="#4fd8c4" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M48.6 14.2c-5.2-5.6-12.6-4.6-15.4-.6 4.6 4.6 11 4.8 15.4.6Z" fill="url(#kcLeafVf)"/>
+        <path d="M49.6 11.8c3.8-6.8 11.4-7.6 15-4.2-3.4 5.4-10 6.6-15 4.2Z" fill="#2fbfa4"/>
+        <path d="M48 19c16.2 0 33 13 34 31 1 18.6-14.4 33.4-34 33.4S13 68.6 14 50c1-18 17.8-31 34-31Z" fill="url(#kcBodyVf)"/>
+        <path d="M48 19c16.2 0 33 13 34 31 1 18.6-14.4 33.4-34 33.4S13 68.6 14 50c1-18 17.8-31 34-31Z" fill="url(#kcGlowVf)"/>
+        <ellipse cx="48" cy="66" rx="21" ry="14" fill="#ffffff" opacity=".14"/>
+        <path d="M22 35c4-8 12-12 20-13" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>
         <g class="kc-head">
-          <circle cx="37" cy="43" r="4.4" fill="#16424f" class="kc-eye"/>
-          <circle cx="59" cy="43" r="4.4" fill="#16424f" class="kc-eye"/>
-          <path d="M36 58c4.4 5.2 19.6 5.2 24 0" fill="none" stroke="#16424f" stroke-width="4.2" stroke-linecap="round" class="kc-mouth"/>
-          <circle cx="27" cy="53" r="3.6" fill="#9fd7cb" class="kc-cheek"/>
-          <circle cx="69" cy="53" r="3.6" fill="#9fd7cb" class="kc-cheek"/>
+          <circle class="kc-eye" cx="37" cy="50" r="4.8" fill="#0c3a44"/>
+          <circle cx="38.7" cy="48.2" r="1.5" fill="#ffffff"/>
+          <circle class="kc-eye" cx="59" cy="50" r="4.8" fill="#0c3a44"/>
+          <circle cx="60.7" cy="48.2" r="1.5" fill="#ffffff"/>
+          <circle class="kc-cheek" cx="26" cy="60" r="6" fill="url(#kcCheekVf)"/>
+          <circle class="kc-cheek" cx="70" cy="60" r="6" fill="url(#kcCheekVf)"/>
+          <path class="kc-mouth" d="M40 62c3.8 5 12.2 5 16 0" fill="none" stroke="#0c3a44" stroke-width="3.6" stroke-linecap="round"/>
         </g>
       </svg>
       <span class="kc-critter-wave" aria-hidden="true"></span>
     </span>
-    <button type="button" class="vf-big" id="vfBig" aria-label="말하기 시작" aria-pressed="false">
-      <svg class="ico vf-big-ico" aria-hidden="true"><use href="#i-mic"/></svg>
-      <span class="vf-big-stop" aria-hidden="true"></span>
-    </button>
-    <p class="vf-status" id="vfStatus" aria-live="polite">동그란 버튼을 누르고 하고 싶은 말을 해 주세요</p>
+  </div>
+  <div class="vf-center">
+    <div class="vf-eq" id="vfEq" role="img" aria-label="소리 레벨 이퀄라이저">
+      <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+    </div>
+    <p class="vf-status" id="vfStatus" aria-live="polite">아래 버튼을 누르고 말씀해 주세요</p>
     <p class="vf-heard" id="vfHeard" aria-live="polite"></p>
   </div>
   <div class="vf-result" id="vfResult" hidden></div>
   <div class="vf-actions">
-    <button type="button" class="btn vf-toggle" id="vfToggle">말하기 시작</button>
+    <button type="button" class="btn vf-toggle" id="vfToggle" aria-pressed="false">말하기 시작</button>
     <button type="button" class="btn ghost" id="vfDone">닫기</button>
   </div>
 </div>

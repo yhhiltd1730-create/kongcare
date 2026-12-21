@@ -1185,7 +1185,7 @@ V33_SUITE_JS = r"""
     return true;
   });
   T('V33-08 통화 풀스크린·말하기 전체화면·최초 안내·오늘 카드·내 설정 요소가 모두 있다', () => {
-    ['callScreen', 'callTimer', 'callName', 'callSpeaker', 'callEnd', 'callMute', 'callMin', 'callExpand', 'voiceFull', 'vfBig', 'vfHeard', 'noticeBack', 'noticeOk', 'todayCard', 'voiceChips', 'voiceSampleBtn', 'setDays', 'setHome', 'setHospital', 'setHospitalTel', 'setTown'].forEach(function (id) { ok(document.getElementById(id), 'missing #' + id); });
+    ['callScreen', 'callTimer', 'callName', 'callSpeaker', 'callEnd', 'callMute', 'callMin', 'callExpand', 'voiceFull', 'vfEq', 'vfToggle', 'vfHeard', 'noticeBack', 'noticeOk', 'todayCard', 'voiceChips', 'voiceSampleBtn', 'setDays', 'setHome', 'setHospital', 'setHospitalTel', 'setTown'].forEach(function (id) { ok(document.getElementById(id), 'missing #' + id); });
     return true;
   });
   T('V33-09 cold 면책 문구 금지 + 따뜻한 1줄 고정 문구가 설정·계산기·체중에 있다', () => {
@@ -2663,9 +2663,9 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.click("#araDockVoice")
         pv.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
         pv.wait_for_timeout(200)
-        vf0 = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), w: Math.round(document.getElementById('vfBig').getBoundingClientRect().width), h: Math.round(document.getElementById('vfBig').getBoundingClientRect().height), heardFs: getComputedStyle(document.getElementById('vfHeard')).fontSize, statusFs: getComputedStyle(document.getElementById('vfStatus')).fontSize, bg: getComputedStyle(document.getElementById('voiceFull')).backgroundColor, tabVis: getComputedStyle(document.getElementById('tabbar')).visibility, appVis: getComputedStyle(document.querySelector('.appbar')).visibility, status: document.getElementById('vfStatus').textContent})")
-        checks.check("v33-voice", "🎙 말하기 첫 탭 → 전체화면(v3.4 슬림 112px 원형 마이크·본문 20px·탭/앱바 숨김·200px 쨍한 노랑 제거)", vf0["open"] == "1" and abs(vf0["w"] - 112) <= 2 and abs(vf0["h"] - 112) <= 2 and vf0["heardFs"] == "20px" and vf0["statusFs"] == "20px" and vf0["bg"] == "rgb(12, 47, 58)" and vf0["tabVis"] == "hidden" and vf0["appVis"] == "hidden", str(vf0))
-        pv.click("#vfBig")
+        vf0 = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), eqN: document.querySelectorAll('#vfEq .eq-bar').length, critW: Math.round(document.getElementById('vfCritter').getBoundingClientRect().width), critTop: Math.round(document.getElementById('vfCritter').getBoundingClientRect().top), toggleH: Math.round(document.getElementById('vfToggle').getBoundingClientRect().height), heardFs: getComputedStyle(document.getElementById('vfHeard')).fontSize, statusFs: getComputedStyle(document.getElementById('vfStatus')).fontSize, bg: getComputedStyle(document.getElementById('voiceFull')).backgroundColor, tabVis: getComputedStyle(document.getElementById('tabbar')).visibility, appVis: getComputedStyle(document.querySelector('.appbar')).visibility, status: document.getElementById('vfStatus').textContent})")
+        checks.check("v33-voice", "🎙 말하기 첫 탭 → 전체화면(v3.4 디자인 폴리싱: 상단 60px 컬러 캐릭터·중앙 7막대 이퀄라이저·하단 56dp+ 버튼·본문 20px·탭/앱바 숨김)", vf0["open"] == "1" and vf0["eqN"] == 7 and 56 <= vf0["critW"] <= 64 and vf0["critTop"] < 200 and vf0["toggleH"] >= 56 and vf0["heardFs"] == "20px" and vf0["statusFs"] == "20px" and vf0["bg"] == "rgb(12, 47, 58)" and vf0["tabVis"] == "hidden" and vf0["appVis"] == "hidden", str(vf0))
+        pv.click("#vfToggle")
         pv.wait_for_timeout(300)
         pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
         pv.wait_for_timeout(200)
@@ -2675,8 +2675,8 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("v33-voice", "🎤 말하기 첫 탭 → 마이크 1회 안내(큰 동의 창)·아직 인식 시작 0 + 정직한 아라 첫 인사(과장 로컬 표기 0)", consent_first and greet_ok, log_v[-160:].replace("\n", " | "))
         pv.click("#araLog .ara-consent[data-consent-kind='voice'] [data-voice-allow='1']")
         pv.wait_for_timeout(400)
-        sr_after_allow = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), started: window.__speech.started, lang: window.__speech.lang, cls: document.getElementById('vfBig').className, pr: document.getElementById('vfBig').getAttribute('aria-pressed'), toggle: document.getElementById('vfToggle').textContent, status: document.getElementById('vfStatus').textContent})")
-        checks.check("v33-voice", "허락 1탭 → 말하기 전체화면 복귀 + 자동 음성 인식(ko-KR) 시작·큰 버튼 '듣는 중' 전환", sr_after_allow["open"] == "1" and sr_after_allow["started"] >= 1 and sr_after_allow["lang"] == "ko-KR" and "listening" in sr_after_allow["cls"] and sr_after_allow["pr"] == "true" and sr_after_allow["toggle"] == "말하기 멈추기" and "듣고 있어요" in sr_after_allow["status"], str(sr_after_allow))
+        sr_after_allow = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), started: window.__speech.started, lang: window.__speech.lang, cls: document.getElementById('vfToggle').className, pr: document.getElementById('vfToggle').getAttribute('aria-pressed'), eqAnim: getComputedStyle(document.querySelector('#vfEq .eq-bar')).animationName, toggle: document.getElementById('vfToggle').textContent, status: document.getElementById('vfStatus').textContent})")
+        checks.check("v33-voice", "허락 1탭 → 말하기 전체화면 복귀 + 자동 음성 인식(ko-KR) 시작·하단 버튼 '말하기 멈추기'·이퀄라이저 출렁임", sr_after_allow["open"] == "1" and sr_after_allow["started"] >= 1 and sr_after_allow["lang"] == "ko-KR" and "listening" in sr_after_allow["cls"] and sr_after_allow["pr"] == "true" and "vfEqListen" in sr_after_allow["eqAnim"] and sr_after_allow["toggle"] == "말하기 멈추기" and "듣고 있어요" in sr_after_allow["status"], str(sr_after_allow))
         shot(pv, "35-voice-full.png")
         pv.evaluate("window.__spoken=''; window.__speech.emit('에너지바우처 마감 언제야?')")
         pv.wait_for_timeout(400)
@@ -2704,7 +2704,7 @@ def run_browser(checks, port, info, rules, knowledge):
         # ---- 권한 거부(not-allowed) 폴백 (말하기 전체화면) ----
         pv.evaluate("window.__speech.instance = null; window.__geo.mode='ok';")
         pv.click("#araDockVoice"); pv.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
-        pv.click("#vfBig"); pv.wait_for_timeout(200)
+        pv.click("#vfToggle"); pv.wait_for_timeout(200)
         pv.evaluate("window.__speech.fail('not-allowed')")
         pv.wait_for_timeout(200)
         denied_txt = pv.inner_text("#vfStatus")
@@ -2896,7 +2896,7 @@ def run_browser(checks, port, info, rules, knowledge):
         pu.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
         pu.click("#araDockVoice")
         pu.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
-        pu.click("#vfBig"); pu.wait_for_timeout(200)
+        pu.click("#vfToggle"); pu.wait_for_timeout(200)
         u_txt = pu.inner_text("#vfStatus")
         pu.click("#vfDone"); pu.wait_for_timeout(150)
         pu.fill("#araDockInput", "에너지바우처 마감 언제야?"); pu.press("#araDockInput", "Enter")
@@ -3343,6 +3343,9 @@ def run_browser(checks, port, info, rules, knowledge):
         t0 = pt.evaluate("({state: KongCareCore.getController('ara-ai').getVoiceState(), log: KongCareCore.getController('ara-ai').getVoiceStateLog(), crit: document.getElementById('callCritter').getAttribute('data-voice-state'), cls: document.getElementById('callCritter').className, attr: document.getElementById('callScreen').getAttribute('data-voice-state'), bodyAttr: document.body.getAttribute('data-voice-state'), htmlAttr: document.documentElement.getAttribute('data-voice-state'), critterStates: window.__critterStates || [], status: document.getElementById('callStatus').textContent, spoken: window.__spoken})")
         checks.check("v34-state", "V34-STATE 단일 음성 상태기계 — 초기 idle→speaking(인사)→listening·허용 상태 4개만·data-voice-state(body/callScreen/critter) 일치",
                      t0["state"] == "listening" and set(t0["log"]) <= set(ALLOWED_STATES) and t0["log"][0] == "idle" and "speaking" in t0["log"] and t0["log"][-1] == "listening" and t0["crit"] == "listening" and "listening" in t0["cls"] and t0["attr"] == "listening" and t0["bodyAttr"] == "listening" and t0["htmlAttr"] == "listening" and "지금 보고 계신" in t0["spoken"] and "speaking" in t0["critterStates"] and "listening" in t0["critterStates"], str(t0))
+        t0_ui = pt.evaluate("""(()=>{ var c=document.getElementById('callCritter'), r=c.getBoundingClientRect(), eq=document.querySelector('#callScreen .call-eq'), b=eq?eq.querySelector('.eq-bar'):null, e=eq?eq.getBoundingClientRect():{top:0,height:0}; return { w:Math.round(r.width), h:Math.round(r.height), top:Math.round(r.top), grad: !!c.querySelector('svg linearGradient') && !!c.querySelector('svg radialGradient'), cheek: !!c.querySelector('circle.kc-cheek'), svg: !!c.querySelector('svg'), eqBars: eq?eq.querySelectorAll('.eq-bar').length:0, eqTop: Math.round(e.top), eqAnim: b?getComputedStyle(b).animationName:'', oldYellow: !!document.querySelector('.vf-big-stop, #vfBig') }; })()""")
+        checks.check("v34-eq", "통화 화면 상단 컬러 캐릭터(60px·56~64px·상단 배치·민트/청록 그라데이션+코랄 볼터치) · 중앙 노란 네모 0 · 7막대 이퀄라이저가 listening에 출렁임",
+                     56 <= t0_ui["w"] <= 64 and 56 <= t0_ui["h"] <= 64 and t0_ui["top"] < 140 and t0_ui["grad"] and t0_ui["cheek"] and t0_ui["svg"] and t0_ui["eqBars"] == 7 and "vfEqListen" in t0_ui["eqAnim"] and (not t0_ui["oldYellow"]), str(t0_ui))
         shot34(pt, "v34-01-call-tikitaka.png")
 
         pt.evaluate("window.__spoken=''; window.__calls=[]; window.__critterStates=['listening']; window.__speech.emit('콜택시 알려줘')")
@@ -3406,22 +3409,39 @@ def run_browser(checks, port, info, rules, knowledge):
           function rgb(s){ var m=String(s).match(/\\d+(\\.\\d+)?/g); return m ? m.slice(0,3).map(Number) : [0,0,0]; }
           function lum(c){ var a=c.map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}); return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]; }
           function cr(a,b){ var x=lum(rgb(a)), y=lum(rgb(b)); var hi=Math.max(x,y), lo=Math.min(x,y); return (hi+0.05)/(lo+0.05); }
-          var big=document.getElementById('vfBig'), layer=document.getElementById('voiceFull'), crit=document.getElementById('vfCritter');
-          var cs=getComputedStyle(big), r=big.getBoundingClientRect();
+          function blend(fg, bgc){ var m=rgb(fg), b=rgb(bgc); var mm=String(fg).match(/rgba?\\([^)]*,\\s*([\\d.]+)\\)/); var a=(mm && mm[1] !== undefined) ? parseFloat(mm[1]) : 1; if (String(fg).indexOf('rgba') < 0) a = 1; return 'rgb(' + m.map(function(v,i){ return Math.round(v*a + b[i]*(1-a)); }).join(',') + ')'; }
+          var layer=document.getElementById('voiceFull'), crit=document.getElementById('vfCritter'), eq=document.getElementById('vfEq');
+          var bars=document.querySelectorAll('#vfEq .eq-bar'), toggle=document.getElementById('vfToggle'), done=document.getElementById('vfDone');
+          var r=crit.getBoundingClientRect(), er=eq.getBoundingClientRect(), tr=toggle.getBoundingClientRect(), dr=done.getBoundingClientRect();
           var st=getComputedStyle(document.getElementById('vfStatus')), hd=getComputedStyle(document.getElementById('vfHeard'));
+          var tcs=getComputedStyle(toggle), dcs=getComputedStyle(done), bcs=getComputedStyle(bars[0]);
           var bg=getComputedStyle(layer).backgroundColor;
-          return { w: Math.round(r.width), h: Math.round(r.height), radius: cs.borderRadius, bgImg: cs.backgroundImage, bgColor: cs.backgroundColor, layerBg: bg, statusFs: st.fontSize, heardFs: hd.fontSize, statusCr: cr(st.color, bg), heardCr: cr(hd.color, bg), critState: crit.getAttribute('data-voice-state'), critCls: crit.className, ariaHidden: crit.getAttribute('aria-hidden'), pointer: getComputedStyle(crit).pointerEvents, critW: Math.round(crit.getBoundingClientRect().width), critSvg: !!crit.querySelector('svg'), bgOldYellow: cs.backgroundColor === 'rgb(255, 212, 0)' };
+          var tBg=blend(tcs.backgroundColor, bg), dBg=blend(dcs.backgroundColor, bg);
+          return { eqBars: bars.length, eqW: Math.round(er.width), eqH: Math.round(er.height), eqCenterRatio: Math.round(((er.top + er.height/2) / window.innerHeight) * 1000) / 1000,
+            critW: Math.round(r.width), critH: Math.round(r.height), critTop: Math.round(r.top), critState: crit.getAttribute('data-voice-state'), critCls: crit.className,
+            ariaHidden: crit.getAttribute('aria-hidden'), pointer: getComputedStyle(crit).pointerEvents, critSvg: !!crit.querySelector('svg'),
+            critGrad: !!crit.querySelector('svg linearGradient') && !!crit.querySelector('svg radialGradient'), critCheek: !!crit.querySelector('circle.kc-cheek'),
+            layerBg: bg, statusFs: st.fontSize, heardFs: hd.fontSize, statusCr: cr(st.color, bg), heardCr: cr(hd.color, bg),
+            toggleH: Math.round(tr.height), doneH: Math.round(dr.height), toggleCr: cr(tcs.color, tBg), doneCr: cr(dcs.color, dBg),
+            toggleText: toggle.textContent, doneText: done.textContent, oldYellow: !!document.querySelector('.vf-big-stop, #vfBig'),
+            idleAnim: bcs.animationName, barW: Math.round(bars[0].getBoundingClientRect().width) };
         })()""")
-        checks.check("v34-critter", "말하기 창 첫 진입 — 캐릭터 idle(data-voice-state·클래스)·장식 전용(aria-hidden·pointer-events none)·순수 SVG",
-                     vf_open["critState"] == "idle" and "idle" in vf_open["critCls"] and vf_open["ariaHidden"] == "true" and vf_open["pointer"] == "none" and vf_open["critSvg"] and vf_open["critW"] >= 56, str(vf_open))
-        checks.check("v34-critter", "말하기 창 디자인·대비 — 112px 슬림 원형 마이크(200px 쨍한 노랑 제거)·본문 20px·배경 rgb(12,47,58)·상태/본문 대비 7:1 이상(실측)",
-                     abs(vf_open["w"] - 112) <= 2 and abs(vf_open["h"] - 112) <= 2 and vf_open["w"] >= 56 and vf_open["radius"] == "50%" and (not vf_open["bgOldYellow"]) and "radial-gradient" in vf_open["bgImg"] and vf_open["layerBg"] == "rgb(12, 47, 58)" and vf_open["statusFs"] == "20px" and vf_open["heardFs"] == "20px" and vf_open["statusCr"] >= 7 and vf_open["heardCr"] >= 7, str(vf_open))
+        checks.check("v34-critter", "말하기 창 첫 진입 — 캐릭터 idle(data-voice-state·클래스)·장식 전용(aria-hidden·pointer-events none)·순수 SVG·상단 60px·민트/청록 그라데이션+코랄 볼터치",
+                     vf_open["critState"] == "idle" and "idle" in vf_open["critCls"] and vf_open["ariaHidden"] == "true" and vf_open["pointer"] == "none" and vf_open["critSvg"] and vf_open["critGrad"] and vf_open["critCheek"] and 56 <= vf_open["critW"] <= 64 and 56 <= vf_open["critH"] <= 64 and vf_open["critTop"] < 200, str(vf_open))
+        checks.check("v34-eq", "말하기 창 디자인·대비 — 중앙 전축 이퀄라이저(7개 슬림 막대·노란 정지 네모 제거·화면 중앙 배치)·본문 20px·배경 rgb(12,47,58)·상태/본문 대비 7:1 이상(실측)",
+                     vf_open["eqBars"] == 7 and 150 <= vf_open["eqW"] <= 280 and 70 <= vf_open["eqH"] <= 120 and 0.35 <= vf_open["eqCenterRatio"] <= 0.65 and (not vf_open["oldYellow"]) and vf_open["layerBg"] == "rgb(12, 47, 58)" and vf_open["statusFs"] == "20px" and vf_open["heardFs"] == "20px" and vf_open["statusCr"] >= 7 and vf_open["heardCr"] >= 7, str(vf_open))
+        checks.check("v34-eq", "하단 멈추기/닫기 버튼 — 터치 56dp 이상·대비 7:1 이상(실측)·간결한 라벨",
+                     vf_open["toggleH"] >= 56 and vf_open["doneH"] >= 56 and vf_open["toggleCr"] >= 7 and vf_open["doneCr"] >= 7 and vf_open["toggleText"] == "말하기 시작" and vf_open["doneText"] == "닫기", str(vf_open))
 
-        pvv.click("#vfBig"); pvv.wait_for_timeout(160)
-        vf_listen = pvv.evaluate("({critState: document.getElementById('vfCritter').getAttribute('data-voice-state'), critCls: document.getElementById('vfCritter').className, bigCls: document.getElementById('vfBig').className, bigPr: document.getElementById('vfBig').getAttribute('aria-pressed'), wave: getComputedStyle(document.getElementById('vfBig'), '::after').animationName, critAnim: getComputedStyle(document.querySelector('#vfCritter .kc-critter-wave')).animationName, status: document.getElementById('vfStatus').textContent})")
-        checks.check("v34-critter", "listening — 캐릭터 끄덕임 클래스·잔잔한 파동 링(vfWave/kcCritterWave)·마이크 listening 전환",
-                     vf_listen["critState"] == "listening" and "listening" in vf_listen["critCls"] and "listening" in vf_listen["bigCls"] and vf_listen["bigPr"] == "true" and "vfWave" in vf_listen["wave"] and "kcCritterWave" in vf_listen["critAnim"] and "듣고 있어요" in vf_listen["status"], str(vf_listen))
+        pvv.click("#vfToggle"); pvv.wait_for_timeout(160)
+        vf_listen = pvv.evaluate("({critState: document.getElementById('vfCritter').getAttribute('data-voice-state'), critCls: document.getElementById('vfCritter').className, toggleCls: document.getElementById('vfToggle').className, togglePr: document.getElementById('vfToggle').getAttribute('aria-pressed'), eqAnim: getComputedStyle(document.querySelector('#vfEq .eq-bar')).animationName, critAnim: getComputedStyle(document.querySelector('#vfCritter .kc-critter-wave')).animationName, status: document.getElementById('vfStatus').textContent})")
+        checks.check("v34-eq", "listening — 이퀄라이저 7막대(vfEqListen) 출렁임·캐릭터 끄덕임·파동 링(kcCritterWave)·하단 버튼 '말하기 멈추기' 전환",
+                     vf_listen["critState"] == "listening" and "listening" in vf_listen["critCls"] and "listening" in vf_listen["toggleCls"] and vf_listen["togglePr"] == "true" and "vfEqListen" in vf_listen["eqAnim"] and "kcCritterWave" in vf_listen["critAnim"] and "듣고 있어요" in vf_listen["status"], str(vf_listen))
         shot34(pvv, "v34-02-voice-window-listening.png")
+
+        eq_states = pvv.evaluate("""(()=>{ var layer=document.getElementById('voiceFull'), bar=document.querySelector('#vfEq .eq-bar'), bar4=document.querySelectorAll('#vfEq .eq-bar')[3]; var out={}; ['idle','thinking','listening','speaking'].forEach(function(s){ layer.setAttribute('data-voice-state', s); out[s]=getComputedStyle(bar).animationName; }); out.delay4 = getComputedStyle(bar4).animationDelay; out.scaleListening = getComputedStyle(bar).transform; layer.setAttribute('data-voice-state', 'listening'); return out; })()""")
+        checks.check("v34-eq", "이퀄라이저 상태별 keyframe — listening(vfEqListen)·speaking(vfEqSpeak)·thinking(vfEqThink)·idle 정지·막대별 위상 지연",
+                     eq_states["listening"] == "vfEqListen" and eq_states["speaking"] == "vfEqSpeak" and eq_states["thinking"] == "vfEqThink" and eq_states["idle"] == "none" and eq_states["delay4"] not in ("", "0s"), str(eq_states))
 
         pvv.evaluate("window.__spoken=''; window.__speech.emit('에너지바우처 마감 언제야?')")
         pvv.wait_for_timeout(350)
@@ -3430,9 +3450,12 @@ def run_browser(checks, port, info, rules, knowledge):
                      "12월 31일" in vf_after["res"] and "12월 31일" in vf_after["spoken"] and "listening" in vf_after["states"] and "thinking" in vf_after["states"] and "speaking" in vf_after["states"] and vf_after["critState"] == "idle" and "idle" in vf_after["critCls"] and set(vf_after["states"]) <= set(ALLOWED_STATES), str(vf_after)[:400])
 
         pvv.emulate_media(reduced_motion="reduce"); pvv.wait_for_timeout(120)
-        rm = pvv.evaluate("({svg: getComputedStyle(document.querySelector('#vfCritter .kc-critter-svg')).animationName, wave: getComputedStyle(document.querySelector('#vfCritter .kc-critter-wave')).animationName})")
-        checks.check("v34-critter", "prefers-reduced-motion — 캐릭터·파동 애니메이션 정지(animation-name none)", rm["svg"] == "none" and rm["wave"] == "none", str(rm))
+        pvv.evaluate("document.getElementById('voiceFull').setAttribute('data-voice-state', 'listening');")
+        pvv.wait_for_timeout(60)
+        rm = pvv.evaluate("({svg: getComputedStyle(document.querySelector('#vfCritter .kc-critter-svg')).animationName, wave: getComputedStyle(document.querySelector('#vfCritter .kc-critter-wave')).animationName, bar: getComputedStyle(document.querySelector('#vfEq .eq-bar')).animationName, barTf: getComputedStyle(document.querySelector('#vfEq .eq-bar')).transform})")
+        checks.check("v34-critter", "prefers-reduced-motion — 캐릭터·파동·이퀄라이저 애니메이션 정지(animation-name none)", rm["svg"] == "none" and rm["wave"] == "none" and rm["bar"] == "none", str(rm))
         pvv.emulate_media(reduced_motion="no-preference")
+        pvv.evaluate("document.getElementById('voiceFull').setAttribute('data-voice-state', 'idle');")
         pvv.click("#vfDone"); pvv.wait_for_timeout(150)
         checks.check("v34-critter", "말하기 창·캐릭터 흐름 브라우저 오류 0건", len(v34_errs) == 0, str(v34_errs[:3]))
         ctx_v34.close()
@@ -3611,16 +3634,16 @@ def run_browser(checks, port, info, rules, knowledge):
         pr3.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
         pr3.wait_for_timeout(300)
         pr3.tap("#araDockVoice"); pr3.wait_for_selector("#voiceFull[data-open='1']", timeout=3000); pr3.wait_for_timeout(180)
-        pr3.dispatch_event("#vfBig", "pointerdown")
+        pr3.dispatch_event("#vfToggle", "pointerdown")
         pr3.wait_for_timeout(420)
-        pr3.evaluate("window.__calls=[]; window.__tapAt=Date.now(); document.getElementById('vfBig').click();")
+        pr3.evaluate("window.__calls=[]; window.__tapAt=Date.now(); document.getElementById('vfToggle').click();")
         pr3.wait_for_timeout(140)
-        red32 = pr3.evaluate("({calls: window.__calls.filter(function(c){return c.fn==='sr.start';}), tapAt: window.__tapAt, bigCls: document.getElementById('vfBig').className, pr: document.getElementById('vfBig').getAttribute('aria-pressed'), crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), status: document.getElementById('vfStatus').textContent})")
+        red32 = pr3.evaluate("({calls: window.__calls.filter(function(c){return c.fn==='sr.start';}), tapAt: window.__tapAt, bigCls: document.getElementById('vfToggle').className, pr: document.getElementById('vfToggle').getAttribute('aria-pressed'), crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), status: document.getElementById('vfStatus').textContent})")
         starts32 = red32["calls"]
         delta32 = (starts32[0]["t"] - red32["tapAt"]) if starts32 else -1
-        pr3.evaluate("document.getElementById('vfBig').click();")
+        pr3.evaluate("document.getElementById('vfToggle').click();")
         pr3.wait_for_timeout(140)
-        red32b = pr3.evaluate("({starts: window.__calls.filter(function(c){return c.fn==='sr.start';}).length, status: document.getElementById('vfStatus').textContent, pr: document.getElementById('vfBig').getAttribute('aria-pressed'), crit: document.getElementById('vfCritter').getAttribute('data-voice-state')})")
+        red32b = pr3.evaluate("({starts: window.__calls.filter(function(c){return c.fn==='sr.start';}).length, status: document.getElementById('vfStatus').textContent, pr: document.getElementById('vfToggle').getAttribute('aria-pressed'), crit: document.getElementById('vfCritter').getAttribute('data-voice-state')})")
         checks.check("RED-32 (터치지연)", "RED-32: pointerdown 뒤 420ms 늦은 click에서도 클릭 시점 ≤150ms 인식 시작·listening 전환·중복 탭으로 두 번 시작 0(결함주입: 무반응이면 실패)",
                      0 <= delta32 <= 150 and len(starts32) == 1 and "listening" in red32["bigCls"] and red32["pr"] == "true" and red32["crit"] == "listening" and "듣고 있어요" in red32["status"] and red32b["starts"] == 1 and red32b["pr"] == "false" and "멈췄" in red32b["status"] and red32b["crit"] == "idle" and len(r3_errs) == 0,
                      f"delta={delta32} starts={len(starts32)} a={red32['bigCls']} b={red32b} errs={r3_errs[:2]}")

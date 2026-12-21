@@ -835,7 +835,7 @@ def check_v33(info, rules, knowledge):
     if "interactive-widget=resizes-content" not in html:
         fail("index.html: viewport 에 interactive-widget=resizes-content 가 없습니다")
     for need in ("todayCard", "callScreen", "callTimer", "callName", "callSpeaker", "callEnd", "callMute", "callMin", "callExpand",
-                 "voiceFull", "vfBig", "vfHeard", "noticeBack", "noticeOk",
+                 "voiceFull", "vfEq", "vfToggle", "vfHeard", "noticeBack", "noticeOk",
                  "setQuick", "setSetup", "setAssistant", "setFamily", "setGuideInfo", "setMore",
                  "voiceChips", "voiceSampleBtn", "setDays", "setTown", "setHospitalTel"):
         if ('id="' + need + '"') not in html:
@@ -1115,12 +1115,25 @@ def check_v34(info, rules, knowledge):
     if "ara:voice-state" not in app:
         fail("js/app.js: ara:voice-state 상태 이벤트 반영이 없습니다")
 
-    # 4) 심플·세련된 말하기 창 + 반응 캐릭터 (200px 쨍한 노란 원형 제거)
+    # 4) 디자인 폴리싱 — 상단 작은 컬러 캐릭터 + 중앙 전축 이퀄라이저 + 하단 멈추기/닫기 (200px 쨍한 노란 원형·노란 정지 네모 제거)
     if "width:200px; height:200px; border-radius:50%; border:0; background:#ffd400" in css:
         fail("assets/styles.css: 투박한 200px 쨍한 노란 원형 버튼이 남아 있습니다")
+    if "vf-big-stop" in css or "vf-big-stop" in html or 'class="vf-big"' in html or 'id="vfBig"' in html:
+        fail("index.html/assets/styles.css: 투박한 노란 정지 네모(.vf-big/.vf-big-stop)가 남아 있습니다")
+    if "width:112px; height:112px" in css and ".vf-big" in css:
+        fail("assets/styles.css: 옛 112px 원형 마이크(.vf-big) 스타일이 남아 있습니다")
     for need, label in (
-        ("width:112px; height:112px", "슬림 원형 마이크 112px(터치 56dp 이상)"),
-        ("@keyframes vfWave", "듣는 중 잔잔한 파동 링"),
+        (".vf-critter{ width:60px; height:60px;", "상단 작은 컬러 캐릭터 60px(56~64px)"),
+        (".call-avatar{ width:60px; height:60px;", "통화 상단 작은 컬러 캐릭터 60px"),
+        (".vf-eq{", "중앙 전축 이퀄라이저 미터"),
+        (".eq-bar{", "이퀄라이저 슬림 막대"),
+        ("@keyframes vfEqListen", "듣는 중 이퀄라이저 출렁임"),
+        ("@keyframes vfEqSpeak", "말하는 중 이퀄라이저 출렁임"),
+        ("@keyframes vfEqThink", "생각 중 이퀄라이저"),
+        ("#voiceFull[data-voice-state=\"listening\"] .vf-eq .eq-bar{", "listening 상태 이퀄라이저 애니메이션"),
+        ("#voiceFull[data-voice-state=\"speaking\"] .vf-eq .eq-bar{", "speaking 상태 이퀄라이저 애니메이션"),
+        (".vf-actions .btn{ min-height:3.5rem", "하단 멈추기/닫기 버튼 터치 56dp 이상"),
+        (".vf-toggle.listening", "말하기 멈추기 상태 스타일"),
         ("@keyframes kcNod", "listening 고개 끄덕임"),
         ("@keyframes kcTilt", "thinking 기울임"),
         ("@keyframes kcTalk", "speaking 입 움직임"),
@@ -1138,9 +1151,16 @@ def check_v34(info, rules, knowledge):
         ('id="vfCritter"', "말하기 창 캐릭터"),
         ('class="call-avatar kc-critter idle"', "통화 캐릭터 상태 클래스"),
         ('class="vf-critter kc-critter idle"', "말하기 캐릭터 상태 클래스"),
+        ('id="vfEq"', "전축 이퀄라이저"),
+        ('linearGradient id="kcBodyCall"', "통화 캐릭터 민트·청록 그라데이션"),
+        ('linearGradient id="kcBodyVf"', "말하기 캐릭터 민트·청록 그라데이션"),
+        ('radialGradient id="kcCheekCall"', "통화 캐릭터 코랄 볼터치"),
+        ('radialGradient id="kcCheekVf"', "말하기 캐릭터 코랄 볼터치"),
     ):
         if need not in html:
             fail(f"index.html: v3.4 {label}('{need}')가 없습니다")
+    if html.count('class="eq-bar"') != 14:
+        fail(f"index.html: 이퀄라이저 막대가 통화 7개 + 말하기 7개(14개)가 아닙니다 — {html.count('class=\"eq-bar\"')}")
     if ".kc-critter.listening" not in css or ".kc-critter.thinking" not in css or ".kc-critter.speaking" not in css or ".kc-critter.idle" not in css:
         fail("assets/styles.css: 캐릭터 상태별(idle/listening/thinking/speaking) 스타일이 없습니다")
 
@@ -1217,7 +1237,7 @@ def check_v34(info, rules, knowledge):
 
     # 8) 5대 QA 게이트 시험 존재
     tests = read_text("tests/test_v3.py") or ""
-    for need in ("V34-SENIOR-20", "V34-TIKITAKA", "V34-STATE", "RED-28", "RED-29", "RED-30", "RED-31", "RED-32", "v34-pickle", "v34-critter"):
+    for need in ("V34-SENIOR-20", "V34-TIKITAKA", "V34-STATE", "RED-28", "RED-29", "RED-30", "RED-31", "RED-32", "v34-pickle", "v34-critter", "v34-eq"):
         if need not in tests:
             fail(f"tests/test_v3.py: v3.4 시험 항목 '{need}' 가 없습니다")
 

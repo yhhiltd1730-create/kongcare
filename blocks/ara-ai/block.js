@@ -10,7 +10,9 @@
  * - v3.4.0 (연속 티키타카 통화): 단일 음성 상태기계(idle→listening→thinking→speaking→listening) —
  *   결과 수신 → stopRec(true) → 200ms → speak() → onend(또는 무음 1.5s failsafe) → 250ms 뒤 자동 재듣기.
  *   직전 문맥(lastTopic·lastIntent·lastTel·lastPlace) 유지, 통화에선 짧은 구어체(callReply) 1~2문장만 읽음.
- *   말하기 창·통화 화면에 상태별로 반응하는 작은 동그란 캐릭터(kc-critter) 추가.
+ *   말하기 창·통화 화면에 상태별로 반응하는 작은 컬러 캐릭터(kc-critter)를 상단에 배치.
+ * - v3.4 디자인 폴리싱: 상단 60px 민트·청록·코랄 그라데이션 캐릭터, 말하기 창 중앙 노란 정지 네모 제거 →
+ *   7개 슬림 막대 전축 이퀄라이저(#vfEq·.eq-bar — listening/speaking/thinking 상태별 CSS keyframe), 하단 멈추기/닫기 유지.
  */
 (function () {
   'use strict';
@@ -671,13 +673,18 @@
         } catch (e) { /* ignore */ }
       }
 
-      /* ===== v3.4 말하기 전체화면 모드 (슬림·세련된 원형 마이크 버튼 · 반응 캐릭터 · 본문 20px · 조회·기록 자동, 호출·발신·전송은 확인 1탭) ===== */
+      /* ===== v3.4 말하기 전체화면 모드 (상단 컬러 캐릭터 · 중앙 7막대 전축 이퀄라이저 · 하단 멈추기/닫기 · 본문 20px · 조회·기록 자동, 호출·발신·전송은 확인 1탭) ===== */
       function vfEl(id) { return document.getElementById(id); }
       function setVfStatus(t) { var s = vfEl('vfStatus'); if (s) s.textContent = t; }
       function setVfBig(listening) {
-        var big = vfEl('vfBig');
-        if (big) { big.classList.toggle('listening', !!listening); big.setAttribute('aria-pressed', listening ? 'true' : 'false'); }
-        var tg = vfEl('vfToggle'); if (tg) tg.textContent = listening ? '말하기 멈추기' : '말하기 시작';
+        var eq = vfEl('vfEq');
+        if (eq) eq.classList.toggle('listening', !!listening);
+        var tg = vfEl('vfToggle');
+        if (tg) {
+          tg.classList.toggle('listening', !!listening);
+          tg.setAttribute('aria-pressed', listening ? 'true' : 'false');
+          tg.textContent = listening ? '말하기 멈추기' : '말하기 시작';
+        }
       }
       function setVfPrompt(text) { var h = vfEl('vfHeard'); if (h) h.textContent = text || ''; }
       function stopVfVoice(abort) {
@@ -694,7 +701,7 @@
         try { if (!(history.state && history.state.kcVoiceFull)) history.pushState({ kcVoiceFull: true }, ''); } catch (e) { /* ignore */ }
         var res = vfEl('vfResult'); if (res) { res.hidden = true; api.clearNode(res); }
         setVfPrompt('');
-        setVfStatus('동그란 버튼을 누르고 하고 싶은 말을 해 주세요');
+        setVfStatus('아래 버튼을 누르고 말씀해 주세요');
         setVfBig(false);
         vfState = '';
         setVfState('idle');
@@ -1138,7 +1145,6 @@
         api.toast('괜찮아요. 입력칸에 글로 물어보세요');
       });
       /* v3.3 말하기 전체화면 버튼 */
-      onEl('#vfBig', 'click', startVfVoice);
       onEl('#vfToggle', 'click', startVfVoice);
       onEl('#vfDone', 'click', function () { closeVoiceFull(); });
       onEl('#vfClose', 'click', function () { closeVoiceFull(); });

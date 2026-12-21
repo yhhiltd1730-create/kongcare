@@ -55,24 +55,28 @@
 
 ## 2. 심플·세련된 말하기 창 (`#voiceFull`, #61325)
 
-- 투박한 **200px 쨍한 노란 원형 버튼 제거**(`width:200px; height:200px; background:#ffd400` 잔존 시 `scripts/verify.py`가 실패). 어두운 청록 배경과 어울리는 슬림·세련된 원형 마이크 버튼으로 정돈한다.
-  - 중앙 버튼 `.vf-big`: 원형 **112px**(터치 영역 56dp 이상, 112px ≥ 56dp), 은은한 링(`box-shadow` 1px 링 + 부드러운 청록/민트 후광), 아이콘 민트/화이트, 절제된 골드 포인트는 보조 강조에만 사용.
-  - 듣는 중(`.listening`): 잔잔한 파동 링 2겹(`::before`/`::after`, `@keyframes vf-wave`, 2.4s ease-out infinite)과 미세한 색 변화. 쨍한 빨강 배경 금지(정지 심볼은 민트/화이트).
+- 투박한 **200px 쨍한 노란 원형 버튼 제거**(`width:200px; height:200px; background:#ffd400` 잔존 시 `scripts/verify.py`가 실패). 짙은 청록 바탕에 어울리는 전축 레벨 미터로 정돈한다.
+- **디자인 폴리싱 (지시 #61970)**:
+  - 통화·말하기 화면의 밋밋한 흰 동그라미 캐릭터를 **작고 아담한 60px(56~64px) + 민트·청록·코랄 볼터치 입체 그라데이션 SVG**(`kcBodyCall`/`kcBodyVf`, `kcCheekCall`/`kcCheekVf`)로 개조하고, 화면 한가운데를 비워 **상단(제목 아래·헤더 상단 중심)** 으로 올린다.
+  - 중앙의 투박한 **노란 정지 네모(`.vf-big-stop`) 제거**. 대신 `.vf-eq` **7개 슬림 막대(`.eq-bar`)** 전축 오디오 레벨 미터를 중앙 핵심 시각으로 배치한다.
+    - `listening` → `@keyframes vfEqListen`, `speaking` → `@keyframes vfEqSpeak`, `thinking` → `@keyframes vfEqThink`. 막대마다 다른 `animation-duration`/`animation-delay`로 출렁임이 자연스럽고, 통화 화면(`.call-eq`)도 같은 상태로 반응한다.
+    - 멈추기/닫기는 하단 `.vf-actions` 버튼(`#vfToggle`·`#vfDone`, 최소 3.5rem = 56dp 이상, 대비 7:1 이상)으로 심플하게 유지.
   - 배경은 어두운 청록 단색 계열(`#0c2f3a`), 쨍한 노란 면 최소화. 확정 버튼(`.vf-confirm`)도 절제된 골드(`#e6c77a` 계열)와 어두운 글자로 조화.
 - 활자·대비: **말하기 창(`#voiceFull`)의 상태·알아들은 말·결과 본문 20px**(`.vf-status`/`.vf-heard`/`.vf-res-p`/`.vf-res-li` = 20px; 앱 전체 기본 본문 18px는 기존 그대로 유지), 본문/상태 대비 **7:1 이상**(WCAG AAA). 버튼 아이콘·파동은 장식(`aria-hidden`).
 - `#voiceFull` 구조(제목·닫기·상태·알아들은 말·결과·확인/닫기 버튼)와 “조회·기록 자동, 호출·발신은 확인 1탭” 원칙은 유지.
 
-### 2.1 반응하는 작은 동그란 캐릭터 (지시 23:14)
+### 2.1 상단 작은 컬러 캐릭터 + 전축 이퀄라이저 (지시 23:14 · #61970)
 
-- 말하기 창(`#vfCritter`)과 통화 화면(`#callCritter`)에 **짙은 청록 배경과 어울리는 작은 동그란 캐릭터**를 둔다. 순수 SVG(얼굴·눈·입·볼) + CSS 애니메이션만 사용, 외부 이미지 0·추가 용량 0.
-- 장식 전용(`aria-hidden="true"`, `pointer-events:none`), 텍스트·버튼을 가리지 않는다. 56dp 이상 터치 영역·본문 20px·대비 7:1 유지.
+- 말하기 창(`#vfCritter`)과 통화 화면(`#callCritter`) **상단**에 작은 컬러 캐릭터를 둔다. 순수 SVG(민트·청록 그라데이션 몸통, 코랄 볼터치, 새싹 · 상태별 표정) + CSS 애니메이션만 사용, 외부 이미지 0·추가 용량 0.
+- 장식 전용(`aria-hidden="true"`, `pointer-events:none`), 텍스트·버튼을 가리지 않는다. 캐릭터 60px(≥ 56dp)·본문 20px·대비 7:1 유지.
 - 상태별 미세 동작(클래스 `idle`/`listening`/`thinking`/`speaking` + `data-voice-state`):
   - `idle`: 조용한 숨쉬기(`kcBreathe`) + 눈 깜빡임(`kcBlink`).
   - `listening`: 고개 끄덕임(`kcNod`) + 잔잔한 파동 링(`kcCritterWave`, 민트).
   - `thinking`: 살짝 기울이며(`kcTilt`) 빠른 깜빡임(`kcBlinkFast`)·입 오므림.
   - `speaking`: 입 움직임(`kcTalk`) + 부드러운 파동 링(절제된 골드).
-- `prefers-reduced-motion: reduce`에서 모든 캐릭터·파동·마이크 애니메이션을 끈다.
-- 시험: 상태가 바뀔 때 `#callCritter`/`#vfCritter`의 `data-voice-state`와 `idle/listening/thinking/speaking` 클래스가 따라 바뀌는지 검증한다(`v34-critter`).
+- 전축 이퀄라이저: 말하기 창 중앙 `.vf-eq` 7막대(`vfEqListen`/`vfEqSpeak`/`vfEqThink`), 통화 화면 `.call-eq` 7막대도 같은 상태에 반응.
+- `prefers-reduced-motion: reduce`에서 모든 캐릭터·파동·이퀄라이저 애니메이션을 끈다.
+- 시험: 상태가 바뀔 때 `#callCritter`/`#vfCritter`의 `data-voice-state`와 `idle/listening/thinking/speaking` 클래스가 따라 바뀌는지(`v34-critter`), 이퀄라이저 상태별 keyframe·막대 수·상단 배치가 맞는지(`v34-eq`) 검증한다.
 
 ### 2.2 은은한 청록·민트 인체공학 팔레트 (지시 23:15 — 색 선택 근거)
 
