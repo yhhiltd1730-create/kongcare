@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 
-<body data-version="3.0.0">
+<body data-version="3.1.0">
 
 <!-- ===== SVG 아이콘 스프라이트 (이모지 대신 일관된 아이콘) ===== -->
 <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -58,6 +58,7 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2h8.6L17.2 7"/><path d="M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol>
   <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.8 19.5c0-3 2.4-5 5.2-5s5.2 2 5.2 5"/><circle cx="17" cy="9.5" r="2.3"/><path d="M15.8 14.7c2.6-.3 4.6 1.4 4.6 4.1"/></symbol>
 </svg>
 
 <a class="skip" href="#main">본문으로 바로 가기</a>
@@ -104,6 +105,41 @@
 
 <main id="main">
 
+  <!-- ===== 병원 시범 테스트(Beta) 배지 · 병원별 맞춤 안내 ===== -->
+  <div class="beta-strip" id="betaBadge" hidden>
+    <svg class="ico ico-sm" aria-hidden="true"><use href="#i-hospital"/></svg>
+    <span id="betaBadgeText">여수 한국병원 시범 테스트 · Beta</span>
+    <span class="beta-note">기본 앱은 전국 공용</span>
+  </div>
+  <section class="hosp-block" id="hospBlock" hidden aria-label="병원별 맞춤 안내"></section>
+
+  <!-- ===== 가족·보호자 모드 켜짐 알림 ===== -->
+  <div class="guardian-banner" id="guardianBanner" hidden>
+    <svg class="ico ico-sm" aria-hidden="true"><use href="#i-people"/></svg>
+    <span><b>가족·보호자 모드</b> — 부모님 조건으로 대리 계산·서류 챙기기</span>
+    <button type="button" id="guardianOffBtn">끄기</button>
+  </div>
+
+  <!-- ===== 지금 화면 안내 바 (설명 + 1·2·3 순번 + 소리로 듣기 + 자동 읽기 + 질문 입력) ===== -->
+  <section class="guide-bar" id="guideBar" aria-label="지금 화면 안내">
+    <div class="guide-bar-top">
+      <span class="guide-bar-title"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 지금 화면: <b id="guideBarTitle">홈</b></span>
+      <div class="guide-bar-tools">
+        <button type="button" class="guide-mini-btn" id="guideBarTts">소리로 듣기</button>
+        <label class="guide-auto-label"><input type="checkbox" id="guideAuto"> 자동 읽기</label>
+        <button type="button" class="guide-mini-btn" id="guideBarFold" aria-expanded="true">접기</button>
+      </div>
+    </div>
+    <div class="guide-bar-body" id="guideBarBody">
+      <p class="guide-desc" id="guideBarDesc"></p>
+      <ol class="guide-steps" id="guideBarSteps"></ol>
+      <form class="guide-ask-form" id="guideBarAskForm" autocomplete="off">
+        <input id="guideBarAskInput" type="text" placeholder="더 궁금하신 점이 있으세요?" aria-label="더 궁금하신 점이 있으세요?">
+        <button type="submit">아라에게 묻기</button>
+      </form>
+    </div>
+  </section>
+
   <!-- ===== 홈 ===== -->
   <section class="page" id="page-home" data-active="1" role="tabpanel" aria-labelledby="tab-home">
     <div class="hero">
@@ -122,6 +158,9 @@
           <svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg> 아라에게 묻기
         </button>
       </div>
+      <button type="button" class="hero-howto" id="howtoBtn" data-act="howto">
+        <svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 사용 방법 쉽게 보기
+      </button>
     </div>
 
     <div class="urgent" id="urgentBox" hidden>
@@ -199,6 +238,20 @@
 
       <div class="sec-head"><h2>먼저 챙길 것</h2><span class="sec-more">금액이 큰 순서</span></div>
       <div class="cards" id="homeHighlights"></div>
+
+      <div class="panel family-home" id="familyHomePanel">
+        <h2><svg class="ico" aria-hidden="true"><use href="#i-people"/></svg> 가족과 함께 — 초대 · 오늘 상태 공유</h2>
+        <p>자녀·가족에게 문자로 초대 링크를 보내면 <b>가족·보호자 모드</b>로 부모님 조건의 복지 계산과 서류 체크리스트를 함께 챙길 수 있어요. 보내는 건 내가 누를 때만 이뤄져요.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="familyInviteBtn" data-act="family-invite"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> 가족에게 문자로 보내기</button>
+          <button type="button" class="btn ghost" id="familyShareBtn" data-act="family-share"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> 가족에게 오늘 상태 보내기</button>
+          <button type="button" class="btn ghost" data-goto="family"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-people"/></svg> 가족 화면 · 보호자 모드</button>
+        </div>
+        <label class="check-line" for="guardianToggleHome">
+          <input type="checkbox" id="guardianToggleHome">
+          <span>가족·보호자 모드 켜기 (부모님 조건으로 대리 계산 · 서류 챙기기)</span>
+        </label>
+      </div>
 
       <div class="panel" style="margin-top:.95rem">
         <h2><svg class="ico" aria-hidden="true"><use href="#i-install"/></svg> 설치 · 공유 · 앱 정보</h2>
@@ -302,6 +355,10 @@
     <div class="calc-privacy">
       <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
       <div><b>이 기기 안에서만 계산해요.</b> 입력한 소득·재산은 저장하거나 어디에도 보내지 않아요.</div>
+    </div>
+    <div class="calc-privacy guardian-note" id="guardianCalcNote" hidden>
+      <svg class="ico" aria-hidden="true"><use href="#i-people"/></svg>
+      <div><b>가족·보호자 모드:</b> 부모님(어르신)의 소득·재산 조건으로 <b>대리 계산</b>을 해 보세요. 결과 아래에 <b>챙길 서류 체크리스트</b>가 함께 나와요.</div>
     </div>
 
     <form id="calcForm" novalidate autocomplete="off">
@@ -432,6 +489,12 @@
         <button type="button" class="btn ghost" id="calcAskAra"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg> 아라에게 더 물어보기</button>
       </div>
     </section>
+
+    <section id="guardianChecklist" class="panel" hidden aria-live="polite">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> 챙길 서류 체크리스트 (보호자용)</h2>
+      <p class="small">부모님(어르신) 조건으로 계산한 결과에서 충족·경계·확인 필요 항목의 공개 서류 목록만 모았어요. 체크 표시는 이 기기에 저장돼요.</p>
+      <div id="guardianChecklistBody"></div>
+    </section>
   </section>
 
   <!-- ===== 설치·공유 ===== -->
@@ -508,6 +571,33 @@
       <div id="blockManager" class="block-list"></div>
     </div>
 
+    <div class="panel" id="guideSettingPanel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg> 아라 화면 안내 · 가이드</h2>
+      <p class="small">처음 여신 화면이나 화면을 옮길 때 아라가 큰 글씨·소리로 쉽게 설명해 드려요. 익숙해지면 ‘닫기 / 다음부터 숨기기’로 접고, 여기서 언제든 다시 켤 수 있어요.</p>
+      <label class="check-line" for="guideModeToggle">
+        <input type="checkbox" id="guideModeToggle">
+        <span>화면에 들어갈 때마다 아라 안내 시트 띄우기</span>
+      </label>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="guideShowNow">지금 화면 안내 다시 보기</button>
+        <button type="button" class="btn ghost" id="howtoBtnApp" data-act="howto">사용 방법 쉽게 보기</button>
+      </div>
+    </div>
+
+    <div class="panel" id="hospPanel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-hospital"/></svg> 병원별 맞춤 안내 · 시범 테스트(Beta)</h2>
+      <p class="small">기본 앱은 <b>전국 모든 병원</b>에서 똑같이 쓸 수 있어요. 병원별 맞춤 안내는 <b>data/hospitals.json</b>에 블록으로 추가하고, 주소에 <b>?hosp=hankook</b>처럼 병원 코드를 붙이면 그 병원 안내가 열려요.</p>
+      <div class="hosp-badge-row">
+        <span class="hosp-badge-preview" id="hospBadgePreview">여수 한국병원 시범 테스트 · Beta</span>
+        <label class="switch" for="hospBadgeToggle" aria-label="시범 테스트 배지 표시 켜기/끄기">
+          <input type="checkbox" id="hospBadgeToggle" role="switch">
+          <span class="slider" aria-hidden="true"></span>
+        </label>
+      </div>
+      <p class="f-hint">배지 표시를 끄면 화면 위 시범 테스트 배지가 숨겨져요. 지금 열린 병원 코드: <b id="hospCodeNow">없음 (전국 공용)</b></p>
+      <div id="hospPanelBody"></div>
+    </div>
+
     <div class="panel">
       <h2><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg> 앱 정보</h2>
       <ul class="meta-list">
@@ -534,6 +624,66 @@
       <p class="small" id="ruleDisclaimer">2026~2027년 공개 기준에 따른 모의 계산(참고용)이며 최종 판정은 복지로·주민센터 확인이 필요합니다.</p>
       <div id="ruleSources" class="dev-note"></div>
     </div>
+  </section>
+
+  <!-- ===== 가족 · 보호자 모드 (탭바에는 없고 홈·?role=family 로 열림) ===== -->
+  <section class="page" id="page-family" role="tabpanel" aria-label="가족 · 보호자 모드">
+    <button class="back-btn" type="button" data-goto="home"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-back"/></svg> 홈으로</button>
+    <div class="page-head">
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-people"/></svg></span>
+      <div><h2>가족 · 보호자 모드</h2><p class="ph-sub">자녀가 부모님 조건으로 대리 계산 · 서류를 함께 챙겨요</p></div>
+    </div>
+
+    <div class="panel" id="guardianPanel">
+      <label class="guardian-switch-row" for="guardianToggle">
+        <span class="guardian-switch-txt"><b>가족·보호자 모드</b><small>켜면 부모님 조건으로 대리 복지 자격 계산 + 챙길 서류 체크리스트가 열려요</small></span>
+        <span class="switch"><input type="checkbox" id="guardianToggle" role="switch" aria-label="가족·보호자 모드 켜기/끄기"><span class="slider" aria-hidden="true"></span></span>
+      </label>
+      <p class="small" id="guardianModeState">보호자 모드 꺼짐 — 켜면 대리 계산·서류 체크리스트가 열려요.</p>
+    </div>
+
+    <div class="panel" id="familyContactsPanel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-people"/></svg> 자주 연락하는 가족 단축 카드</h2>
+      <p class="small">저장한 이름·전화번호는 <b>이 기기에만</b> 있어요(서버 전송 없음). 카드를 누르면 문자 앱에 초대 또는 오늘 상태 문구가 미리 채워져요.</p>
+      <div id="familyContactsList" class="family-targets"></div>
+      <div class="btn-row">
+        <button type="button" class="btn" id="familyPickBtn2" data-act="pick-contact"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-phone"/></svg> 폰 연락처에서 자녀 고르기</button>
+      </div>
+      <p class="f-hint" id="familyPickFallback2" hidden>이 브라우저는 연락처를 바로 고를 수 없어요. 아래에 이름과 번호를 직접 적어 주세요.</p>
+      <div class="field-grid stack" style="margin-top:.6rem">
+        <div class="field"><label for="familyNameInput">이름 (예: 아들, 딸, 배우자)</label><input id="familyNameInput" class="text-input" type="text" maxlength="20" placeholder="예: 아들" autocomplete="off"></div>
+        <div class="field"><label for="familyTelInput">전화번호</label><input id="familyTelInput" class="text-input" type="tel" inputmode="tel" maxlength="20" placeholder="예: 010-1234-5678" autocomplete="off"></div>
+      </div>
+      <div class="quick-add-row" id="familyQuickNames"></div>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="familySaveBtn"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> 가족으로 저장</button>
+      </div>
+    </div>
+
+    <div class="panel" id="familySharePanel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg> 초대 · 오늘 상태 공유</h2>
+      <p class="small">초대는 <b>보호자 모드</b> 링크를, 오늘 상태는 진단명·병원 기록을 뺀 <b>투석 요일·복약 체크·복지 서류</b>만 보내요. 보내기 전에 항상 큰 동의 창으로 한 번 더 여쭤요.</p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="familyInviteBtn2" data-act="family-invite"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> 가족에게 문자로 보내기 (초대)</button>
+        <button type="button" class="btn ghost" id="familyShareBtn2" data-act="family-share"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> 가족에게 오늘 상태 보내기</button>
+      </div>
+    </div>
+
+    <div class="panel" id="familyMedsPanel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-pill"/></svg> 오늘 복약 체크</h2>
+      <p class="small">병원 → 복약 기록에 적어 둔 약을 오늘 챙겼는지 표시해요. 가족 공유에는 <b>몇 개 중 몇 개 체크했는지</b>만 담기고 약 이름은 나가지 않아요.</p>
+      <div id="familyMedsCheck" class="record-list"></div>
+    </div>
+
+    <div class="panel" id="guardianCalcPanel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-calc"/></svg> 대리 복지 자격 계산 · 서류 체크리스트</h2>
+      <p class="small">부모님의 소득·재산·장애 정도를 넣으면 2026~2027 공개 기준으로 대리 모의 계산을 하고, 챙길 서류 체크리스트를 만들어요. 입력값은 저장·전송되지 않아요.</p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="guardianCalcBtn">부모님 조건으로 대리 계산하기</button>
+      </div>
+    </div>
+
+    <p class="dev-note">가족 초대 링크: <b>https://kongcare.vercel.app/?install=1&amp;role=family</b> — 병원 설치 QR 주소(?install=1)는 그대로이고, 여기에 보호자 모드 역할만 붙인 주소예요.</p>
   </section>
 </main>
 
@@ -575,10 +725,19 @@
         <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
       </button>
     </div>
+    <div class="ara-guide" id="araGuide">
+      <div class="ara-guide-top">
+        <span class="ara-guide-now"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 지금 화면: <b id="araGuideTitle">아라에게 묻기</b></span>
+        <label class="guide-auto-label"><input type="checkbox" id="araGuideAuto"> 자동 읽기</label>
+        <button type="button" class="ara-guide-tts" id="araGuideTts"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-volume"/></svg> 소리로 듣기</button>
+      </div>
+      <ol class="ara-guide-steps" id="araGuideSteps"></ol>
+      <button type="button" class="ara-howto-btn" id="araHowto" data-act="howto"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 사용 방법 쉽게 보기</button>
+    </div>
     <div class="ara-log" id="araLog" aria-live="polite"></div>
     <div class="ara-chips" id="araChips"></div>
     <form class="ara-form" id="araForm" autocomplete="off">
-      <input id="araInput" type="text" placeholder="아라에게 물어보세요 (예: 서류 뭐 필요해?)" aria-label="아라에게 질문 입력">
+      <input id="araInput" type="text" placeholder="더 궁금하신 점이 있으세요? (예: 서류 뭐 필요해?)" aria-label="아라에게 질문 입력">
       <button type="submit" aria-label="질문 보내기"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></button>
     </form>
     <p class="ara-foot">아라는 신장·투석·장애·기초 복지·복약·진료 요약 영역의 AI 보조 도우미이며 의료 진단·처방·수치 판정이 아닙니다. 최종 판정은 복지로·주민센터(129)에서 확인하세요.</p>
@@ -638,6 +797,54 @@
   </div>
 </div>
 
+<!-- ===== 아라 화면 안내 바텀시트 (첫 오픈·가이드 모드에서 툭 올라옴 · 1·2·3 번호 이동) ===== -->
+<div class="sheet-back guide-back" id="guideBack" data-open="0" aria-hidden="true">
+  <div class="sheet guide-sheet" role="dialog" aria-modal="true" aria-labelledby="guideSheetTitle">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="guide-sheet-head">
+      <span class="ara-avatar" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-spark"/></svg></span>
+      <div class="guide-sheet-titletxt">
+        <h2 id="guideSheetTitle">아라의 화면 안내</h2>
+        <p>지금 여신 화면을 쉽게 알려 드려요</p>
+      </div>
+      <button class="sheet-close" id="guideCloseX" type="button" aria-label="화면 안내 닫기">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="guide-sheet-body">
+      <p class="guide-screen">지금 여신 화면: <b id="guideSheetScreen">홈</b></p>
+      <p class="guide-desc" id="guideSheetDesc"></p>
+      <div class="guide-steps-label">이렇게 하시면 돼요</div>
+      <ol class="guide-steps" id="guideSheetSteps"></ol>
+      <div class="guide-tts-row">
+        <button type="button" class="guide-tts-btn" id="guideSheetTts"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg> 소리로 듣기</button>
+        <label class="guide-auto-label"><input type="checkbox" id="guideSheetAuto"> 자동으로 읽어주기</label>
+      </div>
+      <div class="guide-jump" id="guideJumpBox">
+        <h3>다음 창으로 넘어가 드릴까요?</h3>
+        <p class="guide-jump-q">1·2·3번 중 몇 번으로 들어갈까요?</p>
+        <div class="guide-jump-list" id="guideJumpList"></div>
+        <form class="guide-jump-form" id="guideJumpForm" autocomplete="off">
+          <input id="guideJumpInput" type="text" inputmode="numeric" placeholder="번호 입력 (예: 1)" aria-label="이동할 번호">
+          <button type="submit">그 창으로 가기</button>
+        </form>
+      </div>
+      <form class="guide-ask-form" id="guideSheetAskForm" autocomplete="off">
+        <label for="guideSheetAskInput">궁금하신 게 뭐신가요?</label>
+        <div class="guide-ask-row">
+          <input id="guideSheetAskInput" type="text" placeholder="궁금하신 게 뭐신가요?" aria-label="궁금하신 게 뭐신가요?">
+          <button type="submit">아라에게 묻기</button>
+        </div>
+      </form>
+      <p class="guide-foot-note">아라는 기기 안에 있는 복지 정보로만 답해요. 의료 진단·처방이 아니에요.</p>
+      <div class="guide-sheet-actions">
+        <button type="button" class="btn" id="guideHideBtn">닫기 / 다음부터 숨기기</button>
+        <button type="button" class="btn ghost" id="guideOnlyClose">이번만 닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- 인쇄용 -->
 <div id="printArea">
   <h1>콩케어 플러스 (KongCare+) — 홈 화면에 추가</h1>
@@ -655,6 +862,7 @@
 
 <script src="vendor/qrcode.js"></script>
 <script src="js/core.js"></script>
+<script src="js/family.js"></script>
 <script src="js/calculator.js"></script>
 <script src="js/ara.js"></script>
 <script src="js/app.js"></script>

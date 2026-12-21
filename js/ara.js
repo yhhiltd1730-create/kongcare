@@ -1,12 +1,13 @@
-/* 콩케어 v3 — 아라(ARA-01) 로컬 복지 도우미 엔진
+/* 콩케어 v3.1 — 아라(ARA-01) 로컬 복지 도우미 엔진
  * - 100% 기기 내 규칙 + 사전지식(data/ara_knowledge.json + data/info.json)으로만 대답합니다.
  * - 외부 LLM·서버 호출 없음. 모르는 것은 지어내지 않고 목록/129를 안내합니다.
  * - 의료 진단·처방·약/수치/물 양 안내는 하지 않습니다(가드레일).
+ * - v3.1: 가족에게 보내기·AI 연결 요청은 곧바로 보내지 않고 '1방 큰 동의 창'(응답.consent)을 띄웁니다.
  */
 (function (root) {
   'use strict';
 
-  var VERSION = '3.0.0';
+  var VERSION = '3.1.0';
   var DAY_MS = 86400000;
 
   function compact(s) {
@@ -315,6 +316,64 @@
       return r;
     }
 
+    function familyHintOf(q) {
+      var c = compact(q);
+      var pairs = [
+        ['아들', '아들'], ['딸', '딸'], ['아내', '배우자'], ['마누라', '배우자'], ['와이프', '배우자'],
+        ['남편', '배우자'], ['배우자', '배우자'], ['며느리', '며느리'], ['사위', '사위'],
+        ['엄마', '어머니'], ['어머니', '어머니'], ['아빠', '아버지'], ['아버지', '아버지'],
+        ['손자', '손자'], ['손녀', '손녀']
+      ];
+      for (var i = 0; i < pairs.length; i++) {
+        if (c.indexOf(pairs[i][0]) >= 0) return pairs[i][1];
+      }
+      return null;
+    }
+    function aiHintOf(q) {
+      var c = compact(q);
+      if (c.indexOf('피클') >= 0) return 'pickle';
+      if (c.indexOf('모두의') >= 0 || c.indexOf('통신사') >= 0 || c.indexOf('에이닷') >= 0 || c.indexOf('폰기본') >= 0 || /폰\s*기본/.test(String(q))) return 'carrier';
+      return null;
+    }
+    function consentFor(kind, hint) {
+      if (root.KongCareFamily && typeof root.KongCareFamily.consentInfo === 'function') {
+        return root.KongCareFamily.consentInfo(kind, hint);
+      }
+      return {
+        kind: kind, targetHint: hint || null,
+        heading: kind === 'ai-connect' ? 'AI를 함께 연결할까요?' : '가족에게 보낼까요?',
+        why: '내가 [네, 허락할게요]를 눌렀을 때만 보내거나 연결해요.',
+        detail: '민감한 진단명·병원 기록은 보내지 않아요.',
+        allowLabel: '네, 허락할게요', denyLabel: '아니요, 나중에요'
+      };
+    }
+    function familyResponse(q) {
+      var g = global.family || {};
+      var r = baseResponse('family', null);
+      r.title = '가족에게 보낼 수 있어요';
+      r.subtitle = '보내기 전에 허락을 먼저 여쭤요';
+      r.paragraphs.push(g.reply || '가족에게 초대 링크나 오늘 상태 요약을 문자·카톡으로 보낼 수 있어요.');
+      r.note = '민감한 진단명·병원 기록은 보내지 않아요. 투석 요일·오늘 복약 체크·복지 서류 목록만 보내요.';
+      r.consent = consentFor('family-send', familyHintOf(q));
+      r.chips = [
+        chipAsk('가족에게 초대 링크 보내'),
+        chipAsk('가족에게 오늘 상태 보내'),
+        chipAction('가족 연락처 관리', 'open-family')
+      ];
+      return r;
+    }
+    function aiBridgeResponse(q) {
+      var g = global.aiBridge || {};
+      var r = baseResponse('aiBridge', null);
+      r.title = 'AI 연결을 도와드릴까요?';
+      r.subtitle = '허락하면 공식 스토어·안내 화면을 열어 드려요';
+      r.paragraphs.push(g.reply || '피클이나 폰 기본·통신사 AI를 함께 연결할 수 있어요.');
+      r.note = '콩케어는 앱을 대신 설치하거나 기록을 몰래 보내지 않아요.';
+      r.consent = consentFor('ai-connect', aiHintOf(q));
+      r.chips = [chipAsk('피클 연결해 줘'), chipAsk('모두의 AI 연결해 줘')];
+      return r;
+    }
+
     function fallbackResponse() {
       var r = baseResponse('unknown', null);
       r.title = '제가 아는 목록에 없어요';
@@ -396,6 +455,16 @@
       // 2.5) Scope Lock — 콩케어 플러스(신장·투석·장애·기초 복지·복약·진료 요약) 바운더리 밖 질문은 정중히 안내
       if (scopeOutRe && scopeOutRe.test(cq) && !(scopeAllowRe && scopeAllowRe.test(cq))) {
         return scopeResponse();
+      }
+
+      // 2.6) 가족에게 보내기 · AI 연결 — 반드시 큰 동의 창(consent)을 거칩니다.
+      var famPats = globalPatterns.family || [];
+      for (var fi = 0; fi < famPats.length; fi++) {
+        if (famPats[fi] && famPats[fi].test(cq)) return familyResponse(q);
+      }
+      var aiPats = globalPatterns.aiBridge || [];
+      for (var ai = 0; ai < aiPats.length; ai++) {
+        if (aiPats[ai] && aiPats[ai].test(cq)) return aiBridgeResponse(q);
       }
 
       // 3) 복지 항목 매칭

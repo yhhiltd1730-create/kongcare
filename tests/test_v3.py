@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""콩케어 v3.0 자체 시험 — 정적 검사 + 계산기 단위/RED 변이 + 아라 엔진 + UI E2E + 오프라인 PWA + XSS.
+"""콩케어 v3.1 자체 시험 — 정적 검사 + 계산기/아라/가족 단위 + RED 변이 + UI E2E + 오프라인 PWA + XSS.
 
 실행:
   python3 tests/test_v3.py
 
 - 외부 유료 API 호출 없음($0). 로컬 HTTP 서버 + Playwright Chromium 만 사용합니다.
-- 결과 영수증: tests/receipts/v3_test_receipt_20261221.json
+- v3.0 106개 단언 유지 + v3.1 가족·보호자 모드·큰 동의 창·화면 안내·병원 Beta 시험 추가.
+- 결과 영수증: tests/receipts/v3_test_receipt_20261221.json · v31_test_receipt_20261221.json
 - 화면 캡처: docs/v3/screenshots/*.png
 """
 import copy
@@ -21,6 +22,7 @@ import sys
 import threading
 import time
 import traceback
+import urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RECEIPT_PATH = os.path.join(ROOT, "tests", "receipts", "v3_test_receipt_20261221.json")
@@ -543,6 +545,231 @@ ARA_SUITE_JS = r"""
 }
 """
 
+# ---------------------------------------------------------------------------
+# 브라우저 안에서 도는 순수 로직 시험 (v3.1 가족·보호자 모드 · 공유 경계 · 동의 게이트 · RED 변이)
+# ---------------------------------------------------------------------------
+FAMILY_SUITE_JS = r"""
+(args) => {
+  const { knowledge, info, rules } = args;
+  const F = window.KongCareFamily;
+  const out = [];
+  function T(name, fn) {
+    try {
+      const r = fn();
+      if (r === true) out.push({ name, ok: true, detail: '' });
+      else out.push({ name, ok: false, detail: String(r) });
+    } catch (e) { out.push({ name, ok: false, detail: e.message }); }
+  }
+  function eq(a, b, l) { if (a !== b) throw new Error((l || '') + ': expected ' + JSON.stringify(b) + ' got ' + JSON.stringify(a)); return true; }
+  function has(s, sub, l) { if (String(s).indexOf(sub) < 0) throw new Error((l || '') + ': "' + sub + '" 없음 — ' + String(s).slice(0, 160)); return true; }
+  function notHas(s, sub, l) { if (String(s).indexOf(sub) >= 0) throw new Error((l || '') + ': "' + sub + '" 가 들어 있음'); return true; }
+
+  T('F-1 가족 초대 링크 — 설치 QR 주소에 role=family 만 덧붙임', () => {
+    eq(F.INSTALL_URL, 'https://kongcare.vercel.app/?install=1', 'QR 주소 불변');
+    eq(F.FAMILY_URL, 'https://kongcare.vercel.app/?install=1&role=family');
+    const msg = F.buildInviteMessage();
+    has(msg, 'https://kongcare.vercel.app/?install=1&role=family', '초대 링크');
+    has(msg, '가족·보호자 모드', '초대 문구');
+    const uri = F.inviteSmsUri('010-1234-5678');
+    if (uri.indexOf('sms:01012345678?body=') !== 0) throw new Error('sms uri 형식: ' + uri.slice(0, 40));
+    has(decodeURIComponent(uri.split('?body=')[1]), 'role=family', '문자 본문');
+    const empty = F.inviteSmsUri('');
+    if (empty.indexOf('sms:?body=') !== 0) throw new Error('빈 번호 문자 uri: ' + empty.slice(0, 30));
+    return true;
+  });
+
+  T('F-2 전화번호·연락처 정리 — 하이픈 제거·잘못된 번호 거부·중복 병합', () => {
+    eq(F.normalizeTel('010-1234-5678'), '01012345678');
+    eq(F.normalizeTel('010 1234 5678'), '01012345678');
+    eq(F.normalizeTel('12'), '');
+    eq(F.normalizeTel('abc'), '');
+    eq(F.prettyTel('01012345678'), '010-1234-5678');
+    const c = F.normalizeContact({ name: ['아들'], tel: ['010-1234-5678'] }, '가족');
+    eq(c.name, '아들'); eq(c.tel, '01012345678');
+    const c2 = F.normalizeContact({ name: '<b>딸</b>', tel: '010-2222-3333' }, '가족');
+    notHas(c2.name, '<', '이름 태그 제거');
+    let list = F.mergeContact([], c);
+    list = F.mergeContact(list, c2);
+    eq(list.length, 2);
+    list = F.mergeContact(list, { name: '아들 별명', tel: '01012345678' });
+    eq(list.length, 2, '중복 번호는 합침');
+    eq(list[0].name, '아들 별명');
+    const parsed = F.parseContacts('[{"name":"딸","tel":"01022223333"},{"name":"bad","tel":"1"},{"name":"중복","tel":"010-2222-3333"}]');
+    eq(parsed.length, 1, '잘못된 번호·중복 제거');
+    eq(F.removeContact(list, '01012345678').length, 1);
+    return true;
+  });
+
+  T('F-3 Contact Picker API 감지 — 미지원 브라우저는 false 로 폴백', () => {
+    eq(F.hasContactPicker({}), false);
+    eq(F.hasContactPicker({ contacts: {} }), false);
+    eq(F.hasContactPicker({ contacts: { select: function () { return Promise.resolve([]); } } }), true);
+    return true;
+  });
+
+  T('F-4 투석 요일만 추출 — 민감한 글자는 남기지 않는다', () => {
+    eq(F.extractDialysisDays('화·목·토 오전'), '화·목·토');
+    eq(F.extractDialysisDays('화·목·토 오전 (만성 신부전 진단)'), '화·목·토');
+    eq(F.extractDialysisDays('매일 오후'), '월·화·수·목·금·토·일');
+    eq(F.extractDialysisDays(''), '');
+    return true;
+  });
+
+  T('F-5 오늘 복약 체크 — 개수만 집계, 날짜가 다르면 0', () => {
+    const meds = [{ name: '에포틴 주사' }, { name: '예시약 A' }];
+    eq(F.medsTodayStatus(meds, null, '2026-12-21').checked, 0);
+    const st = F.medsTodayStatus(meds, JSON.stringify({ date: '2026-12-21', checked: ['예시약 A'] }), '2026-12-21');
+    eq(st.checked, 1);
+    has(st.text, '1개 체크 / 전체 2개');
+    eq(F.medsTodayStatus(meds, JSON.stringify({ date: '2026-12-20', checked: ['예시약 A'] }), '2026-12-21').checked, 0);
+    eq(F.medsTodayStatus([], null, '2026-12-21').text, '복약 기록 없음');
+    return true;
+  });
+
+  T('F-6 공유 요약 — 투석 요일·복약 체크·복지 서류만 담는다(민감 진단명·약 이름 제외)', () => {
+    const summary = F.buildShareSummary({
+      dateISO: '2026-12-21',
+      dialysisText: '화·목·토 오전 (만성 신부전 진단, 혈액투석 3회)',
+      meds: [{ name: '에포틴 주사' }, { name: '예시약 A' }],
+      medsTodayRaw: JSON.stringify({ date: '2026-12-21', checked: ['예시약 A'] }),
+      docs: F.collectDocs({ knowledge }),
+      memo: '혈액투석 진단 메모 비밀',
+      diagnosis: '만성 신부전'
+    });
+    has(summary, '콩케어 오늘 상태 요약', '제목');
+    has(summary, '투석 요일: 화·목·토', '요일');
+    has(summary, '1개 체크 / 전체 2개', '복약');
+    has(summary, '필요 복지 서류', '서류');
+    notHas(summary, '신부전', '진단명');
+    notHas(summary, '에포틴', '약 이름');
+    notHas(summary, '예시약', '약 이름');
+    notHas(summary, '혈액투석', '원본 기록');
+    notHas(summary, '3회', '원본 횟수');
+    notHas(summary, '비밀', '메모');
+    return true;
+  });
+
+  T('F-7 공유 서류 — 계산 결과가 있으면 해당 사업 서류를 모은다', () => {
+    const r = window.KongCareCalc.evaluate({ year: '2026', householdSize: 1, region: 'other', monthlyIncome: 500000, housingValue: 0, otherAssets: 0, financialAssets: 0, debt: 0, severity: 'severe', hasSpouse: false, onBasicLivelihood: 'unknown' }, rules);
+    const docs = F.collectDocs({ lastResult: r, knowledge });
+    if (!docs.length) throw new Error('서류 없음');
+    if (docs.length > 6) throw new Error('서류가 너무 많습니다: ' + docs.length);
+    const checklist = F.buildDocsChecklist(r, knowledge);
+    if (!checklist.length) throw new Error('체크리스트 없음');
+    has(checklist.map(g => g.title).join(' '), '장애인연금', '체크리스트 제목');
+    return true;
+  });
+
+  T('F-8 동의 게이트 — 허락 전에는 절대 보낼 수 없고, 종류(가족/AI)도 분리', () => {
+    eq(F.canSend('family-send', null), false);
+    eq(F.canSend('family-send', ''), false);
+    eq(F.canSend('family-send', '{}'), false);
+    eq(F.canSend('family-send', JSON.stringify({ familySend: { granted: false } })), false);
+    const granted = JSON.stringify(F.grantConsent(null, 'family-send', '2026-12-21T00:00:00Z'));
+    eq(F.canSend('family-send', granted), true);
+    eq(F.canSend('ai-connect', granted), false, '가족 허락이 AI 연결까지 열지 않음');
+    const both = F.grantConsent(granted, 'ai-connect');
+    eq(F.canSend('ai-connect', JSON.stringify(both)), true);
+    eq(F.canSend('family-send', JSON.stringify(both)), true, '다른 종류 허락은 유지');
+    return true;
+  });
+
+  T('F-9 큰 동의 창 문구 — 왜 필요한지 쉬운 말 + [네, 허락할게요]', () => {
+    const cf = F.consentInfo('family-send', '아들');
+    eq(cf.heading, '가족에게 보낼까요?');
+    eq(cf.allowLabel, '네, 허락할게요');
+    eq(cf.denyLabel, '아니요, 나중에요');
+    eq(cf.targetHint, '아들');
+    has(cf.why, '허락할게요');
+    const ca = F.consentInfo('ai-connect', 'pickle');
+    eq(ca.heading, 'AI를 함께 연결할까요?');
+    eq(ca.allowLabel, '네, 허락할게요');
+    eq(ca.kind, 'ai-connect');
+    return true;
+  });
+
+  T('F-10 아라 가족 보내기 의도 — "아들한테 보내 줘" 등은 동의 창을 띄운다', () => {
+    const eng = window.KongCareAra.createEngine(knowledge, info, { today: '2026-12-21T12:00:00+09:00' });
+    ['아들한테 보내 줘', '딸한테 문자 보내', '가족에게 보내', '초대 링크 보내', '엄마한테 보내줘', '오늘 상태 보내'].forEach(q => {
+      const r = eng.ask(q, { lastItemId: 'yeosu-kidney' });
+      eq(r.intent, 'family', q);
+      if (!r.consent || r.consent.kind !== 'family-send') throw new Error(q + ' consent 없음');
+      eq(r.consent.allowLabel, '네, 허락할게요', q);
+    });
+    eq(eng.ask('아들한테 보내 줘', {}).consent.targetHint, '아들');
+    eq(eng.ask('딸한테 문자 보내', {}).consent.targetHint, '딸');
+    eq(eng.ask('아내한테 보내줘', {}).consent.targetHint, '배우자');
+    return true;
+  });
+
+  T('F-11 아라 AI 연결 의도 — "피클 연결해 줘" → AI 동의 창', () => {
+    const eng = window.KongCareAra.createEngine(knowledge, info, { today: '2026-12-21T12:00:00+09:00' });
+    const r = eng.ask('피클 연결해 줘', {});
+    eq(r.intent, 'aiBridge');
+    eq(r.consent.kind, 'ai-connect');
+    eq(r.consent.targetHint, 'pickle');
+    const r2 = eng.ask('모두의 AI 연결해 줘', {});
+    eq(r2.intent, 'aiBridge');
+    eq(r2.consent.targetHint, 'carrier');
+    return true;
+  });
+
+  T('F-12 일반 복지 질문에는 동의 창이 붙지 않는다', () => {
+    const eng = window.KongCareAra.createEngine(knowledge, info, { today: '2026-12-21T12:00:00+09:00' });
+    const ok = eng.ask('에너지바우처 마감 언제야?', {});
+    if (ok.consent) throw new Error('일반 질문에 동의 창이 붙었습니다');
+    eq(ok.itemId, 'energy-voucher');
+    const h = eng.ask('아라 사용 방법 알려줘', {});
+    eq(h.intent, 'help');
+    return true;
+  });
+
+  // ---------- v3.1 RED 변이: 경계가 무너지면 반드시 실패한다 ----------
+  T('RED-7: 요일 추출기가 원문을 그대로 통과시키면 민감 진단명 누출로 잡힌다', () => {
+    const check = (extract) => {
+      const orig = F.extractDialysisDays;
+      F.extractDialysisDays = extract;
+      let summary;
+      try {
+        summary = F.buildShareSummary({ dateISO: '2026-12-21', dialysisText: '화·목·토 오전 (만성 신부전 진단)', meds: [], medsTodayRaw: null, docs: ['신분증'] });
+      } finally { F.extractDialysisDays = orig; }
+      if (summary.indexOf('신부전') >= 0) throw new Error('민감 진단명 누출');
+      if (summary.indexOf('투석 요일: 화·목·토') < 0) throw new Error('요일 없음');
+    };
+    check(F.extractDialysisDays);
+    let killed = false;
+    try { check((s) => String(s || '')); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-8: 동의 게이트를 항상 허용으로 바꾸면 동의 없이 전송 가능해져 잡힌다', () => {
+    const check = () => {
+      if (F.canSend('family-send', null) !== false) throw new Error('동의 없이 전송 가능');
+      if (F.canSend('family-send', '{}') !== false) throw new Error('빈 동의로 전송 가능');
+      if (F.canSend('family-send', JSON.stringify(F.grantConsent(null, 'family-send'))) !== true) throw new Error('허락 후 차단');
+    };
+    check();
+    const orig = F.canSend;
+    let killed = false;
+    try { F.canSend = () => true; check(); } catch (e) { killed = true; } finally { F.canSend = orig; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-9: 동의 종류 구분을 없애면 가족 허락만으로 AI 연결이 열려 잡는다', () => {
+    const famOnly = JSON.stringify(F.grantConsent(null, 'family-send'));
+    const check = (guard) => {
+      if (guard('ai-connect', famOnly) !== false) throw new Error('가족 동의가 AI 연결까지 허용');
+      if (guard('family-send', famOnly) !== true) throw new Error('가족 동의 차단');
+    };
+    check(F.canSend);
+    const orig = F.canSend;
+    let killed = false;
+    try { F.canSend = (kind, raw) => !!raw; check(F.canSend); } catch (e) { killed = true; } finally { F.canSend = orig; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+
+  return out;
+}
+"""
+
 
 # ---------------------------------------------------------------------------
 # UI E2E + PWA + XSS + 업데이트 + 스크린샷
@@ -570,6 +797,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
         # ---------- 1) 메인 페이지: 렌더·탭·접근성·검색 ----------
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", device_scale_factor=2)
+        ctx.add_init_script("try{localStorage.setItem('kc.guideMode','0')}catch(e){}")  # v3.1: 익숙한 사용자(첫 자동 안내 시트 숨김) 가정 — 기존 106 단언은 그대로
         page = ctx.new_page()
         page.on("console", lambda m: console_errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
         page.on("pageerror", lambda e: console_errors.append(f"pageerror: {e}"))
@@ -927,6 +1155,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
         # ---------- 5) 데이터 자동 반영(중단 없는 새 정보) ----------
         ctx_ns = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", service_workers="block")
+        ctx_ns.add_init_script("try{localStorage.setItem('kc.guideMode','0')}catch(e){}")
         p3 = ctx_ns.new_page()
         p3.goto(base_url, wait_until="networkidle")
         p3.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
@@ -975,6 +1204,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
         # ---------- 7) 오프라인 PWA (서비스 워커 캐시) ----------
         ctx2 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx2.add_init_script("try{localStorage.setItem('kc.guideMode','0')}catch(e){}")
         p5 = ctx2.new_page()
         p5.goto(base_url, wait_until="networkidle")
         p5.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
@@ -1022,12 +1252,303 @@ def run_browser(checks, port, info, rules, knowledge):
         p6.close()
 
         ctx3 = browser.new_context(viewport={"width": 1024, "height": 900}, locale="ko-KR")
+        ctx3.add_init_script("try{localStorage.setItem('kc.guideMode','0')}catch(e){}")
         p7 = ctx3.new_page()
         p7.goto(base_url, wait_until="networkidle")
         p7.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
         shot(p7, "11-desktop-home.png")
         p7.close()
         ctx3.close()
+
+        # ===================================================================
+        # 9) v3.1 — 가족 초대·보호자 모드·1방 큰 동의 창·화면 안내·병원 Beta
+        # ===================================================================
+        GS_INIT = "try{localStorage.setItem('kc.guideMode','0')}catch(e){}"
+
+        # ---------- 9-1) 가족 초대·공유 동의 게이트·아라 큰 동의 창 ----------
+        ctx_f = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_f.add_init_script(GS_INIT)
+        pf = ctx_f.new_page()
+        f_errs = []
+        pf.on("pageerror", lambda e: f_errs.append(str(e)))
+        pf.on("console", lambda m: f_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        # 공유 요약 경계 확인용: 민감 정보를 일부러 기기에 넣어 둔다
+        pf.add_init_script("""(()=>{ try {
+          if(!localStorage.getItem('kc.__seeded')) {
+            localStorage.setItem('kc.__seeded','1');
+            localStorage.setItem('kc.dialysis', '화·목·토 오전 (만성 신부전 진단)');
+            localStorage.setItem('kc.visitMemo', '혈액투석 3회 진단 메모 비밀');
+            localStorage.setItem('kc.meds', JSON.stringify([{id:'m1',name:'에포틴 주사',dose:'1회',times:'주 1회',note:'진단 메모'},{id:'m2',name:'예시약 A',dose:'1정',times:'아침',note:''}]));
+            (function(){ var d=new Date(); var p=function(n){return (n<10?'0':'')+n;}; var iso=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); localStorage.setItem('kc.medsToday', JSON.stringify({date: iso, checked: ['예시약 A']})); })();
+          }
+        } catch(e){} })();""")
+        pf.goto(base_url, wait_until="networkidle")
+        pf.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        checks.check("family-ui", "홈에 가족 초대·공유·보호자 모드 진입 버튼", pf.locator("#familyInviteBtn").count() == 1 and pf.locator("#familyShareBtn").count() == 1 and "가족과 함께" in pf.inner_text("#homeBody"))
+        badge_txt = pf.inner_text("#betaBadge")
+        checks.check("hosp-ui", "기본 화면 상단에 '여수 한국병원 시범 테스트 · Beta' 배지 + 전국 공용 안내", pf.is_visible("#betaBadge") and "여수 한국병원 시범 테스트 · Beta" in badge_txt and "전국 공용" in badge_txt, badge_txt.replace("\n", " ")[:80])
+
+        pf.click("#familyShareBtn")
+        pf.wait_for_selector("#sheetBack[data-open='1']")
+        checks.check("family-ui", "오늘 상태 보내기 — 동의 창 전에는 문자 링크 0개", pf.locator("#sheetBody .ara-consent").count() == 1 and pf.locator("#sheetBody a[href^='sms:']").count() == 0)
+        cstyles = pf.evaluate("""(()=>{const g=el=>getComputedStyle(document.querySelector(el)); const r=el=>{const b=document.querySelector(el).getBoundingClientRect(); return {h:Math.round(b.height)};}; return {bg:g('#sheetBody .ara-consent').backgroundColor, border:g('#sheetBody .ara-consent').borderTopColor, head:g('#sheetBody .consent-heading').fontSize, allowBg:g('#sheetBody .consent-allow').backgroundColor, allowFg:g('#sheetBody .consent-allow').color, allow:r('#sheetBody .consent-allow')};})()""")
+        checks.check("family-ui", "큰 동의 창 고대비(검정·노랑)·큰 글씨(24px+)·큰 버튼(64px+)", cstyles["bg"] == "rgb(11, 15, 20)" and cstyles["border"] == "rgb(255, 212, 0)" and float(cstyles["head"][:-2]) >= 24 and cstyles["allowBg"] == "rgb(255, 212, 0)" and cstyles["allowFg"] == "rgb(0, 0, 0)" and cstyles["allow"]["h"] >= 64, str(cstyles))
+        pf.click("#sheetBody .consent-allow")
+        pf.wait_for_timeout(200)
+        share_prev = pf.inner_text("#familySharePreview")
+        checks.check("family-ui", "허락 후 오늘 상태 요약 — 투석 요일·복약 체크·복지 서류만 표시(민감 진단명·약 이름 제외)", all(k in share_prev for k in ["콩케어 오늘 상태 요약", "투석 요일: 화·목·토", "1개 체크 / 전체 2개", "필요 복지 서류"]) and not any(w in share_prev for w in ["신부전", "에포틴", "예시약", "비밀"]), share_prev.replace("\n", " | ")[:200])
+        checks.check("family-ui", "오늘 상태 오프라인 QR + 허락 후 문자 링크", pf.locator("#familyShareQr svg").count() == 1 and pf.locator("#sheetBody a[href^='sms:']").count() >= 1 and pf.evaluate("JSON.parse(localStorage.getItem('kc.familyConsent')).familySend.granted === true"))
+        shot(pf, "24-family-share.png")
+        pf.click("#sheetClose")
+        pf.wait_for_timeout(120)
+
+        pf.click("#familyInviteBtn")
+        pf.wait_for_selector("#sheetBack[data-open='1']")
+        inv = pf.inner_text("#sheetBody")
+        checks.check("family-ui", "가족 초대 화면 — 초대 링크·연락처 고르기·QR·직접입력·미지원 폴백", all(k in inv for k in ["폰 연락처에서 자녀 고르기", "https://kongcare.vercel.app/?install=1&role=family", "문자 앱에서 고르기", "저장하고 문자 쓰기"]) and pf.locator("#familyInviteQr svg").count() == 1 and pf.locator("#pickerFallback").count() == 1, inv[:160].replace("\n", " "))
+        pf.fill("#famName", "아들")
+        pf.fill("#famTel", "010-1234-5678")
+        pf.click("#famSave")
+        pf.wait_for_timeout(250)
+        contacts_raw = pf.evaluate("localStorage.getItem('kc.familyContacts')") or ""
+        direct_href = pf.get_attribute("#famDirectSms", "href") or ""
+        checks.check("family-ui", "직접 입력 저장 → kc.familyContacts · sms: 초대 링크 자동 입력", "01012345678" in contacts_raw and "아들" in contacts_raw and direct_href.startswith("sms:01012345678?body=") and "role=family" in urllib.parse.unquote(direct_href) and pf.locator("#familyPickList .family-target").count() == 1, direct_href[:80])
+        pf.evaluate("Object.defineProperty(navigator, 'contacts', { value: { select: function(){ return Promise.resolve([{name:['딸'], tel:['010-5555-6666']}]); } }, configurable: true });")
+        pf.click("#pickContactBtn")
+        pf.wait_for_timeout(350)
+        contacts_raw2 = pf.evaluate("localStorage.getItem('kc.familyContacts')") or ""
+        checks.check("family-ui", "Contact Picker(navigator.contacts.select) → 자녀 연락처 저장·단축 카드", "01055556666" in contacts_raw2 and "딸" in contacts_raw2 and pf.locator("#familyPickList .family-target").count() == 2 and pf.locator("#pickerFallback").count() == 0, contacts_raw2[:120])
+        pf.evaluate("document.documentElement.style.scrollBehavior='auto'; var s=document.getElementById('sheet'); if(s) s.scrollTop=0;")
+        pf.wait_for_timeout(200)
+        shot(pf, "19-family-invite.png")
+        pf.click("#sheetClose")
+        pf.wait_for_timeout(120)
+
+        pf.reload(wait_until="networkidle")
+        pf.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        checks.check("family-ui", "새로고침 후 저장된 가족 단축 카드 유지", pf.evaluate("JSON.parse(localStorage.getItem('kc.familyContacts')).length") == 2)
+        pf.click("[data-goto='family']")
+        pf.wait_for_timeout(250)
+        checks.check("guardian", "가족 화면 — 저장된 가족 단축 카드 2장 + 보호자 모드 스위치", pf.evaluate("document.querySelector('#page-family').getAttribute('data-active')") == "1" and pf.locator("#familyContactsList .family-target").count() == 2 and pf.locator("#guardianToggle").count() == 1)
+        pf.locator("#familyMedsCheck input[type=checkbox]").first.check()
+        pf.wait_for_timeout(150)
+        meds_today = pf.evaluate("localStorage.getItem('kc.medsToday')") or ""
+        checks.check("guardian", "오늘 복약 체크 — kc.medsToday 저장", "checked" in meds_today and pf.locator("#familyMedsCheck input:checked").count() == 2, meds_today[:90])
+        pf.evaluate("(()=>{const t=document.getElementById('guardianToggle'); t.checked=true; t.dispatchEvent(new Event('change',{bubbles:true}));})()")
+        pf.wait_for_timeout(200)
+        checks.check("guardian", "가족·보호자 모드 스위치 → 배너·모드 저장", pf.is_visible("#guardianBanner") and "가족·보호자 모드" in pf.inner_text("#guardianBanner") and pf.evaluate("localStorage.getItem('kc.guardianMode')") == "1" and pf.evaluate("document.body.getAttribute('data-guardian')") == "on")
+        pf.click("#guardianCalcBtn")
+        pf.wait_for_timeout(300)
+        checks.check("guardian", "대리 계산 버튼 → 계산기 탭 + 보호자 안내 문구", pf.evaluate("document.querySelector('#page-calc').getAttribute('data-active')") == "1" and pf.is_visible("#guardianCalcNote") and "대리" in pf.inner_text("#guardianCalcNote"))
+        pf.fill("#calcIncome", "80")
+        pf.locator('input[name="calcSeverity"][value="severe"]').check(force=True)
+        pf.locator('input[name="calcSpouse"][value="no"]').check(force=True)
+        pf.click("#calcRun")
+        pf.wait_for_selector("#calcResult:not([hidden])")
+        pf.wait_for_timeout(300)
+        groups_n = pf.locator("#guardianChecklist .guardian-docs-group").count()
+        cl_txt = pf.inner_text("#guardianChecklist")
+        checks.check("guardian", "대리 계산 결과 → 챙길 서류 체크리스트(보호자용) 표시", pf.is_visible("#guardianChecklist") and groups_n >= 3 and "신분증" in cl_txt and "장애인연금" in cl_txt, f"groups={groups_n}")
+        pf.locator("#guardianChecklist input[type=checkbox]").first.check()
+        pf.wait_for_timeout(150)
+        doc_store = pf.evaluate("localStorage.getItem('kc.familyDocsCheck')") or ""
+        checks.check("guardian", "서류 체크 → 기기 저장", "true" in doc_store, doc_store[:80])
+        pf.evaluate("document.documentElement.style.scrollBehavior='auto'; var el=document.getElementById('guardianChecklist'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 110);")
+        pf.wait_for_timeout(300)
+        shot(pf, "20-guardian-mode.png")
+        pf.click("#guardianOffBtn")
+        pf.wait_for_timeout(150)
+        checks.check("guardian", "보호자 모드 끄기 → 배너·체크리스트 숨김", pf.evaluate("document.getElementById('guardianBanner').hidden") is True and pf.evaluate("document.getElementById('guardianChecklist').hidden") is True and pf.evaluate("localStorage.getItem('kc.guardianMode')") == "0")
+
+        # ---------- 아라 1방 큰 동의 창 (가족에게 보내기 · AI 연결) ----------
+        pf.click("#tab-home")
+        pf.wait_for_timeout(200)
+        pf.click("#araBtn")
+        pf.wait_for_selector("#araBack[data-open='1']")
+        pf.fill("#araInput", "아들한테 보내 줘")
+        pf.press("#araInput", "Enter")
+        pf.wait_for_timeout(300)
+        ara_consent_txt = pf.inner_text("#araLog .ara-consent")
+        checks.check("ara-consent", "아라 '아들한테 보내 줘' → 바텀시트 안 1방 큰 동의 창(문자 링크는 허락 후)", pf.locator("#araLog .ara-consent").count() == 1 and "가족에게 보낼까요?" in ara_consent_txt and "네, 허락할게요" in ara_consent_txt and pf.locator("#araLog a[href^='sms:']").count() == 0, ara_consent_txt[:100].replace("\n", " | "))
+        ac_styles = pf.evaluate("""(()=>{const g=el=>getComputedStyle(document.querySelector(el)); const b=document.querySelector('#araLog .ara-consent .consent-allow').getBoundingClientRect(); return {bg:g('#araLog .ara-consent').backgroundColor, border:g('#araLog .ara-consent').borderTopColor, head:g('#araLog .consent-heading').fontSize, allowH:Math.round(b.height), allowBg:g('#araLog .consent-allow').backgroundColor};})()""")
+        checks.check("ara-consent", "아라 동의 창 — 큰 글씨·고대비·[네, 허락할게요] 64px+", ac_styles["bg"] == "rgb(11, 15, 20)" and ac_styles["border"] == "rgb(255, 212, 0)" and float(ac_styles["head"][:-2]) >= 24 and ac_styles["allowH"] >= 64 and ac_styles["allowBg"] == "rgb(255, 212, 0)", str(ac_styles))
+        shot(pf, "21-ara-consent.png")
+        pf.click("#araLog .consent-allow")
+        pf.wait_for_timeout(250)
+        targets = pf.locator("#araLog .family-target").count()
+        first_name = pf.locator("#araLog .family-target .ft-name").first.inner_text()
+        hrefs = pf.eval_on_selector_all("#araLog a[href^='sms:']", "els => els.map(a => a.getAttribute('href'))")
+        decoded_hrefs = [urllib.parse.unquote(h) for h in hrefs]
+        invite_ok = any(h.startswith("sms:01012345678?body=") and "role=family" in h for h in decoded_hrefs)
+        share_ok = any(h.startswith("sms:01012345678?body=") and "콩케어 오늘 상태 요약" in h and "화·목·토" in h and not any(w in h for w in ["신부전", "에포틴", "예시약"]) for h in decoded_hrefs)
+        checks.check("ara-consent", "허락 1클릭 → 저장된 가족(아들 우선)에게 초대·오늘 상태 문자 링크 즉시 표시", targets == 2 and first_name.startswith("아들") and invite_ok and share_ok and pf.evaluate("JSON.parse(localStorage.getItem('kc.familyConsent')).familySend.granted === true"), f"targets={targets} first={first_name} hrefs={len(hrefs)}")
+        pf.fill("#araInput", "가족에게 보내")
+        pf.press("#araInput", "Enter")
+        pf.wait_for_timeout(250)
+        pf.locator("#araLog .ara-consent").last.locator(".consent-deny").click()
+        pf.wait_for_timeout(200)
+        last_txt = pf.locator("#araLog .ara-consent").last.inner_text()
+        checks.check("ara-consent", "'아니요, 나중에요' → 보내지 않음 표시(문자 링크 없음)", "보내지 않았어요" in last_txt and pf.locator("#araLog .ara-consent").last.locator("a[href^='sms:']").count() == 0)
+        pf.fill("#araInput", "피클 연결해 줘")
+        pf.press("#araInput", "Enter")
+        pf.wait_for_timeout(250)
+        ai_consent = pf.locator("#araLog .ara-consent").last
+        checks.check("ara-consent", "아라 '피클 연결해 줘' → AI 연결 큰 동의 창", ai_consent.get_attribute("data-consent-kind") == "ai-connect" and "AI를 함께 연결할까요?" in ai_consent.inner_text())
+        ai_consent.locator(".consent-allow").click()
+        pf.wait_for_timeout(250)
+        ai_txt = pf.locator("#araLog .ara-consent").last.inner_text()
+        ai_choice = pf.evaluate("JSON.parse(localStorage.getItem('kc.aiConnect') || '{}').choice")
+        checks.check("ara-consent", "AI 연결 허락 → 공식 스토어 링크 + 기기 저장(자동 설치 0)", ai_choice == "pickle" and "공식 스토어" in ai_txt and pf.locator("#araLog .ara-consent").last.locator(".consent-store-link").count() >= 2)
+        pf.click("#araClose")
+        checks.check("family-ui", "가족·동의 흐름 브라우저 오류 0건", len(f_errs) == 0, str(f_errs[:3]))
+        ctx_f.close()
+
+        # ---------- 9-2) ?role=family · ?install=1&role=family ----------
+        ctx_r = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_r.add_init_script(GS_INIT)
+        pr = ctx_r.new_page()
+        pr.goto(base_url + "?role=family", wait_until="networkidle")
+        pr.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        checks.check("guardian", "?role=family → 가족·보호자 모드 자동 켜짐·가족 화면", pr.evaluate("document.querySelector('#page-family').getAttribute('data-active')") == "1" and pr.is_checked("#guardianToggle") and pr.is_visible("#guardianBanner") and pr.evaluate("localStorage.getItem('kc.guardianMode')") == "1" and "대리" in pr.inner_text("#page-family"))
+        pr2 = ctx_r.new_page()
+        pr2.goto(base_url + "?install=1&role=family", wait_until="networkidle")
+        pr2.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pr2.wait_for_selector("#sheetBack[data-open='1']", timeout=3000)
+        checks.check("guardian", "?install=1&role=family → 설치 안내 시트 + 뒤에 보호자 모드 열림", pr2.get_attribute("#sheetBack", "data-open") == "1" and pr2.evaluate("document.querySelector('#page-family').getAttribute('data-active')") == "1" and pr2.is_checked("#guardianToggle"))
+        pr.close(); pr2.close(); ctx_r.close()
+
+        # ---------- 9-3) 병원별 맞춤 안내 ?hosp=hankook · Beta 배지 끄기/켜기 ----------
+        ctx_h = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_h.add_init_script(GS_INIT)
+        ph = ctx_h.new_page()
+        ph.goto(base_url, wait_until="networkidle")
+        ph.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        checks.check("hosp-ui", "기본 앱은 전국 공용(병원 블록 숨김) + Beta 배지 표시", ph.evaluate("document.getElementById('hospBlock').hidden") is True and ph.is_visible("#betaBadge") and "여수 한국병원 시범 테스트 · Beta" in ph.inner_text("#betaBadge"))
+        ph.click("[data-goto='app']")
+        ph.wait_for_timeout(250)
+        panel_txt = ph.inner_text("#hospPanel")
+        checks.check("hosp-ui", "앱 정보에 병원별 맞춤 안내·배지 설정 패널", "data/hospitals.json" in panel_txt and "?hosp=hankook" in panel_txt and ph.locator("#hospBadgeToggle").count() == 1)
+        ph.evaluate("(()=>{const t=document.getElementById('hospBadgeToggle'); t.checked=false; t.dispatchEvent(new Event('change',{bubbles:true}));})()")
+        ph.wait_for_timeout(150)
+        off_ok = ph.evaluate("document.getElementById('betaBadge').hidden") is True and ph.evaluate("localStorage.getItem('kc.hospBadge')") == "0"
+        ph.evaluate("(()=>{const t=document.getElementById('hospBadgeToggle'); t.checked=true; t.dispatchEvent(new Event('change',{bubbles:true}));})()")
+        ph.wait_for_timeout(150)
+        checks.check("hosp-ui", "Beta 배지 끄기/켜기 + 설정 저장", off_ok and ph.is_visible("#betaBadge") and ph.evaluate("localStorage.getItem('kc.hospBadge')") == "1")
+        ph2 = ctx_h.new_page()
+        ph2.goto(base_url + "?hosp=hankook", wait_until="networkidle")
+        ph2.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        hb_txt = ph2.inner_text("#hospBlock")
+        checks.check("hosp-ui", "?hosp=hankook → 여수 한국병원 맞춤 블록(확인된 정보/플레이스홀더 구분, 지어낸 번호 0)", ph2.is_visible("#hospBlock") and "여수 한국병원" in hb_txt and "확인됨" in hb_txt and "확인 필요" in hb_txt and ph2.locator("#hospBlock .hosp-field").count() == 4 and ph2.locator("#hospBlock .hf-status.ok").count() == 1 and ph2.locator("#hospBlock .hf-status.pending").count() == 3 and ph2.locator("#hospBlock a[href^='tel:']").count() == 0, hb_txt.replace("\n", " | ")[:160])
+        shot(ph2, "23-hosp-beta.png")
+        ph3 = ctx_h.new_page()
+        e_h = []
+        ph3.on("pageerror", lambda e: e_h.append(str(e)))
+        ph3.goto(base_url + "?hosp=notexist", wait_until="networkidle")
+        ph3.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        checks.check("hosp-ui", "모르는 ?hosp 코드 → 조용히 전국 공용으로 열림(오류 0)", ph3.evaluate("document.getElementById('hospBlock').hidden") is True and len(e_h) == 0, str(e_h[:2]))
+        ph.close(); ph2.close(); ph3.close(); ctx_h.close()
+
+        # ---------- 9-4) 첫 오픈 화면 안내 시트 · 1·2·3 번호 이동 · 소리 읽기 · 사용 방법 ----------
+        ctx_g = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_g.add_init_script("""(()=>{ window.__spoken=''; var fake={ speak:function(u){ window.__spoken += (u.text||'') + '|'; }, cancel:function(){}, getVoices:function(){return [];} }; try{ Object.defineProperty(window,'speechSynthesis',{get:function(){return fake;},configurable:true}); }catch(e){} try{ Object.defineProperty(window,'SpeechSynthesisUtterance',{value:function(t){this.text=t;this.lang='';this.rate=1;this.pitch=1;},configurable:true}); }catch(e2){} })();""")
+        pg = ctx_g.new_page()
+        g_errs = []
+        pg.on("pageerror", lambda e: g_errs.append(str(e)))
+        pg.goto(base_url, wait_until="networkidle")
+        pg.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pg.wait_for_selector("#guideBack[data-open='1']", timeout=5000)
+        gtxt = pg.inner_text("#guideBack")
+        checks.check("guide", "첫 오픈 → 아라 화면 안내 시트가 하단에서 자동으로 올라옴", pg.get_attribute("#guideBack", "data-open") == "1" and pg.inner_text("#guideSheetScreen") == "홈" and pg.locator("#guideSheetSteps li").count() == 3 and all(k in gtxt for k in ["지금 여신 화면", "이렇게 하시면 돼요", "다음 창으로 넘어가 드릴까요?", "1·2·3번 중 몇 번으로 들어갈까요?", "궁금하신 게 뭐신가요?", "닫기 / 다음부터 숨기기", "소리로 듣기"]), gtxt[:120].replace("\n", " | "))
+        shot(pg, "22-guide-sheet.png")
+        pg.click("#guideSheetTts")
+        pg.wait_for_timeout(150)
+        spoken = pg.evaluate("window.__spoken")
+        checks.check("guide", "안내 시트 🔊 소리로 듣기(TTS) — 화면 설명 + 1·2·3 순번 읽기", "지금 여신 화면은 홈입니다" in spoken and "1번." in spoken, spoken[:100])
+        pg.click("#guideJumpList .guide-jump-btn >> nth=0")
+        pg.wait_for_timeout(300)
+        checks.check("guide", "1번 번호 버튼 → 계산기로 이동 + 다음 화면 설명 이어서 표시", pg.evaluate("document.querySelector('#page-calc').getAttribute('data-active')") == "1" and pg.get_attribute("#guideBack", "data-open") == "1" and "계산기" in pg.inner_text("#guideSheetScreen"))
+        pg.fill("#guideJumpInput", "2")
+        pg.press("#guideJumpInput", "Enter")
+        pg.wait_for_timeout(350)
+        checks.check("guide", "숫자 입력 '2' 인식 → 병원 진료실 1장으로 이동·설명 갱신", pg.evaluate("document.querySelector('#page-hospital').getAttribute('data-active')") == "1" and pg.evaluate("document.querySelector('#subpage-visit').getAttribute('data-active')") == "1" and "진료실 1장" in pg.inner_text("#guideSheetScreen"))
+        pg.fill("#guideSheetAskInput", "에너지바우처 마감 언제야?")
+        pg.press("#guideSheetAskInput", "Enter")
+        pg.wait_for_timeout(400)
+        checks.check("guide", "안내 시트 '궁금하신 게 뭐신가요?' 입력 → 아라 즉시 응답 + 아라 바 화면 안내 스트립", pg.get_attribute("#guideBack", "data-open") == "0" and pg.get_attribute("#araBack", "data-open") == "1" and "12월 31일" in pg.inner_text("#araLog") and pg.locator("#araGuideSteps li").count() == 3 and "더 궁금하신 점이 있으세요?" in (pg.get_attribute("#araInput", "placeholder") or ""), pg.get_attribute("#araInput", "placeholder"))
+        checks.check("guide", "아라 바에 지금 화면 이름·소리 듣기·자동 읽기·사용 방법 버튼", pg.locator("#araHowto").count() == 1 and pg.locator("#araGuideTts").count() == 1 and pg.locator("#araGuideAuto").count() == 1 and pg.locator("#araGuideTitle").count() == 1)
+        pg.fill("#araInput", "1")
+        pg.press("#araInput", "Enter")
+        pg.wait_for_timeout(350)
+        checks.check("guide", "아라 입력창 숫자 '1' 인식 → 계산기로 이동·안내 이어감", pg.get_attribute("#araBack", "data-open") == "0" and pg.evaluate("document.querySelector('#page-calc').getAttribute('data-active')") == "1" and pg.get_attribute("#guideBack", "data-open") == "1" and "계산기" in pg.inner_text("#guideSheetScreen"))
+        pg.click("#guideHideBtn")
+        pg.wait_for_timeout(200)
+        checks.check("guide", "'닫기 / 다음부터 숨기기' → 시트 닫힘 + guideMode 저장", pg.get_attribute("#guideBack", "data-open") == "0" and pg.evaluate("localStorage.getItem('kc.guideMode')") == "0")
+        pg.click("#tab-living")
+        pg.wait_for_timeout(300)
+        checks.check("guide", "숨김 후 탭 이동 시 안내 시트가 다시 뜨지 않음", pg.get_attribute("#guideBack", "data-open") == "0")
+        pg.click("#tab-home")
+        pg.wait_for_timeout(250)
+        checks.check("guide", "상단 지금 화면 안내 바 — 화면 설명·1·2·3 순번·질문 입력", pg.inner_text("#guideBarTitle") == "홈" and pg.locator("#guideBarSteps li").count() == 3 and pg.get_attribute("#guideBarAskInput", "placeholder") == "더 궁금하신 점이 있으세요?" and len(pg.inner_text("#guideBarDesc")) > 8)
+        pg.evaluate("window.__spoken=''")
+        pg.click("#guideBarTts")
+        pg.wait_for_timeout(150)
+        checks.check("guide", "상단 안내 바 🔊 읽어주기", "지금 여신 화면은 홈입니다" in pg.evaluate("window.__spoken"))
+        pg.check("#guideAuto")
+        pg.wait_for_timeout(150)
+        pg.evaluate("window.__spoken=''")
+        pg.click("#tab-care")
+        pg.wait_for_timeout(300)
+        auto_spoken = pg.evaluate("window.__spoken")
+        checks.check("guide", "자동 읽기 토글 → 탭을 옮기면 새 화면 안내를 자동으로 읽음", pg.evaluate("localStorage.getItem('kc.guideAuto')") == "1" and "돌봄" in auto_spoken and pg.evaluate("document.getElementById('guideSheetAuto').checked") is True and pg.evaluate("document.getElementById('araGuideAuto').checked") is True, auto_spoken[:80])
+        pg.uncheck("#guideAuto")
+        pg.wait_for_timeout(120)
+        pg.evaluate("window.__spoken=''")
+        pg.click("#tab-medical")
+        pg.wait_for_timeout(250)
+        checks.check("guide", "자동 읽기 끔 → 탭 이동해도 읽지 않음", pg.evaluate("localStorage.getItem('kc.guideAuto')") == "0" and pg.evaluate("window.__spoken") == "")
+        shot(pg, "26-guide-bar.png")
+        pg.click("#tab-home")
+        pg.wait_for_timeout(200)
+        pg.click("[data-goto='app']")
+        pg.wait_for_timeout(250)
+        checks.check("guide", "앱 정보에 화면 안내 다시 켜기 스위치(꺼짐 상태)", pg.locator("#guideModeToggle").count() == 1 and pg.is_checked("#guideModeToggle") is False)
+        pg.check("#guideModeToggle")
+        pg.wait_for_timeout(250)
+        checks.check("guide", "안내 시트 다시 켜기 → 시트 열림·guideMode 저장", pg.get_attribute("#guideBack", "data-open") == "1" and pg.evaluate("localStorage.getItem('kc.guideMode')") == "1" and pg.inner_text("#guideSheetScreen") == "설치 · 공유 · 앱 정보")
+        pg.click("#guideOnlyClose")
+        pg.wait_for_timeout(120)
+        pg.click("#tab-medical")
+        pg.wait_for_timeout(350)
+        checks.check("guide", "가이드 모드 켠 상태 탭 진입 → 안내 시트가 새 화면 설명으로 자동으로 뜸", pg.get_attribute("#guideBack", "data-open") == "1" and "의료비" in pg.inner_text("#guideSheetScreen"))
+        pg.click("#guideOnlyClose")
+        pg.wait_for_timeout(120)
+        pg.click("#tab-home")
+        pg.wait_for_timeout(250)
+        if pg.get_attribute("#guideBack", "data-open") == "1":
+            pg.click("#guideOnlyClose")
+            pg.wait_for_timeout(120)
+        pg.click("#howtoBtn")
+        pg.wait_for_timeout(300)
+        howto_txt = pg.inner_text("#sheetBody")
+        checks.check("guide", "홈 [사용 방법 쉽게 보기] → 아라가 뭐예요? 쉬운 말 + 순번 + 소리로 듣기", pg.get_attribute("#sheetBack", "data-open") == "1" and pg.inner_text("#sheetTitle") == "콩케어 플러스 사용 방법" and all(k in howto_txt for k in ["아라가 뭐예요?", "이렇게 하시면 돼요", "혜택 카드를 손가락으로 누르면", "소리로 듣기 — 사용 방법 읽어주기"]) and pg.locator("#howtoSteps li").count() == 4, howto_txt[:120].replace("\n", " | "))
+        pg.evaluate("window.__spoken=''")
+        pg.click("#howtoTts")
+        pg.wait_for_timeout(150)
+        hs = pg.evaluate("window.__spoken")
+        checks.check("guide", "사용 방법 🔊 소리로 듣기(TTS)", "콩케어 플러스 사용 방법입니다" in hs and "아라는 콩케어 안의 AI 보조 도우미예요" in hs, hs[:80])
+        shot(pg, "25-howto.png")
+        pg.click("#sheetClose")
+        pg.wait_for_timeout(120)
+        pg.click("#araBtn")
+        pg.wait_for_selector("#araBack[data-open='1']")
+        pg.click("#araHowto")
+        pg.wait_for_timeout(300)
+        checks.check("guide", "아라 시트 안 [사용 방법 쉽게 보기] → 같은 사용 방법 안내", pg.get_attribute("#sheetBack", "data-open") == "1" and "아라가 뭐예요?" in pg.inner_text("#sheetBody"))
+        pg.click("#sheetClose")
+        pg.wait_for_timeout(120)
+        pg.click("#araClose")
+        checks.check("guide", "화면 안내·사용 방법 흐름 브라우저 오류 0건", len(g_errs) == 0, str(g_errs[:3]))
+        ctx_g.close()
 
         ctx.close()
         browser.close()
@@ -1063,6 +1584,10 @@ def main():
             ara_results = page.evaluate(ARA_SUITE_JS, {"knowledge": knowledge, "info": info})
             for item in ara_results:
                 checks.add("ara-unit", item["name"], item["ok"], item["detail"])
+
+            family_results = page.evaluate(FAMILY_SUITE_JS, {"knowledge": knowledge, "info": info, "rules": rules})
+            for item in family_results:
+                checks.add("family-unit", item["name"], item["ok"], item["detail"])
             browser.close()
 
         browser_summary = run_browser(checks, port, info, rules, knowledge)
@@ -1074,18 +1599,18 @@ def main():
 
     finished = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     summary = checks.summary()
-    mutated = len([x for x in checks.items if x["group"] == "calc-unit" and x["name"].startswith("RED-") and x["ok"]])
-    total_mutations = len([x for x in checks.items if x["group"] == "calc-unit" and x["name"].startswith("RED-")])
+    mutated = len([x for x in checks.items if x["name"].startswith("RED-") and x["ok"]])
+    total_mutations = len([x for x in checks.items if x["name"].startswith("RED-")])
     groups = {}
     for x in checks.items:
         g = groups.setdefault(x["group"], {"passed": 0, "failed": 0})
         g["passed" if x["ok"] else "failed"] += 1
 
     key_files = [
-        "index.html", "assets/styles.css", "js/core.js", "js/app.js", "js/ara.js", "js/calculator.js",
+        "index.html", "assets/styles.css", "js/core.js", "js/family.js", "js/app.js", "js/ara.js", "js/calculator.js",
         "blocks/manifest.json", "blocks/welfare-calc/block.js", "blocks/ara-ai/block.js",
         "blocks/hospital-link/block.js", "blocks/medication/block.js", "blocks/lifestyle-trends/block.js",
-        "data/info.json", "data/welfare_rules.json", "data/ara_knowledge.json", "data/news.json",
+        "data/info.json", "data/welfare_rules.json", "data/ara_knowledge.json", "data/news.json", "data/hospitals.json",
         "sw.js", "version.json", "manifest.webmanifest", "scripts/verify.py",
     ]
     receipt = {
@@ -1108,6 +1633,9 @@ def main():
     }
     os.makedirs(os.path.dirname(RECEIPT_PATH), exist_ok=True)
     with open(RECEIPT_PATH, "w", encoding="utf-8") as f:
+        json.dump(receipt, f, ensure_ascii=False, indent=2)
+    v31_receipt = os.path.join(ROOT, "tests", "receipts", "v31_test_receipt_20261221.json")
+    with open(v31_receipt, "w", encoding="utf-8") as f:
         json.dump(receipt, f, ensure_ascii=False, indent=2)
 
     print("\n==================================================")

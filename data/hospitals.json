@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-21",
+  "note": "기본 앱은 전국 공용입니다. 병원별 맞춤 안내는 hospitals[id] 블록으로 추가하고, 주소에 ?hosp=hankook 처럼 병원 코드를 붙이면 열립니다. fields 의 status 가 confirmed 면 확인된 공개 정보, placeholder 면 아직 확인 전이라 자리만 잡아 둔 항목입니다(지어내지 않음).",
+  "defaultBadge": {
+    "hospitalId": "hankook",
+    "label": "여수 한국병원 시범 테스트 · Beta",
+    "enabledByDefault": true
+  },
+  "hospitals": {
+    "hankook": {
+      "id": "hankook",
+      "name": "여수 한국병원",
+      "badge": "여수 한국병원 시범 테스트 · Beta",
+      "beta": true,
+      "status": "pilot",
+      "summary": "여수 한국병원에서 배포하는 QR로 시작한 시범 테스트(Beta) 기간이에요. 지원 정보·계산기·아라는 전국 어느 병원에서나 똑같이 쓸 수 있어요.",
+      "fields": {
+        "name": {
+          "label": "병원 이름",
+          "value": "여수 한국병원",
+          "status": "confirmed",
+          "note": "병원 QR 배포 시범 테스트"
+        },
+        "contact": {
+          "label": "대표 전화",
+          "value": "",
+          "status": "placeholder",
+          "note": "대표 전화번호는 확인 후 채워 주세요"
+        },
+        "location": {
+          "label": "위치·주소",
+          "value": "",
+          "status": "placeholder",
+          "note": "주소·진료 동·층 안내는 확인 후 채워 주세요"
+        },
+        "dialysis": {
+          "label": "투석실 안내",
+          "value": "",
+          "status": "placeholder",
+          "note": "투석실 운영 시간·연락처는 확인 후 채워 주세요"
+        }
+      },
+      "guide": [
+        "병원에 붙은 QR(?install=1)을 찍으면 이 앱이 열려요.",
+        "진료실에서 ‘병원 → 진료실 1장’ 요약을 화면·QR·인쇄로 보여 주세요.",
+        "가족에게 문자로 초대 링크를 보내면 보호자 모드로 함께 쓸 수 있어요."
+      ]
+    }
+  }
+}

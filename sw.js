@@ -1,11 +1,11 @@
-/* 콩케어 v3.0 Service Worker
+/* 콩케어 v3.1 Service Worker
  * - 앱 껍데기·스타일·스크립트·정보·기준표·아라 지식을 미리 저장해 오프라인에서도 열립니다.
  * - 화면 이동(index.html)과 데이터(data/*.json, version.json)는 네트워크를 먼저 보고, 실패하면 저장된 사본을 씁니다.
  * - 스타일·스크립트·아이콘은 저장본을 먼저 주고 뒤에서 조용히 새 파일로 바꿉니다(stale-while-revalidate).
  * - 새 버전은 앱 화면의 업데이트 배너에서 "지금 적용"을 누르거나 잠시 뒤 자동으로 활성화됩니다(SKIP_WAITING).
  */
-const VERSION = '3.0.0';
-const CACHE = 'kongcare-v3.0.0';
+const VERSION = '3.1.0';
+const CACHE = 'kongcare-v3.1.0';
 
 // 어느 경로에 배포되어도(루트·하위 폴더) 동작하도록 등록 범위 기준 상대 경로를 씁니다.
 const SCOPE = self.registration.scope;
@@ -15,6 +15,7 @@ const relative = [
   'version.json',
   'assets/styles.css',
   'js/core.js',
+  'js/family.js',
   'js/app.js',
   'js/ara.js',
   'js/calculator.js',
@@ -28,6 +29,7 @@ const relative = [
   'data/news.json',
   'data/welfare_rules.json',
   'data/ara_knowledge.json',
+  'data/hospitals.json',
   'vendor/qrcode.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
