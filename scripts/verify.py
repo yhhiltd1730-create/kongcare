@@ -877,8 +877,107 @@ def check_v33(info, rules, knowledge):
     if "휴대폰 기본 음성 기능" not in ln or "서버 전송 0" not in ln:
         fail("data/ara_knowledge.json: localNote 가 정직 표기(휴대폰 안에만 저장/음성은 기본 기능)가 아닙니다")
     ver = load_json("version.json") or {}
-    if ver.get("appVersion") != "3.3.0":
-        fail("version.json: appVersion 이 3.3.0 이 아닙니다")
+    if ver.get("appVersion") != "3.3.1":
+        fail("version.json: appVersion 이 3.3.1 이 아닙니다")
+
+
+def check_v331(info, rules, knowledge):
+    """v3.3.1 핫픽스 — 아라 호칭·인사 자연 대응 · 카톡/인앱 큰 크롬 안내 바 · Android Chrome 통화·음성 먹통 수리 · SW 캐시 3.3.1."""
+    html = read_text("index.html") or ""
+    app = read_text("js/app.js") or ""
+    ara = read_text("js/ara.js") or ""
+    core = read_text("js/core.js") or ""
+    blk = read_text("blocks/ara-ai/block.js") or ""
+    sw = read_text("sw.js") or ""
+    css = read_text("assets/styles.css") or ""
+    kr = load_json("data/ara_knowledge.json") or {}
+
+    # 1) 카카오톡·인앱 브라우저 안내 바 + 크롬 원터치 intent
+    intent = "intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end"
+    for need, label in (
+        ('id="inappBar"', "카톡·인앱 안내 바 #inappBar"),
+        ('id="inappChromeBtn"', "크롬 원터치 버튼 #inappChromeBtn"),
+        (intent, "크롬 intent 링크"),
+        ("카카오톡 창에서는 말소리가 안 나올 수 있어요", "카톡 안내 문구"),
+        ("다른 브라우저로 열기", "크롬 여는 방법 안내"),
+    ):
+        if need not in html:
+            fail(f"index.html: v3.3.1 {label}('{need}')가 없습니다")
+    for need, label in (
+        ("KAKAOTALK", "카톡 UA 감지"),
+        ("setupInAppBanner", "안내 바 초기화"),
+        ("CHROME_INTENT_URL", "크롬 intent 상수"),
+    ):
+        if need not in app:
+            fail(f"js/app.js: v3.3.1 {label}('{need}')가 없습니다")
+    if ".inapp-bar" not in css or ".call-text-btn" not in css:
+        fail("assets/styles.css: v3.3.1 인앱 안내 바(.inapp-bar)·글로 물어보기(.call-text-btn) 스타일이 없습니다")
+
+    # 2) 호칭·인사 오인식 자연 대응
+    g = (kr.get("global") or {})
+    cn = g.get("callName") or {}
+    if "투석 일정, 복지 혜택, 병원 전화, 콜택시 중 궁금한 걸 편하게 말씀해 주세요" not in (cn.get("reply") or ""):
+        fail("data/ara_knowledge.json: global.callName 반가운 응답 문구가 없습니다")
+    if not cn.get("patterns") or not cn.get("chips"):
+        fail("data/ara_knowledge.json: global.callName patterns/chips 가 없습니다")
+    for need, label in (
+        ("parseCallUtterance", "호칭·인사 파서"),
+        ("isCallToken", "호칭 토큰 판별"),
+        ("'아리", "아리(야) 오인식 별칭"),
+        ("callName", "callName 전역 의도"),
+        ("네, 저 아라예요!", "호칭 응답 제목"),
+        ("여보세요", "여보세요 인사"),
+        ("누구세요", "누구세요 인사"),
+    ):
+        if need not in ara:
+            fail(f"js/ara.js: v3.3.1 {label}('{need}')가 없습니다")
+
+    # 3) Android Chrome 음성·통화 먹통 수리 (4대 버그 + 통화 버튼 복구)
+    for need, label in (
+        ("unlockSpeech", "제스처 음성 잠금 해제"),
+        ("fromGesture && !busy", "클릭 순간 첫 인사 즉시 발화"),
+        ("}, 80);", "cancel 뒤 80ms 간격"),
+        ("stopVoice(true)", "발화 전 인식 정지"),
+        ("scheduleVoiceRestart(250)", "통화 중 onend 250ms 재시작"),
+        ("}, 1500);", "onstart 1.5초 짧은 failsafe"),
+        ("마이크 권한이 차단됐어요", "마이크 차단 원인 표시"),
+        ("글로 물어보기", "음성 미지원·차단 시 글 입력 버튼"),
+        ("speakAndListen(g.text, true)", "통화 클릭 핸들러 제스처 발화"),
+        ("makeUtterance", "공통 발화 생성"),
+    ):
+        if need not in blk:
+            fail(f"blocks/ara-ai/block.js: v3.3.1 {label}('{need}')가 없습니다")
+    for need, label in (
+        ("recoverAraBlock", "아라 블록 긴급 복구"),
+        ("onAraFallbackAction", "통화·마이크 위임 폴백"),
+        ("#araDockCall, #araCallBtn, #araDockVoice", "하단 통화 버튼 위임 감지"),
+        ("naturalVoiceScore", "자연스러운 한국어 목소리 우선"),
+    ):
+        if need not in app:
+            fail(f"js/app.js: v3.3.1 {label}('{need}')가 없습니다")
+    if "FALLBACK_MANIFEST" not in core or "AbortController" not in core:
+        fail("js/core.js: v3.3.1 manifest 타임아웃·기본 목록 폴백이 없습니다")
+    if 'id="callTextBtn"' not in html:
+        fail("index.html: v3.3.1 #callTextBtn(글로 물어보기 버튼)이 없습니다")
+
+    # 4) 서비스워커 캐시 버전
+    if "const CACHE = 'kongcare-v3.3.1'" not in sw:
+        fail("sw.js: CACHE 가 kongcare-v3.3.1 이 아닙니다")
+    if "isCodePath" not in sw:
+        fail("sw.js: JS·CSS 네트워크 우선(isCodePath) 처리가 없습니다")
+
+    # 5) 따뜻한 구어체 미인식 안내
+    if "그건 제가 잘 모르는 내용이에요" not in ara or "지어내지 않을게요" not in ara:
+        fail("js/ara.js: 따뜻한 미인식 안내 문구가 없습니다")
+    if "제가 아는 목록에 없어요" in ara:
+        fail("js/ara.js: 딱딱한 '제가 아는 목록에 없어요' 문구가 남아 있습니다")
+    for need, label in (
+        ("rate: 0.93, pitch: 1.03", "차분한 여성 자연 톤"),
+        ("rate: 0.93, pitch: 0.9", "믿음직한 남성 자연 톤"),
+        ("rate: 0.85, pitch: 1.0", "천천히 또렷 자연 톤"),
+    ):
+        if need not in app:
+            fail(f"js/app.js: v3.3.1 목소리 프리셋({label})이 아닙니다")
 
 
 def main():
@@ -896,6 +995,7 @@ def main():
     check_manifest()
     check_html(info, rules, knowledge)
     check_v33(info, rules, knowledge)
+    check_v331(info, rules, knowledge)
     if with_links:
         check_links(info, news)
 

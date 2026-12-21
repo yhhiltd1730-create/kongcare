@@ -1,15 +1,17 @@
-/* 콩케어 v3.3 최종판 — 아라(ARA-01) 로컬 복지 도우미 엔진
+/* 콩케어 v3.3.1 핫픽스 — 아라(ARA-01) 로컬 복지 도우미 엔진
  * - 신장·투석 환자 전용 AI 에이전트 '아라'. 이 기기 안의 규칙 + 사전지식(data/ara_knowledge.json + data/info.json)으로만 대답합니다.
  * - 외부 LLM·서버 호출 없음. 모르는 것은 지어내지 않고 목록/129를 안내합니다.
  * - 의료 진단·처방·약/수치/물 양 안내는 하지 않습니다(가드레일).
  * - v3.1: 가족에게 보내기·AI 연결 요청은 곧바로 보내지 않고 '1방 큰 동의 창'(응답.consent)을 띄웁니다.
  * - v3.2: 콜택시·투석 패턴 의도와 '병원 가자·집에 가자·주민센터 가자·여수시청 가자·전남대병원 가자' 목적지 명령을 인식합니다.
  * - v3.3: '로컬 AI가 뭐야?' 설명, 의료·복지 단락 따뜻한 1줄(resp.warm), 첫 인사말 브랜딩.
+ * - v3.3.1: '아라야/아리야/알라/하라/아라/여보세요/누구야' 같은 호칭·인사 오인식을 자연스럽게 받아 반갑게 응답하고,
+ *   '아리야 에너지바우처 마감 언제야?'처럼 호칭 뒤에 질문이 붙으면 호칭만 걷어 내고 원래 질문으로 이어 답합니다.
  */
 (function (root) {
   'use strict';
 
-  var VERSION = '3.3.0';
+  var VERSION = '3.3.1';
   var DAY_MS = 86400000;
 
   function compact(s) {
@@ -306,6 +308,7 @@
       var r = baseResponse(intentName || key, null);
       var titles = {
         help: '안녕하세요, 콩케어 도우미 아라예요',
+        callName: '네, 저 아라예요!',
         calc: '내 자격 계산해 보기',
         install: '콩케어 설치 안내',
         taxi: '콜택시 불러주기',
@@ -315,7 +318,7 @@
       };
       r.title = titles[key] || '사람과 상담하기';
       /* v3.3.0 3회전: 첫 인사는 앱바 브랜딩과 겹치지 않게 부제를 비움 */
-      r.subtitle = (key === 'help') ? '' : (knowledge.tagline || '');
+      r.subtitle = (key === 'help' || key === 'callName') ? '' : (knowledge.tagline || '');
       r.paragraphs.push(g.reply);
       var chips = [];
       (g.chips || []).forEach(function (c) {
@@ -456,9 +459,10 @@
 
     function fallbackResponse() {
       var r = baseResponse('unknown', null);
-      r.title = '제가 아는 목록에 없어요';
-      r.paragraphs.push('그건 콩케어 플러스의 신장·투석·장애·기초 복지·복약·진료 요약 영역에 없는 내용이라 지어내지 않을게요. 아래 주제 중 하나를 골라 물어보시거나, 129·주민센터에 확인해 주세요.');
-      r.note = knowledge.disclaimer || '';
+      r.warm = true;
+      r.title = '그건 제가 잘 모르는 내용이에요';
+      r.paragraphs.push('그건 제가 잘 모르는 내용이라 지어내지 않을게요. 투석 일정이나 복지, 병원 전화, 콜택시 중에서 물어봐 주세요!');
+      r.note = '더 자세한 건 129·주민센터에 확인해 주세요. ' + (knowledge.disclaimer || '');
       var picks = ['energy-voucher', 'pension', 'yeosu-kidney', 'electricity', 'emergency'];
       r.chips = picks.filter(function (id) { return itemMap[id]; }).map(function (id) {
         return chipItem(itemMap[id].info.title, id);
@@ -499,6 +503,46 @@
       return r;
     }
 
+    /* v3.3.1: 호칭·인사 오인식 대응.
+       '아라야/아리야/알라/하라/아라/여보세요/누구야'처럼 부르는 말만 있으면 callName 응답으로 반갑게 받고,
+       '아리야 에너지바우처 마감 언제야?'처럼 호칭 뒤에 질문이 있으면 호칭만 걷어 내 원래 질문으로 이어 갑니다.
+       ('안녕' 한 단어는 기존 help 첫 인사('안녕하세요, 콩케어 도우미 아라예요')를 그대로 유지합니다.) */
+    var CALL_BASE = ['아라', '아리', '알라', '하라', '아나', '아롸'];
+    var CALL_SELF = String(opts.assistantName || knowledge.name || '아라').replace(/\s+/g, '');
+    if (CALL_SELF && CALL_BASE.indexOf(CALL_SELF) < 0) CALL_BASE.push(CALL_SELF);
+    var GREET_TOKEN_RE = /^(여보세요|여보새요|여보새여|안녕|안녕하세요|안녕하십니까|안녕하세용|하이|헬로|헬로우|계세요|계신가요|누구야|누구세요|누구십니까|누구냐|누구임|누구신가요|거기|저기|있어요|있나요|듣고있어요|들려요|불러요|불렀어요|왔어요)$/;
+    var ONLY_ANNYEONG_RE = /^(안녕|안녕하세요|안녕하십니까)$/;
+    function isCallToken(tk) {
+      for (var i = 0; i < CALL_BASE.length; i++) {
+        var b = CALL_BASE[i];
+        if (tk === b) return true;
+        if (tk.indexOf(b) === 0 && /^(야|아|님|씨|양|요)$/.test(tk.slice(b.length))) return true;
+      }
+      return false;
+    }
+    function parseCallUtterance(text) {
+      var s = norm(text).replace(/[?!.,~…·'"“”‘’()\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!s) return { isCall: false, cleaned: '' };
+      var tokens = s.split(' ');
+      var rest = []; var hasCall = false; var hasGreet = false; var greetNeedsAnswer = false;
+      tokens.forEach(function (tk) {
+        if (isCallToken(tk)) { hasCall = true; return; }
+        if (GREET_TOKEN_RE.test(tk)) {
+          hasGreet = true;
+          if (!ONLY_ANNYEONG_RE.test(tk)) greetNeedsAnswer = true;
+          return;
+        }
+        /* 호칭 뒤에 붙은 조사(아라야~, 아라야 누구) 등은 위에서 이미 처리 */
+        rest.push(tk);
+      });
+      if (!rest.length) {
+        if (hasCall || (hasGreet && greetNeedsAnswer)) return { isCall: true, cleaned: '' };
+        return { isCall: false, cleaned: '' };
+      }
+      if (hasCall || hasGreet) return { isCall: false, cleaned: rest.join(' ') };
+      return { isCall: false, cleaned: '' };
+    }
+
     function ask(text, ctx) {
       var q = String(text == null ? '' : text).trim();
       var context = ctx || {};
@@ -531,6 +575,15 @@
           });
           return mr;
         }
+      }
+
+      // 2.4) v3.3.1 호칭·인사 — '아라야·아리야·알라·여보세요·누구야'는 반갑게 받고, 호칭 뒤 질문은 호칭만 걷어 냅니다.
+      var callParse = parseCallUtterance(q);
+      if (callParse.isCall) return globalResponse('callName', 'callName');
+      if (callParse.cleaned) {
+        q = callParse.cleaned;
+        cq = norm(q);
+        compactQ = compact(q);
       }
 
       // 2.5) 로컬 AI 설명 — '로컬 AI가 뭐야?' (Scope Lock보다 먼저)

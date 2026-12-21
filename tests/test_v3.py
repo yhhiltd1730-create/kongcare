@@ -1167,7 +1167,7 @@ V33_SUITE_JS = r"""
     ok(document.getElementById('setGuideInfo').innerText.indexOf('이용 안내') >= 0);
     return true;
   });
-  T('V33-07 목소리 3칩 + 샘플 + voiceschanged 대기 + ko-KR 1종 폴백 문구', () => {
+  T('V33-07 목소리 3칩 + 샘플 + voiceschanged 대기 + ko-KR 1종 폴백 문구 (v3.3.1 자연스러운 톤)', () => {
     const V = window.KongCareVoice;
     ok(V && V.presets.length === 3, 'voice api');
     eq(V.presets.map(function (p) { return p.label; }).join('|'), '차분한 여성|믿음직한 남성|천천히 또렷');
@@ -1175,11 +1175,11 @@ V33_SUITE_JS = r"""
     localStorage.setItem('kc.voicePreset', 'calm-female');
     const u = new SpeechSynthesisUtterance('테스트');
     V.apply(u);
-    ok(Math.abs(u.rate - 0.95) < 0.01, 'rate ' + u.rate); ok(Math.abs(u.pitch - 1.08) < 0.01, 'pitch ' + u.pitch); eq(u.lang, 'ko-KR');
+    ok(Math.abs(u.rate - 0.93) < 0.01, 'rate ' + u.rate); ok(Math.abs(u.pitch - 1.03) < 0.01, 'pitch ' + u.pitch); eq(u.lang, 'ko-KR');
     localStorage.setItem('kc.voicePreset', 'trust-male');
-    const u2 = new SpeechSynthesisUtterance('테스트'); V.apply(u2); ok(Math.abs(u2.pitch - 0.82) < 0.01, 'pitch ' + u2.pitch);
+    const u2 = new SpeechSynthesisUtterance('테스트'); V.apply(u2); ok(Math.abs(u2.rate - 0.93) < 0.01, 'rate2 ' + u2.rate); ok(Math.abs(u2.pitch - 0.9) < 0.01, 'pitch ' + u2.pitch);
     localStorage.setItem('kc.voicePreset', 'slow-clear');
-    const u3 = new SpeechSynthesisUtterance('테스트'); V.apply(u3); ok(Math.abs(u3.rate - 0.75) < 0.01, 'rate ' + u3.rate); eq(u3.pitch, 1.0);
+    const u3 = new SpeechSynthesisUtterance('테스트'); V.apply(u3); ok(Math.abs(u3.rate - 0.85) < 0.01, 'rate ' + u3.rate); eq(u3.pitch, 1.0);
     if (old === null) localStorage.removeItem('kc.voicePreset'); else localStorage.setItem('kc.voicePreset', old);
     return true;
   });
@@ -1193,6 +1193,55 @@ V33_SUITE_JS = r"""
     has([document.documentElement.textContent], '일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요');
     has([String(window.KongCareApp && KongCareApp.warmLine ? KongCareApp.warmLine() : '일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요')], '일상을 돕는 도우미이니');
     return true;
+  });
+  T('V331-01 호칭·인사 오인식 자연 대응 — 아리야·아라야·알라·하라·아라·여보세요·누구야', () => {
+    ['아리야', '아라야', '아리', '알라', '하라', '아라', '여보세요', '누구야', '누구세요', '여보세요 아라야'].forEach(function (q) {
+      const r = engine.ask(q, { lastItemId: null });
+      eq(r.intent, 'callName', q);
+      eq(r.title, '네, 저 아라예요!', q);
+      has(r.paragraphs, '투석 일정, 복지 혜택, 병원 전화, 콜택시 중 궁금한 걸 편하게 말씀해 주세요.', q);
+      ok(r.chips && r.chips.length >= 3, 'chips ' + q);
+    });
+    return true;
+  });
+  T('V331-02 호칭 뒤 질문은 호칭만 걷어 내고 원래 질문으로 답한다', () => {
+    const r = engine.ask('아리야 에너지바우처 마감 언제야?', { lastItemId: null });
+    ok(r.intent !== 'callName' && r.intent !== 'unknown', 'intent ' + r.intent);
+    ok(JSON.stringify(r).indexOf('12월 31일') >= 0, 'deadline answer');
+    const r2 = engine.ask('여보세요 아라야 장애인연금 얼마 받아?', { lastItemId: null });
+    ok(JSON.stringify(r2).indexOf('439,700') >= 0, 'pension answer');
+    const r3 = engine.ask('아라 콜택시 불러줘', { lastItemId: null });
+    eq(r3.intent, 'taxi', 'call name stripped then taxi');
+    return true;
+  });
+  T('V331-03 미인식 fallback 은 따뜻한 구어체(딱딱한 보고서체 0)', () => {
+    const r = engine.ask('우주여행 지원 있어?', { lastItemId: null });
+    eq(r.title, '그건 제가 잘 모르는 내용이에요');
+    has(r.paragraphs, '지어내지 않을게요');
+    has(r.paragraphs, '투석 일정이나 복지, 병원 전화, 콜택시');
+    ok(JSON.stringify(r).indexOf('제가 아는 목록에 없어요') < 0, 'stiff wording');
+    return true;
+  });
+  T('V331-04 카톡·인앱 안내 바와 크롬 intent, 글로 물어보기 버튼이 DOM에 있고 기본 숨김', () => {
+    const bar = document.getElementById('inappBar'); ok(bar && bar.hidden, 'inappBar hidden by default');
+    const a = document.getElementById('inappChromeBtn');
+    eq(a.getAttribute('href'), 'intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end');
+    ok(document.getElementById('callTextBtn'), 'callTextBtn');
+    ok(document.getElementById('callTextBtn').hidden, 'callTextBtn hidden by default');
+    return true;
+  });
+  T('V331-05 앱 버전 3.3.1·블록 매니페스트 버전 3.3.1', () => {
+    eq(document.body.getAttribute('data-version'), '3.3.1');
+    const man = KongCareCore.getManifest();
+    eq(man && man.core && man.core.version, '3.3.1', 'manifest core version');
+    const araBlk = (man.blocks || []).filter(function (b) { return b.id === 'ara-ai'; })[0];
+    eq(araBlk && araBlk.version, '3.3.1', 'ara-ai block version');
+    return true;
+  });
+  T('RED-27 (v3.3.1): 아리야를 fallback 으로 떨구면 잡힌다', () => {
+    const r = engine.ask('아리야', {});
+    if (r.intent === 'callName' && r.title === '네, 저 아라예요!') return true;
+    return 'callName 응답이 아닙니다: ' + r.intent;
   });
   T('RED-16 (v3.3): 차가운 면책 문구를 넣은 뮤턴트가 잡힌다', () => {
     const check = function (txt) { COLD.forEach(function (c) { if (txt.indexOf(c) >= 0) throw new Error('cold ' + c); }); return true; };
@@ -2810,14 +2859,14 @@ def run_browser(checks, port, info, rules, knowledge):
         po.click("#tab-settings"); po.wait_for_timeout(750)
         o1 = po.evaluate("({chips: Array.from(document.querySelectorAll('#voiceChips .voice-chip')).map(x=>x.textContent), note: document.getElementById('voiceNote').textContent, sampleDis: document.getElementById('voiceSampleBtn').disabled, sampleH: Math.round(document.getElementById('voiceSampleBtn').getBoundingClientRect().height)})")
         checks.check("v33-voice2", "목소리 3칩 표시 + ko-KR 1종이면 '말 속도와 높낮이로 구분해요' 1줄 안내", o1["chips"] == ["차분한 여성", "믿음직한 남성", "천천히 또렷"] and "목소리가 1가지라 말 속도와 높낮이로 구분" in o1["note"] and o1["sampleDis"] is False and o1["sampleH"] >= 48, str(o1))
-        # 샘플: 기본 '천천히 또렷' rate 0.75 / '차분한 여성' rate .95 pitch 1.08
+        # 샘플: 기본 '천천히 또렷' rate 0.85 / '차분한 여성' rate .93 pitch 1.03
         po.evaluate("window.__spoken = []")
         po.click("#voiceSampleBtn"); po.wait_for_timeout(200)
         sp1 = po.evaluate("window.__spoken.slice()")
         po.click('#voiceChips [data-voice-preset="calm-female"]'); po.wait_for_timeout(150)
         po.click("#voiceSampleBtn"); po.wait_for_timeout(200)
         sp2 = po.evaluate("window.__spoken.slice()")
-        checks.check("v33-voice2", "🔊 샘플 3~4초 1문장 재생 + 선택한 목소리에 맞는 rate·pitch 적용(천천히 또렷 0.75 / 차분한 여성 0.95·1.08)", len(sp1) >= 1 and "안녕하세요, 아라예요." in sp1[0]["text"] and sp1[0]["rate"] == 0.75 and sp2[-1]["rate"] == 0.95 and sp2[-1]["pitch"] == 1.08 and len(sp1[0]["text"]) <= 60, f"sp1={sp1[:1]} sp2={sp2[-1:]}")
+        checks.check("v33-voice2", "🔊 샘플 3~4초 1문장 재생 + 선택한 목소리에 맞는 자연스러운 rate·pitch 적용(천천히 또렷 0.85 / 차분한 여성 0.93·1.03)", len(sp1) >= 1 and "안녕하세요, 아라예요." in sp1[0]["text"] and sp1[0]["rate"] == 0.85 and sp2[-1]["rate"] == 0.93 and sp2[-1]["pitch"] == 1.03 and len(sp1[0]["text"]) <= 60, f"sp1={sp1[:1]} sp2={sp2[-1:]}")
         # 다중 음성(여/남 이름) 매핑
         po.evaluate("window.__voices = [{ name: 'Yuna female ko-KR', lang: 'ko-KR' }, { name: 'Gook male ko-KR', lang: 'ko-KR' }]; window.__fireVoices();")
         po.wait_for_timeout(200)
@@ -2832,6 +2881,197 @@ def run_browser(checks, port, info, rules, knowledge):
         shot(po, "v33-10-voice-settings.png")
         checks.check("v33-voice2", "목소리 화면 브라우저 오류 0건", len(o_errs) == 0, str(o_errs[:2]))
         ctx_o.close()
+
+        # ===================================================================
+        # 12) v3.3.1 핫픽스 — 카톡·인앱 안내 바 · Android Chrome 통화/음성 먹통 수리 · 전화기 버튼 복구
+        # ===================================================================
+        KAKAO_UA = "Mozilla/5.0 (Linux; Android 14; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 KAKAOTALK 11.2.0"
+        ctx_k = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=KAKAO_UA, is_mobile=True, has_touch=True)
+        ctx_k.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}")
+        pk = ctx_k.new_page()
+        k_errs = []
+        pk.on("pageerror", lambda e: k_errs.append(str(e)))
+        pk.goto(base_url, wait_until="networkidle")
+        pk.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pk.wait_for_timeout(200)
+        kb = pk.evaluate("({vis: !document.getElementById('inappBar').hidden, title: document.getElementById('inappBarTitle').textContent, guide: document.getElementById('inappBarGuide').textContent, href: document.getElementById('inappChromeBtn').getAttribute('href'), btnH: Math.round(document.getElementById('inappChromeBtn').getBoundingClientRect().height), barH: Math.round(document.getElementById('inappBar').getBoundingClientRect().height), kind: document.documentElement.getAttribute('data-inapp'), top: Math.round(document.getElementById('inappBar').getBoundingClientRect().top)})")
+        checks.check("v331-kakao", "카카오톡 인앱 UA → 상단 큰 크롬 전환 안내 바(카톡 문구·⋮ 다른 브라우저로 열기·크롬 intent 원터치·터치 48px↑)", kb["vis"] and "카카오톡 창에서는 말소리가 안 나올 수 있어요" in kb["title"] and "다른 브라우저로 열기" in kb["guide"] and kb["href"] == "intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end" and kb["btnH"] >= 48 and kb["barH"] >= 80 and kb["kind"] == "kakaotalk" and kb["top"] < 160, str(kb))
+        shot(pk, "v331-01-kakao-bar.png")
+        pk.click("#inappBarClose"); pk.wait_for_timeout(120)
+        checks.check("v331-kakao", "[닫기] → 안내 바 닫힘·브라우저 오류 0", pk.evaluate("document.getElementById('inappBar').hidden") and len(k_errs) == 0, str(k_errs[:2]))
+        ctx_k.close()
+
+        V331_SPEECH_INIT = r"""try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}
+(function(){
+  window.__calls = []; window.__spoken = ''; window.__voices = [];
+  window.__cfg = { autoEnd: true, dropMs: 0, busyOnce: false, noStart: false };
+  var _speaking = false;
+  var synth = {
+    _cancelAt: 0,
+    speak: function(u){
+      window.__calls.push({ fn: 'speak', text: u.text, t: Date.now() });
+      if (window.__cfg.dropMs && Date.now() - synth._cancelAt < window.__cfg.dropMs) { window.__calls.push({ fn: 'dropped' }); return; }
+      window.__spoken += (u.text || '') + '|';
+      _speaking = true;
+      if (!window.__cfg.noStart && u.onstart) setTimeout(function(){ try { u.onstart(); } catch(e){} }, 10);
+      if (window.__cfg.autoEnd) setTimeout(function(){ _speaking = false; if (u.onend) try { u.onend(); } catch(e){} }, 30);
+    },
+    cancel: function(){ window.__calls.push({ fn: 'cancel', t: Date.now() }); synth._cancelAt = Date.now(); _speaking = false; window.__cfg.busyOnce = false; },
+    getVoices: function(){ return window.__voices; },
+    addEventListener: function(){}, removeEventListener: function(){}
+  };
+  Object.defineProperty(synth, 'speaking', { get: function(){ return window.__cfg.busyOnce ? true : _speaking; } });
+  Object.defineProperty(synth, 'pending', { get: function(){ return false; } });
+  Object.defineProperty(window, 'speechSynthesis', { get: function(){ return synth; }, configurable: true });
+  window.SpeechSynthesisUtterance = function(t){ this.text=t; this.lang=''; this.rate=1; this.pitch=1; this.volume=1; this.onstart=null; this.onend=null; this.onerror=null; };
+  function SR(){ var self=this; window.__sr=self; window.__srs=(window.__srs||[]); window.__srs.push(self);
+    this.lang=''; this.continuous=false; this.interimResults=false; this.maxAlternatives=1;
+    this.start=function(){ window.__calls.push({ fn:'sr.start', cont: !!self.continuous, t: Date.now() }); };
+    this.stop=function(){ window.__calls.push({ fn:'sr.stop' }); if(self.onend) self.onend(); };
+    this.abort=function(){ window.__calls.push({ fn:'sr.abort' }); };
+  }
+  window.SpeechRecognition = SR; window.webkitSpeechRecognition = SR;
+  document.addEventListener('pointerdown', function(){ window.__gestureAt = Date.now(); }, true);
+})();"""
+        ANDROID_UA = "Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+        ctx_a = browser.new_context(viewport={"width": 412, "height": 915}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_a.add_init_script(V331_SPEECH_INIT)
+        pa = ctx_a.new_page()
+        a_errs = []
+        pa.on("pageerror", lambda e: a_errs.append(str(e)))
+        pa.on("console", lambda m: a_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pa.goto(base_url, wait_until="networkidle")
+        pa.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pa.wait_for_timeout(700)
+        checks.check("v331-android", "일반 Android Chrome UA → 카톡 안내 바 숨김(오탐 0)", pa.evaluate("document.getElementById('inappBar').hidden"))
+        hit_a = pa.evaluate("(()=>{const r=document.getElementById('araDockCall').getBoundingClientRect(); const x=r.left+r.width/2, y=r.top+r.height/2; const el=document.elementFromPoint(x,y); return {ok: !!(el && el.closest && el.closest('#araDockCall')), tag: el && el.tagName, id: el && el.id};})()")
+        checks.check("v331-android", "하단 전화기 버튼을 가리는 요소 없음(elementFromPoint)", hit_a["ok"], str(hit_a))
+        pa.evaluate("window.__calls = []; window.__spoken = '';")
+        pa.tap("#araDockCall")
+        pa.wait_for_selector("#callScreen[data-open='1']", timeout=3000)
+        pa.wait_for_timeout(250)
+        c1 = pa.evaluate("({open: document.getElementById('callScreen').getAttribute('data-open'), mode: KongCareCore.getController('ara-ai').isCallMode(), status: document.getElementById('callStatus').textContent, consentShown: !document.getElementById('callConsent').hidden, calls: window.__calls.slice(), unlockOk: window.__calls.some(function(c){return c.fn==='speak' && !String(c.text||'').trim();})})")
+        checks.check("v331-android", "휴대폰 크롬(412×915) 전화기 버튼 탭 → 통화 풀스크린 즉시 열림 + 상태 전환 + 클릭 제스처에서 음성 잠금 해제 발화", c1["open"] == "1" and c1["mode"] is True and c1["consentShown"] and "마이크 허락" in c1["status"] and c1["unlockOk"], str(c1))
+        shot(pa, "v331-02-call-consent.png")
+        pa.evaluate("window.__calls = []; window.__spoken = '';")
+        pa.tap("#callConsentAllow")
+        pa.wait_for_timeout(350)
+        c2 = pa.evaluate("({calls: window.__calls.slice(), gestureAt: window.__gestureAt})")
+        speak_first = next((c for c in c2["calls"] if c["fn"] == "speak" and "지금 보고 계신" in (c.get("text") or "")), None)
+        sr_first = next((c for c in c2["calls"] if c["fn"] == "sr.start"), None)
+        delta_ms = (speak_first["t"] - c2["gestureAt"]) if speak_first and c2.get("gestureAt") else -1
+        checks.check("v331-android", "[네, 말해볼게요] 클릭 제스처 안에서 첫 인사 즉시 발화(지연 150ms 이하)·발화→듣기 시작 순서·씹힘 0", bool(speak_first) and bool(sr_first) and 0 <= delta_ms <= 150 and c2["calls"].index(speak_first) < c2["calls"].index(sr_first) and not any(c["fn"] == "dropped" for c in c2["calls"]) and bool(sr_first.get("cont")), f"delta={delta_ms} calls={[c['fn'] for c in c2['calls']]}")
+        pa.evaluate("window.__calls = []; window.__spoken = '';")
+        pa.evaluate("window.__sr.onresult({ resultIndex: 0, results: [[{ transcript: '아리야' }]] })")
+        pa.wait_for_timeout(650)
+        c3 = pa.evaluate("({log: document.getElementById('araLog').textContent, spoken: window.__spoken, calls: window.__calls.slice(), mode: KongCareCore.getController('ara-ai').isCallMode(), status: document.getElementById('callStatus').textContent})")
+        names3 = [c["fn"] for c in c3["calls"]]
+        speak_idx = next((i for i, c in enumerate(c3["calls"]) if c["fn"] == "speak" and "네, 저 아라예요" in (c.get("text") or "")), -1)
+        start_idx = next((i for i, c in enumerate(c3["calls"]) if c["fn"] == "sr.start"), -1)
+        checks.check("v331-android", "통화 중 '아리야' 오인식 → '네, 저 아라예요!' 반가운 응답·TTS·발화 전 인식 정지·끝나면 다시 듣기(통화 계속)", "네, 저 아라예요!" in c3["log"] and "투석 일정, 복지 혜택, 병원 전화, 콜택시" in c3["log"] and "네, 저 아라예요!" in c3["spoken"] and speak_idx >= 0 and start_idx > speak_idx and c3["mode"] and "말씀하세요" in c3["status"] and ("sr.stop" in names3 or "sr.abort" in names3), f"calls={names3} status={c3['status']} log={c3['log'][-120:]!r}")
+        shot(pa, "v331-03-call-arise-answer.png")
+        pa.evaluate("window.__calls = []")
+        pa.evaluate("if (window.__sr && window.__sr.onend) window.__sr.onend()")
+        pa.wait_for_timeout(480)
+        c4 = pa.evaluate("({starts: window.__calls.filter(function(c){return c.fn==='sr.start';}).length, status: document.getElementById('callStatus').textContent, mode: KongCareCore.getController('ara-ai').isCallMode()})")
+        checks.check("v331-android", "통화 중 SpeechRecognition이 결과 없이 onend로 죽어도 250ms 뒤 자동 재시작('말씀하세요…'에서 멈춤 0)", c4["starts"] >= 1 and c4["mode"] and "말씀하세요" in c4["status"], str(c4))
+        pa.evaluate("if (window.__sr && window.__sr.onerror) window.__sr.onerror({ error: 'not-allowed' })")
+        pa.wait_for_timeout(150)
+        c5 = pa.evaluate("({status: document.getElementById('callStatus').textContent, textBtn: !document.getElementById('callTextBtn').hidden, muted: document.getElementById('callMute').getAttribute('aria-pressed')})")
+        checks.check("v331-android", "마이크 차단(not-allowed) → '마이크 권한이 차단됐어요' 원인 표시 + 큰 [글로 물어보기] 버튼", "마이크 권한이 차단됐어요" in c5["status"] and c5["textBtn"] and c5["muted"] == "true", str(c5))
+        pa.tap("#callTextBtn"); pa.wait_for_timeout(300)
+        c6 = pa.evaluate("({call: document.getElementById('callScreen').getAttribute('data-open'), ara: document.getElementById('araBack').getAttribute('data-open'), mode: KongCareCore.getController('ara-ai').isCallMode()})")
+        checks.check("v331-android", "[글로 물어보기] → 통화를 안전하게 끝내고 아라 글 입력 시트로 이동", c6["call"] == "0" and c6["ara"] == "1" and c6["mode"] is False, str(c6))
+        if pa.get_attribute("#araBack", "data-open") == "1":
+            pa.click("#araClose"); pa.wait_for_timeout(150)
+        pa.evaluate("window.__calls = []; window.__spoken = ''; window.__cfg.busyOnce = true; window.__cfg.dropMs = 70;")
+        pa.tap("#araDockCall")
+        pa.wait_for_selector("#callScreen[data-open='1']", timeout=3000)
+        pa.wait_for_timeout(350)
+        c7 = pa.evaluate("({calls: window.__calls.slice(), spoken: window.__spoken, dropped: window.__calls.some(function(c){return c.fn==='dropped';})})")
+        names7 = [c["fn"] for c in c7["calls"]]
+        ci = names7.index("cancel") if "cancel" in names7 else -1
+        si = next((i for i, c in enumerate(c7["calls"]) if c["fn"] == "speak" and "지금 보고 계신" in (c.get("text") or "")), -1)
+        gap = (c7["calls"][si]["t"] - c7["calls"][ci]["t"]) if ci >= 0 and si > ci else -1
+        checks.check("v331-android", "스피커 사용 중 통화 시작 → 필요할 때만 cancel + 80ms 간격 뒤 발화(Android Chrome cancel→speak 씹힘 0)", ci >= 0 and si > ci and gap >= 70 and not c7["dropped"] and "지금 보고 계신" in c7["spoken"], f"names={names7} gap={gap} dropped={c7['dropped']}")
+        pa.click("#callEnd"); pa.wait_for_timeout(150)
+        checks.check("v331-android", "Android Chrome 통화·음성 흐름 브라우저 오류 0건", len(a_errs) == 0, str(a_errs[:3]))
+        ctx_a.close()
+
+        # TTS가 onstart/onend 없이 먹통 → 1.5초 짧은 failsafe로 바로 듣기 시작
+        ctx_s = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_s.add_init_script(V331_SPEECH_INIT)
+        ctx_s.add_init_script("try{localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}")
+        ps = ctx_s.new_page()
+        s_errs = []
+        ps.on("pageerror", lambda e: s_errs.append(str(e)))
+        ps.goto(base_url, wait_until="networkidle")
+        ps.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        ps.wait_for_timeout(300)
+        ps.evaluate("window.__cfg.autoEnd = false; window.__cfg.noStart = true; window.__calls = []; window.__spoken = '';")
+        ps.tap("#araDockCall")
+        ps.wait_for_selector("#callScreen[data-open='1']", timeout=3000)
+        ps.wait_for_timeout(700)
+        s_mid = ps.evaluate("window.__calls.filter(function(c){return c.fn==='sr.start';}).length")
+        ps.wait_for_timeout(1300)
+        s_end = ps.evaluate("({starts: window.__calls.filter(function(c){return c.fn==='sr.start';}).length, status: document.getElementById('callStatus').textContent, spoke: window.__spoken, mode: KongCareCore.getController('ara-ai').isCallMode()})")
+        checks.check("v331-android", "TTS가 onstart/onend 없이 먹통이어도 1.5초 failsafe로 바로 SpeechRecognition 시작(무음 '아라가 말하는 중…' 멈춤 0)", s_mid == 0 and s_end["starts"] >= 1 and s_end["mode"] and "말씀하세요" in s_end["status"] and "지금 보고 계신" in s_end["spoke"] and len(s_errs) == 0, f"mid={s_mid} end={s_end} errs={s_errs[:2]}")
+        ps.click("#callEnd"); ps.wait_for_timeout(150)
+        ctx_s.close()
+
+        # 전화기 버튼 긴급 복구 — 아라 블록 첫 로드 실패해도 자동 재로드로 복구
+        ctx_r = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_r.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        pr = ctx_r.new_page()
+        r_errs = []
+        pr.on("pageerror", lambda e: r_errs.append(str(e)))
+        block_hits = {"n": 0}
+        def route_block(route):
+            if "blocks/ara-ai/block.js" in route.request.url:
+                block_hits["n"] += 1
+                if block_hits["n"] == 1:
+                    route.abort()
+                    return
+            route.continue_()
+        pr.route("**/blocks/ara-ai/block.js*", route_block)
+        pr.goto(base_url, wait_until="networkidle")
+        pr.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pr.wait_for_timeout(900)
+        rec_ctl = pr.evaluate("!!(window.KongCareCore && KongCareCore.getController('ara-ai'))")
+        pr.click("#araDockCall")
+        pr.wait_for_timeout(300)
+        rec_open = pr.get_attribute("#callScreen", "data-open")
+        checks.check("v331-call", "아라 블록 첫 로드 실패(구버전 캐시·끊김) → 자동 재로드 복구 + 전화기 버튼 클릭 시 통화 풀스크린 열림", block_hits["n"] >= 2 and rec_ctl and rec_open == "1" and len(r_errs) == 0, f"hits={block_hits['n']} ctl={rec_ctl} open={rec_open} errs={r_errs[:2]}")
+        ctx_r.close()
+
+        # 블록을 끝내 못 불러와도 전화기 버튼 클릭이 죽지 않고 원인 안내 토스트
+        ctx_f = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_f.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        pf = ctx_f.new_page()
+        f_errs = []
+        pf.on("pageerror", lambda e: f_errs.append(str(e)))
+        pf.route("**/blocks/ara-ai/block.js*", lambda route: route.abort())
+        pf.goto(base_url, wait_until="networkidle")
+        pf.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pf.wait_for_timeout(800)
+        pf.click("#araDockCall")
+        pf.wait_for_timeout(500)
+        f_toast = pf.inner_text("#toast")
+        checks.check("v331-call", "아라 블록을 끝내 못 불러와도 전화기 버튼 클릭이 죽지 않고 안내 토스트 표시(페이지 오류 0)", ("새로고침" in f_toast or "준비하고" in f_toast) and len(f_errs) == 0, f"toast={f_toast!r} errs={f_errs[:2]}")
+        ctx_f.close()
+
+        # v3.3.1 callName 단위 — 이름을 바꾼 비서('콩이') 호칭도 받는다
+        ctx_b = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_b.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.assistantName','콩이');}catch(e){}")
+        pb = ctx_b.new_page()
+        pb.goto(base_url, wait_until="networkidle")
+        pb.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pb.fill("#araDockInput", "콩이야"); pb.press("#araDockInput", "Enter")
+        pb.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pb.wait_for_timeout(250)
+        renamed_log = pb.inner_text("#araLog")
+        checks.check("v331-name", "비서 이름을 '콩이'로 바꿔도 '콩이야' 호칭에 '네, 저 콩이예요!'로 반응", "네, 저 콩이예요!" in renamed_log and "투석 일정, 복지 혜택" in renamed_log, renamed_log[-120:])
+        ctx_b.close()
 
         ctx.close()
         browser.close()

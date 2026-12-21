@@ -1,6 +1,7 @@
-/* 콩케어 플러스 v3.3 최종판 — 앱 셸 (5탭·오늘 카드·내 설정·목소리 3종·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
+/* 콩케어 플러스 v3.3.1 핫픽스 — 앱 셸 (5탭·오늘 카드·내 설정·목소리 3종·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
  * - 의존성 없는 Vanilla JS. 모든 텍스트는 textContent 로만 그립니다.
  * - 자가계산기 입력값은 저장하지 않습니다.
+ * - v3.3.1: 카카오톡·인앱 브라우저 큰 안내 바(크롬 원터치) · 통화 버튼 무반응 긴급 복구 · Android Chrome 음성 잠금 해제·80ms 간격·자연스러운 한국어 목소리 우선.
  */
 (function () {
   'use strict';
@@ -8,7 +9,10 @@
   var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
   var FAMILY_URL = INSTALL_URL + '&role=family';
   var VERSION_URL = 'version.json';
-  var APP_VERSION = '3.3.0';
+  var APP_VERSION = '3.3.1';
+  /* v3.3.1: 3.3.0에서 이미 본 3줄 고지는 패치 업로드 때 다시 띄우지 않습니다 */
+  var NOTICE_VERSION = '3.3.0';
+  var CHROME_INTENT_URL = 'intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end';
   var LS = {
     font: 'kc.font', contrast: 'kc.contrast', info: 'kc.info', news: 'kc.news',
     rules: 'kc.rules', araKnowledge: 'kc.ara', infoVer: 'kc.infoVer',
@@ -805,6 +809,79 @@
   function getAraController() {
     return (window.KongCareCore && KongCareCore.getController) ? KongCareCore.getController('ara-ai') : null;
   }
+  /* v3.3.1 긴급 복구(#61065): 아라 블록 초기화가 밀리거나 실패해도 통화·마이크 버튼이 죽은 채로 남지 않습니다.
+     블록 스크립트를 한 번 더 불러오고, 컨트롤러가 생기면 원래 버튼 동작을 실행합니다. */
+  function recoverAraBlock() {
+    return new Promise(function (resolve) {
+      if (!window.KongCareCore) { resolve(null); return; }
+      var ctl = getAraController();
+      if (ctl) { resolve(ctl); return; }
+      try { KongCareCore.setEnabled('ara-ai', true); } catch (e) { /* ignore */ }
+      ctl = getAraController();
+      if (ctl) { resolve(ctl); return; }
+      var existing = document.querySelector('script[data-block-src="blocks/ara-ai/block.js"]');
+      var done = function () {
+        try { KongCareCore.setEnabled('ara-ai', true); } catch (e2) { /* ignore */ }
+        resolve(getAraController());
+      };
+      if (existing) { try { existing.parentNode.removeChild(existing); } catch (eR) { /* ignore */ } }
+      try {
+        var s = document.createElement('script');
+        s.src = 'blocks/ara-ai/block.js';
+        s.async = true;
+        s.setAttribute('data-block-src', 'blocks/ara-ai/block.js');
+        s.onload = done;
+        s.onerror = function () { try { if (s.parentNode) s.parentNode.removeChild(s); } catch (eX) { /* ignore */ } resolve(null); };
+        document.head.appendChild(s);
+      } catch (e3) { resolve(null); }
+    });
+  }
+  function onAraFallbackAction(kind) {
+    var ctl = getAraController();
+    if (ctl) {
+      if (kind === 'call' && typeof ctl.toggleCallMode === 'function') { ctl.toggleCallMode(); return; }
+      if (kind === 'voice' && typeof ctl.openVoiceFull === 'function') { ctl.openVoiceFull(); return; }
+      return;
+    }
+    toast('아라를 준비하고 있어요…');
+    recoverAraBlock().then(function (c) {
+      if (c) {
+        if (kind === 'call' && typeof c.toggleCallMode === 'function') c.toggleCallMode();
+        else if (kind === 'voice' && typeof c.openVoiceFull === 'function') c.openVoiceFull();
+        return;
+      }
+      toast('통화를 열지 못했어요. 화면을 새로고침(↻)한 뒤 다시 눌러 주세요.');
+    });
+  }
+  /* ===== v3.3.1 카카오톡·인앱 브라우저 감지 → 큰 크롬 전환 안내 바 ===== */
+  function detectInAppBrowser() {
+    var ua = String(navigator.userAgent || '');
+    if (/KAKAOTALK/i.test(ua)) return 'kakaotalk';
+    if (/(Instagram|FBAN|FBAV|Line\/|NAVER\(inapp|DaumApps|everytime|TikTok|musical_ly)/i.test(ua)) return 'inapp';
+    if (/Android/i.test(ua) && /; wv\)/.test(ua)) return 'inapp';
+    return '';
+  }
+  function setupInAppBanner() {
+    var kind = detectInAppBrowser();
+    var bar = $('#inappBar');
+    if (!kind || !bar) return;
+    var t = $('#inappBarTitle'), g = $('#inappBarGuide'), btn = $('#inappChromeBtn');
+    if (kind === 'kakaotalk') {
+      if (t) t.textContent = '카카오톡 창에서는 말소리가 안 나올 수 있어요.';
+      if (g) g.textContent = '아래처럼 크롬으로 열어 주세요! (오른쪽 아래 ⋮ → 다른 브라우저로 열기)';
+    } else {
+      if (t) t.textContent = '지금 앱 안 브라우저에서는 말소리·마이크가 안 될 수 있어요.';
+      if (g) g.textContent = '크롬으로 열어 주세요! (오른쪽 위 ⋮ → 브라우저에서 열기)';
+    }
+    if (btn) {
+      if (/Android/i.test(navigator.userAgent)) { btn.setAttribute('href', CHROME_INTENT_URL); btn.hidden = false; }
+      else btn.hidden = true;
+    }
+    bar.hidden = false;
+    document.documentElement.setAttribute('data-inapp', kind);
+    var closeBtn = $('#inappBarClose');
+    if (closeBtn) closeBtn.addEventListener('click', function () { bar.hidden = true; });
+  }
   function isAraOpen() {
     var c = getAraController();
     return !!(c && typeof c.isOpen === 'function' && c.isOpen());
@@ -1010,13 +1087,12 @@
       toast('이 브라우저는 소리 읽기를 지원하지 않아요. 큰 글씨를 천천히 읽어 주세요.');
       return false;
     }
-    try { synth.cancel(); } catch (e) { /* ignore */ }
     var utter = new window.SpeechSynthesisUtterance(text);
     if (window.KongCareVoice && typeof window.KongCareVoice.apply === 'function') {
       window.KongCareVoice.apply(utter);
     } else {
       utter.lang = 'ko-KR';
-      utter.rate = 0.86;
+      utter.rate = 0.9;
       utter.pitch = 1;
     }
     var reset = function () {
@@ -1027,7 +1103,17 @@
     utter.onerror = reset;
     if (statusEl) statusEl.textContent = '읽는 중이에요… 소리를 켜 주세요';
     if (btn) btn.classList.add('speaking');
-    try { synth.speak(utter); } catch (e) { reset(); toast('소리 읽기를 시작하지 못했어요'); return false; }
+    try {
+      /* v3.3.1 Android Chrome: cancel 직후 바로 speak 하면 씹힘 → 필요할 때만 cancel + 80ms 간격, 안 바쁘면 클릭 제스처 안에서 바로 발화 */
+      var busy = false;
+      try { busy = !!(synth.speaking || synth.pending); } catch (e0) { busy = false; }
+      if (busy) {
+        try { synth.cancel(); } catch (e1) { /* ignore */ }
+        setTimeout(function () { try { synth.speak(utter); } catch (e2) { reset(); } }, 80);
+      } else {
+        synth.speak(utter);
+      }
+    } catch (e) { reset(); toast('소리 읽기를 시작하지 못했어요'); return false; }
     return true;
   }
   function seniorSpeak(text, btnId) {
@@ -2489,18 +2575,31 @@
     box.appendChild(el('p', { class: 'today-emerg' }, ['지금 많이 힘드시면 ', el('a', { href: 'tel:119', text: '119' }), '에 먼저 연락해 주세요']));
   }
 
-  /* ===== v3.3: 비서 목소리 3종 (speechSynthesis $0 · voiceschanged 대기 · ko-KR 1종 폴백) ===== */
+  /* ===== v3.3: 비서 목소리 3종 (speechSynthesis $0 · voiceschanged 대기 · ko-KR 1종 폴백) =====
+     v3.3.1: ko-KR 중 Google·Samsung 자연스러운 목소리를 먼저 고르고, 너무 기계적이지 않은 자연스러운 rate/pitch 로 맞춥니다. */
   var VOICE_PRESETS = [
-    { id: 'calm-female', label: '차분한 여성', rate: 0.95, pitch: 1.08, match: /female\b|woman\b|여성|yuna|sunhi|sora|heami|google 한국의/i },
-    { id: 'trust-male', label: '믿음직한 남성', rate: 0.95, pitch: 0.82, match: /\bmale\b|\bman\b|남성|gook|jinu|injun|minho|sang|jin/i },
-    { id: 'slow-clear', label: '천천히 또렷', rate: 0.75, pitch: 1.0, match: null }
+    { id: 'calm-female', label: '차분한 여성', rate: 0.93, pitch: 1.03, match: /female\b|woman\b|여성|yuna|sunhi|sora|heami|google 한국의/i },
+    { id: 'trust-male', label: '믿음직한 남성', rate: 0.93, pitch: 0.9, match: /\bmale\b|\bman\b|남성|gook|jinu|injun|minho|sang|jin/i },
+    { id: 'slow-clear', label: '천천히 또렷', rate: 0.85, pitch: 1.0, match: null }
   ];
+  function naturalVoiceScore(v) {
+    var meta = String((v && v.name) || '') + ' ' + String((v && v.voiceURI) || '');
+    var s = 0;
+    if (/google/i.test(meta)) s += 40;
+    if (/samsung|삼성/i.test(meta)) s += 35;
+    if (/natural|neural|premium|enhanced|wavenet|studio|자연/i.test(meta)) s += 20;
+    if (/female|woman|여성|yuna|sunhi|sora|heami/i.test(meta)) s += 6;
+    if (v && v.default) s += 2;
+    if (v && v.localService) s += 1;
+    return s;
+  }
   function getKoVoices() {
     var synth = window.speechSynthesis;
     if (!synth || typeof synth.getVoices !== 'function') return [];
     var all = [];
     try { all = synth.getVoices() || []; } catch (e) { all = []; }
-    return all.filter(function (v) { return /^ko([-_]|$)/i.test(String(v.lang || '')); });
+    return all.filter(function (v) { return /^ko([-_]|$)/i.test(String(v.lang || '')); })
+      .sort(function (a, b) { return naturalVoiceScore(b) - naturalVoiceScore(a); });
   }
   function currentVoicePresetId() {
     var id = store(LS.voicePreset);
@@ -2517,11 +2616,12 @@
     utter.lang = 'ko-KR'; utter.rate = p.rate; utter.pitch = p.pitch;
     var vs = getKoVoices();
     if (vs.length >= 2) {
+      var found = null;
       if (p.match) {
-        var found = null;
         for (var i = 0; i < vs.length; i++) { if (p.match.test(String(vs[i].name || ''))) { found = vs[i]; break; } }
-        if (found) utter.voice = found;
       }
+      /* v3.3.1: 프리셋에 맞는 이름이 없으면 자연스러운 목소리 우선 순위 1순위(Google·Samsung)로 */
+      utter.voice = found || vs[0];
     } else if (vs.length === 1) {
       utter.voice = vs[0];
     }
@@ -2583,7 +2683,6 @@
     var synth = window.speechSynthesis;
     if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') { toast('이 브라우저는 소리 읽기를 지원하지 않아요'); return; }
     if (btn && btn.classList.contains('speaking')) { stopVoiceSample(); return; }
-    try { synth.cancel(); } catch (e) { /* ignore */ }
     var u = new window.SpeechSynthesisUtterance(sampleSentence());
     applyVoicePreset(u);
     var done = function () {
@@ -2593,7 +2692,17 @@
     u.onend = done; u.onerror = done;
     if (btn) { btn.textContent = '■ 멈춤'; btn.classList.add('speaking'); }
     sampleTimer = setTimeout(done, 9000);
-    try { synth.speak(u); } catch (e) { done(); }
+    try {
+      /* v3.3.1 Android Chrome: 필요할 때만 cancel + 80ms 간격 */
+      var busy = false;
+      try { busy = !!(synth.speaking || synth.pending); } catch (e0) { busy = false; }
+      if (busy) {
+        try { synth.cancel(); } catch (e1) { /* ignore */ }
+        setTimeout(function () { try { synth.speak(u); } catch (e2) { done(); } }, 80);
+      } else {
+        synth.speak(u);
+      }
+    } catch (e) { done(); }
     window.__kcLastSample = { text: u.text, rate: u.rate, pitch: u.pitch };
   }
   function setupVoiceList() {
@@ -2696,7 +2805,7 @@
   }
 
   /* ===== v3.3: 최초 1회 따뜻한 3줄 안내 ===== */
-  function noticeSeen() { return store(LS.noticeVer) === APP_VERSION; }
+  function noticeSeen() { return store(LS.noticeVer) === NOTICE_VERSION; }
   function openNotice() {
     var back = $('#noticeBack'); if (!back) return;
     back.setAttribute('data-open', '1'); back.setAttribute('aria-hidden', 'false'); lockBody();
@@ -2704,7 +2813,7 @@
   }
   function closeNotice(mark) {
     var back = $('#noticeBack'); if (!back) return;
-    if (mark) store(LS.noticeVer, APP_VERSION);
+    if (mark) store(LS.noticeVer, NOTICE_VERSION);
     back.setAttribute('data-open', '0'); back.setAttribute('aria-hidden', 'true'); lockBody();
   }
 
@@ -3073,6 +3182,15 @@
       var t = e.target;
       if (!t || !t.closest) return;
 
+      /* v3.3.1 긴급 복구(#61065): 아라 블록 리스너가 없는 상태(구버전 캐시·블록 초기화 실패)라도
+         하단 전화기·마이크 버튼이 반드시 반응하도록 문서 위임으로 한 번 더 받습니다. (블록이 살아 있으면 블록이 처리) */
+      var araFallbackBtn = t.closest('#araDockCall, #araCallBtn, #araDockVoice');
+      if (araFallbackBtn && !getAraController()) {
+        e.preventDefault();
+        onAraFallbackAction(araFallbackBtn.id === 'araDockVoice' ? 'voice' : 'call');
+        return;
+      }
+
       var qrBtn = t.closest('[data-qr]');
       if (qrBtn) {
         openQR(qrBtn.getAttribute('data-qr'), qrBtn.getAttribute('data-qr-label'));
@@ -3270,6 +3388,7 @@
     if (window.KongCareCore) api = buildApi();
     applyFont(store(LS.font) || 'normal');
     applyContrast(store(LS.contrast) === 'high');
+    setupInAppBanner();
     bind();
 
     var params = new URLSearchParams(location.search);
@@ -3297,6 +3416,8 @@
       KongCareCore.on('ara:opened', onAraOpened);
       KongCareCore.on('calc:done', function () { renderGuardianChecklist(); });
       await KongCareCore.init(api);
+      /* v3.3.1: 아라 블록이 안 붙었으면(구버전 캐시·일시 오류) 버튼이 죽지 않게 한 번 더 깔아 둡니다 */
+      if (KongCareCore.isEnabled('ara-ai') && !getAraController()) recoverAraBlock();
     }
     renderBlockManager();
     initAiChoice();
