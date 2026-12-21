@@ -877,8 +877,8 @@ def check_v33(info, rules, knowledge):
     if "휴대폰 기본 음성 기능" not in ln or "서버 전송 0" not in ln:
         fail("data/ara_knowledge.json: localNote 가 정직 표기(휴대폰 안에만 저장/음성은 기본 기능)가 아닙니다")
     ver = load_json("version.json") or {}
-    if ver.get("appVersion") != "3.4.0":
-        fail("version.json: appVersion 이 3.4.0 이 아닙니다")
+    if ver.get("appVersion") != "3.4.1":
+        fail("version.json: appVersion 이 3.4.1 이 아닙니다")
 
 
 def check_v331(info, rules, knowledge):
@@ -961,8 +961,8 @@ def check_v331(info, rules, knowledge):
         fail("index.html: v3.3.1 #callTextBtn(글로 물어보기 버튼)이 없습니다")
 
     # 4) 서비스워커 캐시 버전
-    if "const CACHE = 'kongcare-v3.4.0'" not in sw:
-        fail("sw.js: CACHE 가 kongcare-v3.4.0 이 아닙니다")
+    if "const CACHE = 'kongcare-v3.4.1'" not in sw:
+        fail("sw.js: CACHE 가 kongcare-v3.4.1 이 아닙니다")
     if "isCodePath" not in sw:
         fail("sw.js: JS·CSS 네트워크 우선(isCodePath) 처리가 없습니다")
 
@@ -1024,19 +1024,19 @@ def check_v34(info, rules, knowledge):
     man = load_json("blocks/manifest.json") or {}
 
     # 1) 버전
-    if ver.get("appVersion") != "3.4.0":
-        fail(f"version.json: appVersion 이 3.4.0 이 아닙니다 — {ver.get('appVersion')}")
-    if ver.get("swVersion") != "kongcare-v3.4.0":
-        fail(f"version.json: swVersion 이 kongcare-v3.4.0 이 아닙니다 — {ver.get('swVersion')}")
-    if "const CACHE = 'kongcare-v3.4.0'" not in sw or "const VERSION = '3.4.0'" not in sw:
-        fail("sw.js: VERSION/CACHE 가 3.4.0 이 아닙니다")
-    if (man.get("core") or {}).get("version") != "3.4.0":
-        fail("blocks/manifest.json: core.version 이 3.4.0 이 아닙니다")
+    if ver.get("appVersion") != "3.4.1":
+        fail(f"version.json: appVersion 이 3.4.1 이 아닙니다 — {ver.get('appVersion')}")
+    if ver.get("swVersion") != "kongcare-v3.4.1":
+        fail(f"version.json: swVersion 이 kongcare-v3.4.1 이 아닙니다 — {ver.get('swVersion')}")
+    if "const CACHE = 'kongcare-v3.4.1'" not in sw or "const VERSION = '3.4.1'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.4.1 이 아닙니다")
+    if (man.get("core") or {}).get("version") != "3.4.1":
+        fail("blocks/manifest.json: core.version 이 3.4.1 이 아닙니다")
     ara_blk = next((b for b in man.get("blocks", []) if b.get("id") == "ara-ai"), {})
-    if ara_blk.get("version") != "3.4.0":
-        fail("blocks/manifest.json: ara-ai 블록 version 이 3.4.0 이 아닙니다")
-    if 'data-version="3.4.0"' not in html or "var APP_VERSION = '3.4.0'" not in app:
-        fail("index.html/js/app.js: 버전 표기가 3.4.0 이 아닙니다")
+    if ara_blk.get("version") != "3.4.1":
+        fail("blocks/manifest.json: ara-ai 블록 version 이 3.4.1 이 아닙니다")
+    if 'data-version="3.4.1"' not in html or "var APP_VERSION = '3.4.1'" not in app:
+        fail("index.html/js/app.js: 버전 표기가 3.4.1 이 아닙니다")
 
     # 2) 0회전 계약서 · 실기기 스모크
     contract = read_text("docs/V34_CONTRACT.md") or ""
@@ -1242,6 +1242,118 @@ def check_v34(info, rules, knowledge):
             fail(f"tests/test_v3.py: v3.4 시험 항목 '{need}' 가 없습니다")
 
 
+
+def check_v341(info, rules, knowledge):
+    """v3.4.1 핫픽스 — ① SW 구버전 캐시 통일(skipWaiting·구 kongcare-* 캐시 삭제·clients.claim·자동 새로고침 1회 가드)
+    ② 일상 인사·수다·티키타카(smalltalk) 의도 ③ 말하기 창(#voiceFull) 연속 티키타카(250ms 자동 재듣기)."""
+    html = read_text("index.html") or ""
+    app = read_text("js/app.js") or ""
+    ara = read_text("js/ara.js") or ""
+    blk = read_text("blocks/ara-ai/block.js") or ""
+    sw = read_text("sw.js") or ""
+    ver = load_json("version.json") or {}
+    man = load_json("blocks/manifest.json") or {}
+    kr = load_json("data/ara_knowledge.json") or {}
+    tests = read_text("tests/test_v3.py") or ""
+
+    # 1) 버전 3.4.1
+    if ver.get("appVersion") != "3.4.1":
+        fail(f"version.json: appVersion 이 3.4.1 이 아닙니다 — {ver.get('appVersion')}")
+    if ver.get("swVersion") != "kongcare-v3.4.1":
+        fail(f"version.json: swVersion 이 kongcare-v3.4.1 이 아닙니다 — {ver.get('swVersion')}")
+    if "const VERSION = '3.4.1'" not in sw or "const CACHE = 'kongcare-v3.4.1'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.4.1 이 아닙니다")
+    if (man.get("core") or {}).get("version") != "3.4.1":
+        fail("blocks/manifest.json: core.version 이 3.4.1 이 아닙니다")
+    if 'data-version="3.4.1"' not in html or "var APP_VERSION = '3.4.1'" not in app:
+        fail("index.html/js/app.js: 버전 표기가 3.4.1 이 아닙니다")
+    if "var VERSION = '3.4.1'" not in ara:
+        fail("js/ara.js: VERSION 이 3.4.1 이 아닙니다")
+
+    # 2) Service Worker v3.4.1 — 구버전 캐시 통일
+    for need, label in (
+        ("await self.skipWaiting()", "install 즉시 skipWaiting"),
+        ("k !== CACHE && k.indexOf('kongcare-') === 0", "구 kongcare-* 캐시만 선별 삭제"),
+        ("caches.delete(k)", "구 캐시 삭제"),
+        ("await self.clients.claim()", "clients.claim"),
+        ("type: 'KC_SW_UPDATED'", "업데이트 알림 postMessage"),
+        ("includeUncontrolled: true", "열려 있는 창에 알림"),
+    ):
+        if need not in sw:
+            fail(f"sw.js: v3.4.1 {label}('{need}')가 없습니다")
+    if sw.find("self.skipWaiting()") > sw.find("self.addEventListener('activate'"):
+        fail("sw.js: skipWaiting 이 install 단계가 아니라 activate 뒤에 있습니다")
+    if sw.find("KC_SW_UPDATED") > sw.find("function isNavigation"):
+        fail("sw.js: KC_SW_UPDATED 알림이 activate 단계에 없습니다")
+
+    for need, label in (
+        ("kc.swReloaded.", "sessionStorage 1회 가드 키"),
+        ("sessionStorage.getItem(key)", "가드 확인"),
+        ("sessionStorage.setItem(key, '1')", "가드 기록"),
+        ("function reloadOnceForSwUpdate", "1회 자동 새로고침 함수"),
+        ("scheduleSwAutoReload", "자동 새로고침 예약"),
+        ("controllerchange", "controllerchange 감지"),
+        ("KC_SW_UPDATED", "SW 알림 수신"),
+        ("location.reload()", "자동 새로고침"),
+    ):
+        if need not in app:
+            fail(f"js/app.js: v3.4.1 {label}('{need}')가 없습니다")
+    if "swHadController = !!navigator.serviceWorker.controller" not in app:
+        fail("js/app.js: 첫 설치(claim)에는 자동 새로고침하지 않는 구분(swHadController)이 없습니다")
+
+    # 3) 일상 인사·수다·티키타카(smalltalk)
+    st = (kr.get("global") or {}).get("smalltalk") or {}
+    if not st.get("patterns") or not st.get("replies") or not st.get("reply"):
+        fail("data/ara_knowledge.json: global.smalltalk(patterns/replies/reply)가 없습니다")
+    else:
+        try:
+            st_pats = [re.compile(x, re.I) for x in (st.get("patterns") or [])]
+        except re.error as e:
+            st_pats = []
+            fail(f"data/ara_knowledge.json smalltalk: 패턴 정규식 오류 — {e}")
+        for phrase in ("티키타카", "티키톡", "대화하자", "수다", "안녕", "안녕하세요", "잘 지냈어", "고마워", "심심해", "목소리 좋네", "이름이 뭐야", "넌 누구야", "오늘 기분 어때", "뭐해", "뭐하고 있어?"):
+            if not any(rx.search(phrase) for rx in st_pats):
+                fail(f"data/ara_knowledge.json smalltalk: 일상 표현 '{phrase}'와 맞는 패턴이 없습니다")
+        if any(rx.search("심심해 놀아줘") for rx in st_pats):
+            fail("data/ara_knowledge.json smalltalk: '심심해 놀아줘'(범위 밖 잡담)까지 삼키면 안 됩니다")
+        for v in st.get("replies") or []:
+            rep = v.get("reply") or ""
+            if "?" not in rep:
+                fail(f"data/ara_knowledge.json smalltalk reply: 이어가는 질문('?')이 없습니다 — {rep[:40]}")
+            if len(rep) < 12 or len(rep) > 120:
+                fail(f"data/ara_knowledge.json smalltalk reply: 1~2문장 길이(12~120자)를 벗어납니다 — {rep[:40]}")
+    for need, label in (
+        ("smalltalkPatterns", "smalltalk 패턴 컴파일"),
+        ("function smalltalkResponse", "smalltalk 응답 생성"),
+        ("'smalltalk'", "smalltalk 의도 이름"),
+        ("smalltalkResponse(cq)", "smalltalk 분기"),
+    ):
+        if need not in ara:
+            fail(f"js/ara.js: v3.4.1 {label}('{need}')가 없습니다")
+    if ara.find("smalltalkResponse(cq)") > ara.find("scopeOutRe && scopeOutRe.test(cq)"):
+        fail("js/ara.js: smalltalk 분기가 Scope Lock 보다 뒤에 있어 '심심해'·'뭐해'가 벽에 막힙니다")
+
+    # 4) 말하기 창(#voiceFull) 연속 티키타카
+    for need, label in (
+        ("var vfContinuous = false", "연속 세션 상태"),
+        ("function startVfListening", "재듣기 시작 함수"),
+        ("function scheduleVfListen", "250ms 재듣기 예약"),
+        ("scheduleVfListen(250)", "발화 뒤 250ms 자동 재듣기"),
+        ("}, 1500);", "말하기 창 무음 1.5s failsafe"),
+        ("function endVfSession", "말하기 멈추기/닫기 종료"),
+        ("isVfContinuous", "연속 상태 노출"),
+    ):
+        if need not in blk:
+            fail(f"blocks/ara-ai/block.js: v3.4.1 {label}('{need}')가 없습니다")
+    if blk.count("scheduleVfListen(250)") < 2:
+        fail("blocks/ara-ai/block.js: speak() 종료(finish)와 기본 분기 모두에서 250ms 재듣기가 예약되어야 합니다")
+
+    # 5) 시험 항목 존재
+    for need in ("v341-smalltalk", "v341-voicefull-continuous", "v341-sw-cleanup", "RED-33", "RED-34", "RED-35"):
+        if need not in tests:
+            fail(f"tests/test_v3.py: v3.4.1 시험 항목 '{need}' 가 없습니다")
+
+
 def main():
     with_links = "--links" in sys.argv
     info = check_info()
@@ -1259,6 +1371,7 @@ def main():
     check_v33(info, rules, knowledge)
     check_v331(info, rules, knowledge)
     check_v34(info, rules, knowledge)
+    check_v341(info, rules, knowledge)
     if with_links:
         check_links(info, news)
 

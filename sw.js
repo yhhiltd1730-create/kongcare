@@ -1,12 +1,15 @@
-/* 콩케어 v3.4.0 Service Worker
+/* 콩케어 v3.4.1 Service Worker
  * - 앱 껍데기·스타일·스크립트·정보·기준표·아라 지식을 미리 저장해 오프라인에서도 열립니다.
  * - 화면 이동(index.html)과 데이터(data/*.json, version.json)와 코드(js/·blocks/·assets/)는 네트워크를 먼저 보고, 실패하면 저장된 사본을 씁니다.
  *   (v3.3.1: 구버전 캐시 JS가 새 HTML과 섞여 통화 버튼이 죽는 현상을 막기 위해 스크립트도 네트워크 우선으로 바꿈)
  * - 아이콘·vendor 는 저장본을 먼저 주고 뒤에서 조용히 새 파일로 바꿉니다(stale-while-revalidate).
- * - 새 버전은 앱 화면의 업데이트 배너에서 "지금 적용"을 누르거나 잠시 뒤 자동으로 활성화됩니다(SKIP_WAITING).
+ * - v3.4.1: install 에서 곧바로 self.skipWaiting(), activate 에서 현재 캐시(kongcare-v3.4.1) 외
+ *   모든 구 kongcare-* 캐시를 삭제 + self.clients.claim() + 열려 있는 창에 KC_SW_UPDATED 알림.
+ *   앱(app.js)은 controllerchange/알림을 받으면 sessionStorage 1회 가드로 자동 새로고침해
+ *   홈 화면 앱과 브라우저가 항상 같은 최신 화면으로 통일됩니다.
  */
-const VERSION = '3.4.0';
-const CACHE = 'kongcare-v3.4.0';
+const VERSION = '3.4.1';
+const CACHE = 'kongcare-v3.4.1';
 
 // 어느 경로에 배포되어도(루트·하위 폴더) 동작하도록 등록 범위 기준 상대 경로를 씁니다.
 const SCOPE = self.registration.scope;
@@ -55,14 +58,24 @@ self.addEventListener('install', (event) => {
     await Promise.all(PRECACHE.map((url) =>
       cache.add(new Request(url, { cache: 'reload' })).catch(() => {})
     ));
+    // v3.4.1: 새 서비스 워커가 구버전을 기다리지 않고 곧바로 활성화(홈 화면 앱·브라우저 화면 통일)
+    try { await self.skipWaiting(); } catch (e) { /* ignore */ }
   })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    // v3.4.1: 현재 캐시 외 모든 구 kongcare-* 캐시 삭제 (다른 앱의 캐시는 건드리지 않음)
+    const stale = keys.filter((k) => k !== CACHE && k.indexOf('kongcare-') === 0);
+    await Promise.all(stale.map((k) => caches.delete(k)));
     await self.clients.claim();
+    // v3.4.1: 열려 있는 창에 업데이트 알림 → 앱이 1회 자동 새로고침
+    let clients = [];
+    try { clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); } catch (e) { clients = []; }
+    clients.forEach((c) => {
+      try { c.postMessage({ type: 'KC_SW_UPDATED', version: VERSION, cache: CACHE }); } catch (e) { /* ignore */ }
+    });
   })());
 });
 

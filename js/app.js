@@ -1,8 +1,10 @@
-/* 콩케어 플러스 v3.4.0 — 앱 셸 (5탭·오늘 카드·내 설정·목소리 3종·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
+/* 콩케어 플러스 v3.4.1 — 앱 셸 (5탭·오늘 카드·내 설정·목소리 3종·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
  * - 의존성 없는 Vanilla JS. 모든 텍스트는 textContent 로만 그립니다.
  * - 자가계산기 입력값은 저장하지 않습니다.
  * - v3.4.0: [피클 비서에게 바로 부탁하기] 원터치 연동(문구 복사 → pickle:// → 1.2초 뒤 안내 시트),
  *   아라 음성 상태기계 이벤트 반영, 국민연금 장애연금(1355) 카드, 은은한 청록·민트 팔레트.
+ * - v3.4.1: Service Worker 업데이트 시 홈 화면 앱·브라우저 화면 통일 — controllerchange 또는
+ *   KC_SW_UPDATED 알림을 받으면 sessionStorage 1회 가드로 자동 새로고침(무한 루프 방지).
  */
 (function () {
   'use strict';
@@ -10,7 +12,7 @@
   var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
   var FAMILY_URL = INSTALL_URL + '&role=family';
   var VERSION_URL = 'version.json';
-  var APP_VERSION = '3.4.0';
+  var APP_VERSION = '3.4.1';
   /* v3.3.1: 3.3.0에서 이미 본 3줄 고지는 패치 업로드 때 다시 띄우지 않습니다 */
   var NOTICE_VERSION = '3.3.0';
   var CHROME_INTENT_URL = 'intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end';
@@ -478,6 +480,32 @@
 
   /* ===== 6. 자동 업데이트 (sw.js + version.json) ===== */
   var swReg = null, reloading = false, autoApplyTimer = null;
+  var swHadController = false, swReloadTimer = null, swSeenVersion = '';
+  /* v3.4.1: 새 서비스 워커가 활성화되면 같은 화면을 딱 한 번만 자동 새로고침합니다.
+     sessionStorage 에 버전별 1회 기록을 남겨 무한 새로고침 루프를 막습니다. */
+  function reloadOnceForSwUpdate(version) {
+    if (reloading) return;
+    var ver = String(version || swSeenVersion || 'update');
+    var key = 'kc.swReloaded.' + ver;
+    try {
+      if (sessionStorage.getItem(key) === '1') return;
+      sessionStorage.setItem(key, '1');
+    } catch (e) {
+      return; /* 저장소를 못 쓰면 루프 위험을 막기 위해 자동 새로고침하지 않습니다 */
+    }
+    reloading = true;
+    try { window.__kcSwReloadedFor = ver; } catch (e2) { /* ignore */ }
+    location.reload();
+  }
+  function scheduleSwAutoReload(version) {
+    if (version) swSeenVersion = String(version);
+    if (!swHadController && !window.__kcUpdateApplying) return; /* 첫 설치(claim)에는 새로고침하지 않음 */
+    if (swReloadTimer) clearTimeout(swReloadTimer);
+    swReloadTimer = setTimeout(function () {
+      swReloadTimer = null;
+      reloadOnceForSwUpdate(swSeenVersion || 'update');
+    }, 120);
+  }
 
   function showUpdateBar() {
     var b = $('#updateBar');
@@ -504,6 +532,7 @@
   function registerSW() {
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+    swHadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (reg.waiting && navigator.serviceWorker.controller) showUpdateBar();
@@ -520,10 +549,23 @@
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (reloading) return;
       if (!navigator.serviceWorker.controller) return;
-      // 첫 설치(claim) 때는 새로고침하지 않고, 업데이트 적용 중일 때만 새로고침합니다.
+      // 첫 설치(claim) 때는 새로고침하지 않습니다.
       if (window.__kcUpdateApplying) {
         reloading = true;
         location.reload();
+        return;
+      }
+      // v3.4.1: 구버전 SW를 쓰던 화면이 새 SW로 바뀌면(업데이트) sessionStorage 1회 가드로 자동 새로고침
+      scheduleSwAutoReload(swSeenVersion || 'controllerchange');
+    });
+    // v3.4.1: 새 SW 의 activate 알림(버전 포함) → 한 번만 자동 새로고침해 항상 최신 화면으로 통일
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      var data = ev && ev.data ? ev.data : {};
+      if (data.type === 'KC_SW_UPDATED') {
+        swSeenVersion = String(data.version || 'update');
+        scheduleSwAutoReload(swSeenVersion);
+      } else if (data.type === 'PONG' && data.version && String(data.version) !== APP_VERSION) {
+        scheduleSwAutoReload(data.version);
       }
     });
   }
