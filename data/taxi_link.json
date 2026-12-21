@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "1.0.0",
+  "checkedAt": "2026-12-21",
+  "region": "여수시·전라남도",
+  "disclaimer": "콩케어는 주소 복사·통화 대본·전화 연결·공식 앱 열기까지만 도와드려요. 배차와 최종 확인은 콜센터·공식 앱에서 해요. 자동으로 차량을 바꾸거나 배차하지 않아요.",
+  "operators": {
+    "yeosu": {
+      "id": "yeosu",
+      "name": "여수시 교통약자 이동지원센터",
+      "shortName": "여수 바우처·특별교통수단",
+      "area": "여수시 관내",
+      "hours": {
+        "voucher": "06:00~22:00",
+        "special": "24시간 연중무휴(전남광역 1899-1110 접수)"
+      },
+      "primaryPhone": "1588-0199",
+      "phones": [
+        { "label": "여수 교통약자·섬섬여수콜 대표", "tel": "1588-0199", "hours": "06:00~22:00", "primary": true, "sourceUrl": "https://www.xn--9d0bz7j0rmcza91ao9idwao9ce1b8h43t41zgrb.com/", "checkedAt": "2026-12-21" },
+        { "label": "일반전화", "tel": "061-684-3650", "hours": "06:00~22:00", "sourceUrl": "https://www.xn--9d0bz7j0rmcza91ao9idwao9ce1b8h43t41zgrb.com/", "checkedAt": "2026-12-21" },
+        { "label": "일반전화", "tel": "061-684-3655", "hours": "06:00~22:00", "sourceUrl": "https://www.xn--9d0bz7j0rmcza91ao9idwao9ce1b8h43t41zgrb.com/", "checkedAt": "2026-12-21" },
+        { "label": "일반전화", "tel": "061-684-3656", "hours": "06:00~22:00", "sourceUrl": "https://www.xn--9d0bz7j0rmcza91ao9idwao9ce1b8h43t41zgrb.com/", "checkedAt": "2026-12-21" },
+        { "label": "일반전화", "tel": "061-684-3657", "hours": "06:00~22:00", "sourceUrl": "https://www.xn--9d0bz7j0rmcza91ao9idwao9ce1b8h43t41zgrb.com/", "checkedAt": "2026-12-21" },
+        { "label": "센터 대표", "tel": "061-684-8236", "hours": "평일 업무시간", "sourceUrl": "https://www.xn--9d0bz7j0rmcza91ao9idwao9ce1b8h43t41zgrb.com/", "checkedAt": "2026-12-21" },
+        { "label": "여수시청 교통과", "tel": "061-659-4129", "hours": "평일 09:00~18:00", "sourceUrl": "https://www.yeosu.go.kr/", "checkedAt": "2026-12-21" }
+      ],
+      "apps": [
+        {
+          "name": "섬섬여수콜",
+          "androidPackage": "com.anyall.cust.yeosu",
+          "playUrl": "https://play.google.com/store/apps/details?id=com.anyall.cust.yeosu",
+          "iosUrl": "https://apps.apple.com/kr/app/id6756790837",
+          "sourceUrl": "https://play.google.com/store/apps/details?id=com.anyall.cust.yeosu",
+          "checkedAt": "2026-12-21"
+        }
+      ],
+      "voucherPolicy": {
+        "monthlyRides": 15,
+        "monthlyKrw": 100000,
+        "hours": "06:00~22:00",
+        "fares": { "base": "기본 2km 500원", "perKm": "1km당 100원" },
+        "balanceCheck": "전남광역이동지원센터 앱 > 바우처 잔액, 또는 1899-1110",
+        "note": "2026년 여수시 기준(월 10만 원/15회). 정책은 바뀔 수 있어 1899-1110에서 확인하세요."
+      },
+      "sourceUrl": "https://www.xn--9d0bz7j0rmcza91ao9idwao9ce1b8h43t41zgrb.com/",
+      "checkedAt": "2026-12-21"
+    },
+    "jeonnam": {
+      "id": "jeonnam",
+      "name": "전남광역이동지원센터",
+      "shortName": "전남광역(광주·시외·24시간)",
+      "area": "전라남도·광주광역시(출발지가 여수시일 때)",
+      "hours": {
+        "special": "24시간 연중무휴",
+        "voucher": "시군별 상이(여수 06:00~22:00)"
+      },
+      "primaryPhone": "1899-1110",
+      "phones": [
+        { "label": "전남광역이동지원센터(전화·문자)", "tel": "1899-1110", "hours": "24시간 연중무휴", "primary": true, "sourceUrl": "https://www.doumcall.kr/", "checkedAt": "2026-12-21" },
+        { "label": "이용자 등록 문의", "tel": "061-287-8340", "hours": "평일 09:00~18:00", "sourceUrl": "https://www.doumcall.kr/guide/caruse", "checkedAt": "2026-12-21" },
+        { "label": "이용자 등록 문의", "tel": "061-287-8341", "hours": "평일 09:00~18:00", "sourceUrl": "https://www.doumcall.kr/guide/caruse", "checkedAt": "2026-12-21" }
+      ],
+      "apps": [
+        {
+          "name": "전남광역이동지원센터",
+          "androidPackage": "com.nexict.nexthpcustomer.jeonnam",
+          "playUrl": "https://play.google.com/store/apps/details?id=com.nexict.nexthpcustomer.jeonnam",
+          "iosUrl": "https://apps.apple.com/kr/app/id1599185550",
+          "webUrl": "https://www.doumcall.kr",
+          "sourceUrl": "https://www.doumcall.kr/",
+          "checkedAt": "2026-12-21"
+        }
+      ],
+      "intercity": {
+        "rule": "출발지가 여수시일 때만 가능. 운행지역은 전라남도·광주광역시 전 지역",
+        "booking": "하루 전 예약(여수 10:30~18:00, 선착순). 당일 즉시콜은 관외 가용차량의 30% 이내",
+        "note": "센터 시군표에 '관외접수 10:30~12시' 표기도 있어 1899-1110에서 확인하세요."
+      },
+      "sourceUrl": "https://www.doumcall.kr/guide/car",
+      "checkedAt": "2026-12-21"
+    }
+  },
+  "places": {
+    "hankook": {
+      "id": "hankook",
+      "name": "여수한국병원",
+      "addr": "전남광주통합특별시 여수시 여천체육공원길 10(신기동)",
+      "tel": "061-653-2000",
+      "dialysisTel": "061-689-9045",
+      "dialysisNote": "1층 인공신장실 · 혈액투석 1회 약 4시간",
+      "keywords": ["한국병원", "여수한국병원"],
+      "sourceUrl": "https://yshankook.co.kr/build/yshankook1/menu-blank_efc894e0-08f4-4b0b-9b7a-4e63ec9be81e.html",
+      "checkedAt": "2026-12-21"
+    },
+    "cnuh": {
+      "id": "cnuh",
+      "name": "전남대학교병원",
+      "addr": "전남광주통합특별시 동구 제봉로 42(학동)",
+      "tel": "062-1899-0000",
+      "transplantCenterTel": "062-220-5094",
+      "keywords": ["전남대병원", "전남대학교병원", "장기이식센터"],
+      "sourceUrl": "https://www.cnuh.com/cnuh/intro.do?pid=65",
+      "checkedAt": "2026-12-21"
+    },
+    "cnuh-hwasun": {
+      "id": "cnuh-hwasun",
+      "name": "화순전남대학교병원",
+      "keywords": ["화순전남대", "화순전남대학교병원"],
+      "sourceUrl": "https://www.cnuh.com/cnuh/intro.do?pid=65",
+      "checkedAt": "2026-12-21"
+    }
+  },
+  "rules": {
+    "intercityKeywords": ["광주", "전남대", "화순전남대", "조선대", "순천", "광양", "나주", "목포", "대학병원", "시외"],
+    "yeosuKeywords": ["여수", "돌산", "남면", "화양", "화정", "삼산", "소라", "율촌", "쌍봉", "소호", "신기", "학동", "한국병원", "여천", "시전", "미평", "둔덕", "봉계", "오림"],
+    "nightStart": "22:00",
+    "nightEnd": "06:00"
+  },
+  "scripts": {
+    "yeosuVoucher": "안녕하세요, 여수시 교통약자 등록자 {name}입니다. {date} {time}에 {from}에서 {to}까지 바우처택시 부탁드립니다.",
+    "yeosuSpecial": "안녕하세요, 여수시 교통약자 등록자 {name}입니다. {date} {time}에 {from}에서 {to}까지 특별교통수단 부탁드립니다.",
+    "intercity": "안녕하세요, 여수 거주 장애인콜택시 등록자 {name}입니다. {date} {time}에 여수 {from}에서 광주 {to}까지 관외 편도 예약 부탁드립니다.",
+    "general": "안녕하세요, 섬섬여수콜입니다. {date} {time}에 {from}에서 {to}까지 택시 부탁드립니다."
+  },
+  "messages": {
+    "noAutoDispatch": "콩케어는 배차를 대신하지 않아요. 아래 버튼을 눌러 직접 전화하거나 공식 앱을 열어 주세요.",
+    "wheelchairFirst": "특별교통수단은 휠체어 이용자 우선 배차예요. 대기가 길 수 있어요.",
+    "ordinanceNoAutoSwitch": "조례에 따라 바우처 한도가 소진돼도 차량을 자동으로 바꾸지 않아요. 아래에서 직접 골라 주세요.",
+    "balanceLabel": "정확한 잔액은 전남광역이동지원센터 앱 > 바우처 잔액 또는 1899-1110에서 확인하세요.",
+    "localRecordLabel": "이 숫자는 이 기기에 적은 내 기록이에요. 공식 잔액이 아니에요."
+  },
+  "intercityCompare": [
+    { "id": "intercity-call", "title": "관외 장애인콜택시 (1899-1110)", "detail": "출발지가 여수시일 때만, 광주 전역 이동. 하루 전 10:30~18:00 예약(선착순). 당일 즉시콜은 관외 가용차량의 30% 이내." },
+    { "id": "ktx", "title": "KTX·열차 장애인 할인", "detail": "장애 정도가 심한 장애인 50% + 함께 가는 보호자 1인 50% 할인(역 창구·코레일 앱에서 복지카드 인증)." },
+    { "id": "bus", "title": "고속·시외버스", "detail": "법정 감면은 아니지만 KOBUS·버스타고 예매 때 운수사·노선별로 장애인 할인을 운영하는 경우가 있어요. 예매 전 운수사·터미널에 확인하세요." },
+    { "id": "car", "title": "자차 이용", "detail": "고속도로 통행료 50% 감면, 자동차세 면제, 공영주차장 감면 대상이에요(기존 복지 카드 참고)." }
+  ],
+  "links": [
+    { "id": "doumcall-guide", "label": "전남광역 운행개요", "url": "https://www.doumcall.kr/guide/car", "sourceUrl": "https://www.doumcall.kr/guide/car", "checkedAt": "2026-12-21" },
+    { "id": "doumcall-external", "label": "관외예약안내", "url": "https://www.doumcall.kr/guide/externalrev", "sourceUrl": "https://www.doumcall.kr/guide/externalrev", "checkedAt": "2026-12-21" },
+    { "id": "doumcall-price", "label": "시군 운행지역·시간", "url": "https://www.doumcall.kr/guide/price", "sourceUrl": "https://www.doumcall.kr/guide/price", "checkedAt": "2026-12-21" },
+    { "id": "doumcall-voucher", "label": "바우처 콜택시 안내", "url": "https://www.doumcall.kr/guide/voucherinfo", "sourceUrl": "https://www.doumcall.kr/guide/voucherinfo", "checkedAt": "2026-12-21" },
+    { "id": "yeosu-policy-2026", "label": "여수시 2026년 달라지는 제도와 시책", "url": "https://m.yeosu.go.kr/contents/12905/policy_2026.pdf", "sourceUrl": "https://m.yeosu.go.kr/contents/12905/policy_2026.pdf", "checkedAt": "2026-12-21" },
+    { "id": "korail-disabled", "label": "코레일 장애인 공공할인", "url": "https://www.korail.com/ticket/discountSystem/discount", "sourceUrl": "https://www.korail.com/ticket/discountSystem/discount", "checkedAt": "2026-12-21" }
+  ]
+}

@@ -14,7 +14,7 @@
       "badge": "여수 한국병원 시범 테스트 · Beta",
       "beta": true,
       "status": "pilot",
-      "summary": "여수 한국병원에서 배포하는 QR로 시작한 시범 테스트(Beta) 기간이에요. 지원 정보·계산기·아라는 전국 어느 병원에서나 똑같이 쓸 수 있어요.",
+      "summary": "여수 한국병원에서 배포하는 QR로 시작한 시범 테스트(Beta) 기간이에요. 병원 공개 정보로 확인한 주소·대표 전화·인공신장실 번호를 표시하고, 지원 정보·계산기·아라는 전국 어느 병원에서나 똑같이 쓸 수 있어요.",
       "fields": {
         "name": {
           "label": "병원 이름",
@@ -24,21 +24,21 @@
         },
         "contact": {
           "label": "대표 전화",
-          "value": "",
-          "status": "placeholder",
-          "note": "대표 전화번호는 확인 후 채워 주세요"
+          "value": "061-653-2000",
+          "status": "confirmed",
+          "note": "여수한국병원 대표 전화"
         },
         "location": {
           "label": "위치·주소",
-          "value": "",
-          "status": "placeholder",
-          "note": "주소·진료 동·층 안내는 확인 후 채워 주세요"
+          "value": "전남광주통합특별시 여수시 여천체육공원길 10(신기동)",
+          "status": "confirmed",
+          "note": "신기동 1층"
         },
         "dialysis": {
           "label": "투석실 안내",
-          "value": "",
-          "status": "placeholder",
-          "note": "투석실 운영 시간·연락처는 확인 후 채워 주세요"
+          "value": "인공신장실 061-689-9045 · 혈액투석 1회 약 4시간",
+          "status": "confirmed",
+          "note": "여수한국병원 주요전화번호 안내"
         }
       },
       "guide": [

@@ -1,13 +1,15 @@
-/* 콩케어 v3.1 — 아라(ARA-01) 로컬 복지 도우미 엔진
- * - 100% 기기 내 규칙 + 사전지식(data/ara_knowledge.json + data/info.json)으로만 대답합니다.
+/* 콩케어 v3.3 최종판 — 아라(ARA-01) 로컬 복지 도우미 엔진
+ * - 신장·투석 환자 전용 AI 에이전트 '아라'. 이 기기 안의 규칙 + 사전지식(data/ara_knowledge.json + data/info.json)으로만 대답합니다.
  * - 외부 LLM·서버 호출 없음. 모르는 것은 지어내지 않고 목록/129를 안내합니다.
  * - 의료 진단·처방·약/수치/물 양 안내는 하지 않습니다(가드레일).
  * - v3.1: 가족에게 보내기·AI 연결 요청은 곧바로 보내지 않고 '1방 큰 동의 창'(응답.consent)을 띄웁니다.
+ * - v3.2: 콜택시·투석 패턴 의도와 '병원 가자·집에 가자·주민센터 가자·여수시청 가자·전남대병원 가자' 목적지 명령을 인식합니다.
+ * - v3.3: '로컬 AI가 뭐야?' 설명, 의료·복지 단락 따뜻한 1줄(resp.warm), 첫 인사말 브랜딩.
  */
 (function (root) {
   'use strict';
 
-  var VERSION = '3.1.0';
+  var VERSION = '3.3.0';
   var DAY_MS = 86400000;
 
   function compact(s) {
@@ -124,7 +126,7 @@
       var picked = [];
       var isMedical = entry.info.id === 'diet';
       fus.forEach(function (f) {
-        if (picked.length >= 3) return;
+        if (picked.length >= 2) return;
         if (skip && f.indexOf(skip) === 0) return;
         if (isMedical && /자격|마감/.test(f)) return;
         if (picked.indexOf(f) < 0) picked.push(f);
@@ -150,7 +152,8 @@
         note: '',
         links: [],
         chips: [],
-        emergency: false
+        emergency: false,
+        warm: false
       };
     }
 
@@ -176,6 +179,7 @@
       var it = entry.info;
       var k = entry.k;
       var r = baseResponse(intent, itemId);
+      r.warm = true;
       r.title = it.title;
       r.subtitle = knowledge.name + '의 설명 · ' + (it.checkedAt || '-') + ' 확인 기준';
       r.links = linksFor(it);
@@ -289,7 +293,7 @@
       }
       if (it.caution) r.note = it.caution;
       r.chips = standardFollowChips(entry);
-      var rel = (k.related || []).filter(function (id) { return itemMap[id] && id !== itemId; }).slice(0, 2);
+      var rel = (k.related || []).filter(function (id) { return itemMap[id] && id !== itemId; }).slice(0, 1);
       rel.forEach(function (id) {
         r.chips.push(chipItem('관련: ' + itemMap[id].info.title, id));
       });
@@ -300,19 +304,95 @@
     function globalResponse(key, intentName) {
       var g = global[key];
       var r = baseResponse(intentName || key, null);
-      r.title = key === 'help' ? '안녕하세요, 콩케어 도우미 아라예요' : (key === 'calc' ? '내 자격 계산해 보기' : (key === 'install' ? '콩케어 설치 안내' : '사람과 상담하기'));
-      r.subtitle = knowledge.tagline || '';
+      var titles = {
+        help: '안녕하세요, 콩케어 도우미 아라예요',
+        calc: '내 자격 계산해 보기',
+        install: '콩케어 설치 안내',
+        taxi: '콜택시 불러주기',
+        dialysis: '투석 귀가 콜택시 패턴',
+        destination: '콜택시 준비',
+        localAi: '로컬 AI가 뭐야?'
+      };
+      r.title = titles[key] || '사람과 상담하기';
+      /* v3.3.0 3회전: 첫 인사는 앱바 브랜딩과 겹치지 않게 부제를 비움 */
+      r.subtitle = (key === 'help') ? '' : (knowledge.tagline || '');
       r.paragraphs.push(g.reply);
       var chips = [];
       (g.chips || []).forEach(function (c) {
         if (c.tel) chips.push(chipTel(c.label, c.tel));
-        else if (c.action === 'open-calc') chips.push(chipAction(c.label, 'open-calc', {}));
-        else if (c.action === 'open-install') chips.push(chipAction(c.label, 'open-install', {}));
-        else if (c.action === 'contact') chips.push(chipAction(c.label, 'contact', {}));
-        else if (c.text) chips.push(chipAsk(c.label));
+        else if (c.action) chips.push(chipAction(c.label, c.action, c.dest ? { dest: c.dest } : {}));
+        else if (c.text) chips.push({ label: c.label, kind: 'ask', text: c.text });
       });
       r.chips = chips;
       if (key === 'contact') r.note = '129는 평일 09:00~18:00 상담, 긴급지원 상담은 24시간이에요.';
+      if (key === 'taxi') r.note = '콩케어는 자동으로 배차하거나 차량을 바꾸지 않아요. 아래 버튼으로 직접 전화하거나 공식 앱을 열어 주세요.';
+      return r;
+    }
+
+    /* v3.2: '병원 가자·집에 가자·주민센터 가자·여수시청 가자·전남대병원 가자' 목적지 명령.
+       저장된 집·병원·선택한 동네(kc.dialysisProfile · kc.town)를 기준으로 매칭하고,
+       애매하면 1회 확인 선택 버튼을 제시합니다. 실제 도착 예정 시간은 지어내지 않습니다. */
+    function destResponse(q) {
+      var c = compact(q);
+      function says(re) { try { return new RegExp(re).test(c); } catch (e) { return false; } }
+      function ls(key) {
+        try { return root.localStorage ? root.localStorage.getItem(key) : null; } catch (e) { return null; }
+      }
+      var profile = null, town = null;
+      try { profile = JSON.parse(ls('kc.dialysisProfile') || 'null'); } catch (e) { profile = null; }
+      try { town = JSON.parse(ls('kc.town') || 'null'); } catch (e) { town = null; }
+      var r = baseResponse('destination', null);
+      var dest = null;
+      if (says('전남대(학교)?병원|전남대병원')) {
+        dest = { type: 'cnuh', label: '전남대학교병원' };
+        r.title = '콜택시 준비 — 전남대학교병원';
+        r.paragraphs.push('전남대학교병원(광주)으로 가는 콜택시를 준비할게요. 광주는 여수 관외라서 24시간 전남광역 1899-1110으로 하루 전 10:30~18:00에 예약해요(당일 즉시콜은 관외 가용차량의 30% 이내).');
+        r.note = '전남대학교병원 장기이식센터 062-220-5094 · 대표 062-1899-0000. 출발지가 여수시일 때만 관외 운행이 돼요.';
+      } else if (says('여수한국병원|한국병원')) {
+        dest = { type: 'hospital', label: '여수한국병원' };
+        r.title = '콜택시 준비 — 여수한국병원';
+        r.paragraphs.push('여수한국병원으로 가는 콜택시를 준비할게요. 여천체육공원길 10(신기동), 인공신장실 061-689-9045예요.');
+      } else if (says('동사무소|주민센터|행정복지센터')) {
+        if (town && town.id) {
+          dest = { type: 'town', label: town.officeName || (town.name + ' 주민센터'), townId: town.id };
+          r.title = '콜택시 준비 — ' + dest.label;
+          r.paragraphs.push((town.name || '선택한 동네') + ' 주민센터로 가는 콜택시를 준비할게요.');
+        } else {
+          r.title = '어디로 갈까요? — 주민센터 확인';
+          r.paragraphs.push('어느 주민센터로 갈까요? 아직 고른 동네가 없어서요. 아래에서 한 번만 골라 주세요.');
+          r.chips = [
+            chipAction('쌍봉동 주민센터 가자', 'open-taxi', { dest: { type: 'town', label: '쌍봉동 주민센터', townId: 'ssangbong' } }),
+            chipAction('여수시청 가자', 'open-taxi', { dest: { type: 'city-hall', label: '여수시청' } }),
+            chipAction('내 동네 고르기', 'open-town', {})
+          ];
+          r.note = '동네를 고르면 다음부터는 저장된 동네 주민센터로 바로 준비해요.';
+          return r;
+        }
+      } else if (says('여수시청|시청')) {
+        dest = { type: 'city-hall', label: '여수시청' };
+        r.title = '콜택시 준비 — 여수시청';
+        r.paragraphs.push('여수시청으로 가는 콜택시를 준비할게요.');
+        r.note = '여수시청 대표번호는 아직 확인하지 못했어요. 여수시 누리집이나 129(보건복지상담)로 확인해 주세요.';
+      } else if (says('보건소')) {
+        dest = { type: 'health', label: '여수시보건소' };
+        r.title = '콜택시 준비 — 여수시보건소';
+        r.paragraphs.push('여수시보건소로 가는 콜택시를 준비할게요. 시청서4길 47, 대표 061-683-4000이에요.');
+      } else if (says('집에가자|집으로가자|집가자|집에가줘|집으로가줘')) {
+        r.title = '집에 가자 — 콜택시 준비';
+        r.paragraphs.push('집으로 가는 콜택시를 준비할게요. 지금 위치가 저장된 병원 근처(500m 이내)면 “저장된 병원 → 집”으로, 다른 곳이면 “현재 위치 → 집”으로 출발·도착지 대본을 만들어 드려요.');
+        r.note = '위치 권한을 허용하실 때만 지금 위치를 확인해요. 권한이 없으면 저장된 병원 → 집으로 안전하게 준비해요.';
+        r.chips = [chipAction('🏠 집에 가자 (콜택시 준비)', 'go-home', {})];
+        return r;
+      } else if (says('병원에가자|병원가자|병원으로가자|병원가줘|병원에가줘')) {
+        var hname = (profile && profile.hospitalText) ? profile.hospitalText : '여수한국병원';
+        dest = { type: 'hospital', label: hname };
+        r.title = '콜택시 준비 — ' + hname;
+        r.paragraphs.push(hname + '으로 가는 콜택시를 준비할게요.' + (profile && profile.hospitalText ? ' 저장된 내 병원이에요.' : ' 아직 저장된 병원이 없어서 여수한국병원을 기본으로 제안해요. 내 병원을 저장해 두면 다음부터 그 병원으로 준비해요.'));
+      } else {
+        return null;
+      }
+      r.chips = [chipAction('🚕 콜택시 선택·대본 보기', 'open-taxi', { dest: dest })];
+      if (dest && dest.type === 'home') r.chips = [chipAction('🏠 집에 가자 (콜택시 준비)', 'go-home', {})];
       return r;
     }
 
@@ -398,7 +478,7 @@
         else if (c.kind === 'action' && c.action === 'open-calc') chips.push(chipAction(c.label, 'open-calc', {}));
         else if (c.kind === 'action' && c.action === 'open-install') chips.push(chipAction(c.label, 'open-install', {}));
         else if (c.kind === 'action' && c.action === 'contact') chips.push(chipAction(c.label, 'contact', {}));
-        else if (c.text || c.label) chips.push(chipAsk(c.label, c.text || c.label));
+        else if (c.text || c.label) chips.push({ label: c.label, kind: 'ask', text: c.text || c.label });
       });
       if (!chips.some(function (c) { return c.tel === '129'; })) chips.push(chipTel('129 보건복지상담', '129'));
       r.chips = chips;
@@ -442,6 +522,7 @@
         if (medicalPatterns[m].re && medicalPatterns[m].re.test(cq)) {
           var mr = baseResponse('medical_guard', null);
           mr.title = '의료진에게 확인해 주세요';
+          mr.warm = true;
           mr.paragraphs.push(medicalPatterns[m].reply);
           mr.note = knowledge.disclaimer || '';
           mr.chips = (medicalPatterns[m].chips || []).map(function (c) {
@@ -452,7 +533,13 @@
         }
       }
 
-      // 2.5) Scope Lock — 콩케어 플러스(신장·투석·장애·기초 복지·복약·진료 요약) 바운더리 밖 질문은 정중히 안내
+      // 2.5) 로컬 AI 설명 — '로컬 AI가 뭐야?' (Scope Lock보다 먼저)
+      var localAiPats = globalPatterns.localAi || [];
+      for (var lai = 0; lai < localAiPats.length; lai++) {
+        if (localAiPats[lai] && localAiPats[lai].test(cq)) return globalResponse('localAi', 'localAi');
+      }
+
+      // 2.6) Scope Lock — 콩케어 플러스(신장·투석·장애·기초 복지·복약·진료 요약) 바운더리 밖 질문은 정중히 안내
       if (scopeOutRe && scopeOutRe.test(cq) && !(scopeAllowRe && scopeAllowRe.test(cq))) {
         return scopeResponse();
       }
@@ -465,6 +552,25 @@
       var aiPats = globalPatterns.aiBridge || [];
       for (var ai = 0; ai < aiPats.length; ai++) {
         if (aiPats[ai] && aiPats[ai].test(cq)) return aiBridgeResponse(q);
+      }
+
+      // 2.7) v3.2 목적지 명령 — '병원 가자·집에 가자·주민센터 가자·여수시청 가자·전남대병원 가자'
+      var destPats = globalPatterns.destination || [];
+      for (var di = 0; di < destPats.length; di++) {
+        if (destPats[di] && destPats[di].test(cq)) {
+          var dresp = destResponse(q);
+          if (dresp) return dresp;
+        }
+      }
+
+      // 2.8) v3.2 콜택시·투석 패턴 전역 의도 (복지 항목 매칭보다 먼저)
+      var v32Order = ['taxi', 'dialysis'];
+      for (var vk = 0; vk < v32Order.length; vk++) {
+        var vkey = v32Order[vk];
+        var vpats = globalPatterns[vkey] || [];
+        for (var vpi = 0; vpi < vpats.length; vpi++) {
+          if (vpats[vpi] && vpats[vpi].test(cq)) return globalResponse(vkey, vkey);
+        }
       }
 
       // 3) 복지 항목 매칭
