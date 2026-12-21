@@ -123,12 +123,14 @@
     <div class="guide-bar-top">
       <span class="guide-bar-title"><span class="gbt-label"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 지금 화면:</span> <b id="guideBarTitle">오늘</b></span>
       <div class="guide-bar-tools">
-        <button type="button" class="guide-mini-btn" id="guideBarTts">소리로 듣기</button>
-        <label class="guide-auto-label"><input type="checkbox" id="guideAuto"> 자동 읽기</label>
-        <button type="button" class="guide-mini-btn" id="guideBarFold" aria-expanded="true">접기</button>
+        <button type="button" class="guide-mini-btn" id="guideBarFold" aria-expanded="false">펼치기</button>
       </div>
     </div>
     <div class="guide-bar-body" id="guideBarBody">
+      <div class="guide-bar-body-tools">
+        <button type="button" class="guide-mini-btn" id="guideBarTts">소리로 듣기</button>
+        <label class="guide-auto-label"><input type="checkbox" id="guideAuto"> 자동 읽기</label>
+      </div>
       <p class="guide-desc" id="guideBarDesc"></p>
       <ol class="guide-steps" id="guideBarSteps"></ol>
     </div>
@@ -439,6 +441,7 @@
       <div class="field-grid stack">
         <div class="field"><label for="setHome">자택 주소 (동네까지만)</label><input id="setHome" class="text-input" type="text" maxlength="120" placeholder="예: 여수시 쌍봉동" autocomplete="off"></div>
         <div class="field"><label for="setHospital">투석 병원</label><input id="setHospital" class="text-input" type="text" maxlength="80" placeholder="예: 여수한국병원" autocomplete="off"></div>
+        <div class="field"><label for="setHospitalTel">투석 병원 전화번호 (선택)</label><input id="setHospitalTel" class="text-input" type="tel" inputmode="tel" maxlength="20" placeholder="예: 061-689-9045" autocomplete="off"></div>
         <div class="field"><span class="f-label">투석 요일</span><div class="dia-days" id="setDays" role="group" aria-label="투석 요일"></div></div>
         <div class="field"><label for="setTown">내 동네 (주민센터 전화)</label><select id="setTown" class="select-input"></select></div>
       </div>
@@ -718,9 +721,11 @@
     <div class="ara-head">
       <span class="ara-avatar" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-spark"/></svg></span>
       <div class="ara-head-txt">
-        <h2 id="araTitle"><span id="araTitleName">아라</span> <span class="ara-code">ARA-01</span></h2>
-        <p><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용</p>
-        <button type="button" class="ara-rename-btn" id="assistantRenameBtn" data-act="rename-assistant">✏️ 비서 이름 바꾸기</button>
+        <div class="ara-title-row">
+          <h2 id="araTitle"><span id="araTitleName">아라</span> <span class="ara-code">ARA-01</span></h2>
+          <button type="button" class="ara-rename-btn" id="assistantRenameBtn" data-act="rename-assistant">✏️ 이름 바꾸기</button>
+        </div>
+        <p><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> <span>내 기록은 휴대폰에만 저장 · 말하기·읽어주기는 휴대폰 기본 음성 기능</span></p>
       </div>
       <button class="sheet-close" id="araClose" type="button" aria-label="아라 닫기">
         <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>

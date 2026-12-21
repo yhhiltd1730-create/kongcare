@@ -332,7 +332,7 @@
         if (taxi && typeof taxi.openPrefill === 'function') {
           return taxi.openPrefill({ fromText: plan.from, toText: plan.to, name: p.registrantName || '', reason: 'home', kind: 'voucher' });
         }
-        api.toast('콜택시 블록이 꺼져 있어요. 앱 정보 → 블록 관리에서 켤 수 있어요.');
+        api.toast('콜택시 블록이 꺼져 있어요. 내 설정 → 자세한 설정 → 블록 관리에서 켤 수 있어요.');
         return null;
       }
       function goHome() {

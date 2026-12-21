@@ -147,7 +147,7 @@
 
       function openTaxiFor(item) {
         var taxi = window.KongCareTaxi;
-        if (!taxi || typeof taxi.openPrefill !== 'function') { api.toast('콜택시 블록이 꺼져 있어요. 앱 정보 → 블록 관리에서 켤 수 있어요.'); return; }
+        if (!taxi || typeof taxi.openPrefill !== 'function') { api.toast('콜택시 블록이 꺼져 있어요. 내 설정 → 자세한 설정 → 블록 관리에서 켤 수 있어요.'); return; }
         var profile = null;
         try { profile = JSON.parse(api.store('kc.dialysisProfile') || 'null'); } catch (e) { profile = null; }
         var isInter = item.placeId === 'cnuh' || item.placeId === 'cnuh-hwasun';

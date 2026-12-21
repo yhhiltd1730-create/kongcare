@@ -126,7 +126,7 @@
       var picked = [];
       var isMedical = entry.info.id === 'diet';
       fus.forEach(function (f) {
-        if (picked.length >= 3) return;
+        if (picked.length >= 2) return;
         if (skip && f.indexOf(skip) === 0) return;
         if (isMedical && /자격|마감/.test(f)) return;
         if (picked.indexOf(f) < 0) picked.push(f);
@@ -293,7 +293,7 @@
       }
       if (it.caution) r.note = it.caution;
       r.chips = standardFollowChips(entry);
-      var rel = (k.related || []).filter(function (id) { return itemMap[id] && id !== itemId; }).slice(0, 2);
+      var rel = (k.related || []).filter(function (id) { return itemMap[id] && id !== itemId; }).slice(0, 1);
       rel.forEach(function (id) {
         r.chips.push(chipItem('관련: ' + itemMap[id].info.title, id));
       });
@@ -320,7 +320,7 @@
       (g.chips || []).forEach(function (c) {
         if (c.tel) chips.push(chipTel(c.label, c.tel));
         else if (c.action) chips.push(chipAction(c.label, c.action, c.dest ? { dest: c.dest } : {}));
-        else if (c.text) chips.push(chipAsk(c.label));
+        else if (c.text) chips.push({ label: c.label, kind: 'ask', text: c.text });
       });
       r.chips = chips;
       if (key === 'contact') r.note = '129는 평일 09:00~18:00 상담, 긴급지원 상담은 24시간이에요.';
@@ -371,7 +371,7 @@
         dest = { type: 'city-hall', label: '여수시청' };
         r.title = '콜택시 준비 — 여수시청';
         r.paragraphs.push('여수시청으로 가는 콜택시를 준비할게요.');
-        r.note = '여수시청 대표번호는 확인 중이에요. 연결이 필요하면 129(보건복지상담)로 안내받을 수 있어요.';
+        r.note = '여수시청 대표번호는 아직 확인하지 못했어요. 여수시 누리집이나 129(보건복지상담)로 확인해 주세요.';
       } else if (says('보건소')) {
         dest = { type: 'health', label: '여수시보건소' };
         r.title = '콜택시 준비 — 여수시보건소';
@@ -477,7 +477,7 @@
         else if (c.kind === 'action' && c.action === 'open-calc') chips.push(chipAction(c.label, 'open-calc', {}));
         else if (c.kind === 'action' && c.action === 'open-install') chips.push(chipAction(c.label, 'open-install', {}));
         else if (c.kind === 'action' && c.action === 'contact') chips.push(chipAction(c.label, 'contact', {}));
-        else if (c.text || c.label) chips.push(chipAsk(c.label, c.text || c.label));
+        else if (c.text || c.label) chips.push({ label: c.label, kind: 'ask', text: c.text || c.label });
       });
       if (!chips.some(function (c) { return c.tel === '129'; })) chips.push(chipTel('129 보건복지상담', '129'));
       r.chips = chips;

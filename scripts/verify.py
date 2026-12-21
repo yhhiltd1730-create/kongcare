@@ -837,20 +837,28 @@ def check_v33(info, rules, knowledge):
     for need in ("todayCard", "callScreen", "callTimer", "callName", "callSpeaker", "callEnd", "callMute", "callMin", "callExpand",
                  "voiceFull", "vfBig", "vfHeard", "noticeBack", "noticeOk",
                  "setQuick", "setSetup", "setAssistant", "setFamily", "setGuideInfo", "setMore",
-                 "voiceChips", "voiceSampleBtn", "setDays", "setTown"):
+                 "voiceChips", "voiceSampleBtn", "setDays", "setTown", "setHospitalTel"):
         if ('id="' + need + '"') not in html:
             fail(f"index.html: v3.3 요소 #{need} 가 없습니다")
-    for need in ("신장·투석 환자 전용 AI 에이전트 '아라'", "주인님 휴대폰 안에서만 움직여", "로컬 AI가 뭐야?",
+    for need in ("신장·투석 환자 전용 AI 에이전트 '아라'", "안녕하세요, 콩케어 도우미 아라예요", "로컬 AI가 뭐야?",
                  "내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용",
                  "일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요",
                  "바꾸신 대로", "차분한 여성", "믿음직한 남성", "천천히 또렷", "voiceschanged",
                  "참고로 계산해 본 거예요", "오늘 기록을 저장했어요. 몸이 평소와 다르면 병원 선생님과 함께 확인해 주세요",
-                 "확인했어요", "이용 안내 및 주의사항", "네, 보낼게요", "vfConfirm", "조회·기록은 바로 보여 드렸어요"):
+                 "확인했어요", "이용 안내 및 주의사항", "네, 보낼게요", "vfConfirm", "조회와 기록은 바로 보여 드렸어요",
+                 "투석 병원 전화번호 (선택)", "지금은 보관만 하고", "사진은 외부 서버로 전송되지 않고"):
         if need not in all_code:
             fail(f"index/js/blocks: v3.3 문구·요소 '{need}' 가 없습니다")
-    for bad in ("법적 책임을 지지 않습니다", "면책", "보장하지 않습니다", "이의를 제기할 수 없습니다", "100% 기기 내 로컬"):
+    for bad in ("법적 책임을 지지 않습니다", "면책", "보장하지 않습니다", "이의를 제기할 수 없습니다", "100% 기기 내 로컬",
+                "개인정보가 밖으로 1도", "1도 나가지", "주인님", "추후 자동 판독", "기기 내 안전 보관",
+                "앱 정보 →", "앱 정보에서", "[설치·정보]"):
         if bad in all_code:
-            fail(f"index/js/blocks: 차가운 면책·과장 표기 '{bad}' 가 남아 있습니다")
+            fail(f"index/js/blocks: 차가운 면책·과장·낡은 표기 '{bad}' 가 남아 있습니다")
+    for need in ("var folded = store(LS.guideFold) !== '0';", "store(LS.guideFold, folded ? '0' : '1');",
+                 "p.hospitalTel", "hospitalTel: hospTelV", "if (saved === null)", "저장 공간이 부족해 사진을 넣지 못했어요",
+                 "callMode && !callSpeakerOn", "failsafe = setTimeout(finish"):
+        if need not in app and need not in all_code:
+            fail(f"js/blocks: v3.3.0 1회전 수리 코드 '{need}' 가 없습니다")
     for need in ("--tab-label:15px", "--tab-label:18px", "grid-template-columns:repeat(5, 1fr)",
                  ".call-screen", "background:#0d3b46", "body.kbd-open .tabbar{ display:none; }"):
         if need not in css:
@@ -858,8 +866,11 @@ def check_v33(info, rules, knowledge):
     g = (kr.get("global") or {})
     if "localAi" not in g or not g["localAi"].get("patterns") or not g["localAi"].get("reply"):
         fail("data/ara_knowledge.json: global.localAi('로컬 AI가 뭐야?') 가 없습니다")
-    if "주인님 휴대폰 안에서만 움직여" not in (g.get("help") or {}).get("reply", ""):
-        fail("data/ara_knowledge.json: global.help 첫 인사말에 로컬 AI 브랜딩 문장이 없습니다")
+    help_reply = (g.get("help") or {}).get("reply", "")
+    if "안녕하세요, 콩케어 도우미 아라예요" not in help_reply or "말하기·읽어주기는 휴대폰 기본 음성 기능" not in help_reply:
+        fail("data/ara_knowledge.json: global.help 첫 인사말이 정직한 도우미 소개가 아닙니다")
+    if any(b in help_reply for b in ("1도 나가지", "주인님", "전용 로컬 AI 비서")):
+        fail("data/ara_knowledge.json: global.help 첫 인사말에 과장·호칭이 남아 있습니다")
     ln = kr.get("localNote", "")
     if "휴대폰 기본 음성 기능" not in ln or "서버 전송 0" not in ln:
         fail("data/ara_knowledge.json: localNote 가 정직 표기(휴대폰 안에만 저장/음성은 기본 기능)가 아닙니다")

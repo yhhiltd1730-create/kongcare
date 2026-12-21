@@ -70,6 +70,8 @@
       function speakResponse(resp, onDone) {
         var text = buildSpeechText(resp);
         if (!text) { if (typeof onDone === 'function') onDone(); return false; }
+        /* v3.3.0 1회전 수리: 통화 중 스피커를 꺼 두었으면 답변을 읽지 않고 바로 듣기로 돌아감 */
+        if (callMode && !callSpeakerOn) { if (typeof onDone === 'function') onDone(); return false; }
         var synth = window.speechSynthesis;
         if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') { if (typeof onDone === 'function') onDone(); return false; }
         try {
@@ -78,8 +80,11 @@
           if (window.KongCareVoice && typeof window.KongCareVoice.apply === 'function') window.KongCareVoice.apply(u);
           else { u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1; }
           var done = false;
-          var finish = function () { if (done) return; done = true; if (typeof onDone === 'function') onDone(); };
+          var failsafe = null;
+          var finish = function () { if (done) return; done = true; if (failsafe) { clearTimeout(failsafe); failsafe = null; } if (typeof onDone === 'function') onDone(); };
           u.onend = finish; u.onerror = finish;
+          /* v3.3.0 1회전 수리: onend가 오지 않는 기기에서 통화가 '아라가 말하는 중…'에 멈추지 않도록 안전 타이머 */
+          failsafe = setTimeout(finish, Math.min(18000, 5000 + text.length * 70));
           if (callMode) setCallStatus('아라가 말하는 중…');
           synth.speak(u);
           return true;
@@ -154,7 +159,12 @@
         deny.addEventListener('click', function () {
           if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
           pendingVfStart = false;
-          if (callMode) { endCall(); return; }
+          if (callMode) {
+            appendVoiceNotice('괜찮아요. 마이크 없이도 질문 단추나 입력창에 글로 물어볼 수 있어요.');
+            endCall();
+            if (!araOpen) open(null);
+            return;
+          }
           callMode = false; pendingGreeting = '';
           updateVoiceUI(false);
           appendVoiceNotice('괜찮아요. 질문 단추를 누르거나 입력창에 글로 물어보세요.');
@@ -375,7 +385,7 @@
         var g = contextGreeting();
         appendGreeting(g.text);
         if (!voiceSupported()) {
-          setCallStatus('이 브라우저는 말로 통화하기 어려워요. 아래 입력칸에 글로 물어봐 주세요.');
+          setCallStatus('이 브라우저는 말로 통화하기 어려워요. 왼쪽 위 ‹ 버튼으로 통화 화면을 접으면 입력칸에 글로 물어볼 수 있어요.');
           updateVoiceUI(false);
           return true;
         }
@@ -523,7 +533,7 @@
         localizeResp(resp);
         if (resp.itemId) lastItemId = resp.itemId;
         if (typeof api.emit === 'function') api.emit('ara:opened', { itemId: resp.itemId || null, consent: resp.consent || null });
-        setVfStatus('알아들었어요: “' + q + '”');
+        setVfStatus('알아들었어요');
         showVfResult(resp, q);
       }
       function speakVf(text) {
@@ -554,7 +564,7 @@
           if (c.kind === 'action' && c.action === 'open-taxi' && !taxiChip) taxiChip = c;
           if (c.kind === 'action' && c.action === 'go-home' && !homeChip) homeChip = c;
         });
-        var confirmTip = api.el('p', { class: 'vf-hint', text: '조회·기록은 바로 보여 드렸어요. 전화·호출·보내기는 [네, 보낼게요]를 한 번 눌러야 진행돼요.' });
+        var confirmTip = api.el('p', { class: 'vf-hint', text: '조회와 기록은 바로 보여 드렸어요. 전화·호출·보내시려면 아래 노란 버튼을 한 번만 눌러 주세요.' });
         if (resp.consent) {
           box.appendChild(confirmTip);
           var b1 = api.el('button', { type: 'button', class: 'btn vf-confirm', id: 'vfConfirm', text: '네, 보낼게요' });
@@ -693,7 +703,7 @@
             });
             card.appendChild(box);
             card.appendChild(api.el('div', { class: 'consent-actions' }, [
-              api.el('button', { type: 'button', class: 'consent-allow', dataset: { act: 'consent-open-app' } }, '설치·정보 화면에서 보기')
+              api.el('button', { type: 'button', class: 'consent-allow', dataset: { act: 'consent-open-app' } }, '내 설정에서 보기')
             ]));
           } else {
             card.appendChild(api.el('h3', { class: 'consent-heading', text: '허락했어요' }));
@@ -729,7 +739,7 @@
                   api.setTab('calc');
                   api.toast('계산기에 값을 넣고 계산해 보세요');
                 } else {
-                  api.toast('복지 계산기 블록이 꺼져 있어요. 앱 정보 → 블록 관리에서 켤 수 있어요.');
+                  api.toast('복지 계산기 블록이 꺼져 있어요. 내 설정 → 자세한 설정 → 블록 관리에서 켤 수 있어요.');
                 }
               } else if (c.action === 'open-install') {
                 close();
@@ -849,7 +859,9 @@
       });
       var cDeny = $('#callConsentDeny'); if (cDeny) cDeny.addEventListener('click', function () {
         var cons = $('#callConsent'); if (cons) cons.hidden = true;
+        appendVoiceNotice('괜찮아요. 마이크 없이도 질문 단추나 입력창에 글로 물어볼 수 있어요.');
         endCall();
+        if (!araOpen) open(null);
         api.toast('괜찮아요. 입력칸에 글로 물어보세요');
       });
       /* v3.3 말하기 전체화면 버튼 */

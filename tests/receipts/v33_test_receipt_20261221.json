@@ -1,11 +1,11 @@
 {
   "receipt": "KONGCARE-V3-SELFTEST",
-  "generatedAt": "2026-12-21T20:53:44.410124+09:00",
-  "durationSeconds": 146.08,
+  "generatedAt": "2026-12-21T21:40:45.617080+09:00",
+  "durationSeconds": 156.91,
   "result": "PASS",
   "summary": {
-    "total": 298,
-    "passed": 298,
+    "total": 311,
+    "passed": 311,
     "failed": 0
   },
   "groups": {
@@ -30,7 +30,7 @@
       "failed": 0
     },
     "v33-unit": {
-      "passed": 14,
+      "passed": 20,
       "failed": 0
     },
     "render": {
@@ -134,7 +134,7 @@
       "failed": 0
     },
     "v33-call": {
-      "passed": 6,
+      "passed": 8,
       "failed": 0
     },
     "v33-beta": {
@@ -146,7 +146,7 @@
       "failed": 0
     },
     "v32-menu": {
-      "passed": 4,
+      "passed": 5,
       "failed": 0
     },
     "v33-rename": {
@@ -158,7 +158,7 @@
       "failed": 0
     },
     "v33-ui": {
-      "passed": 4,
+      "passed": 6,
       "failed": 0
     },
     "v33-today": {
@@ -166,7 +166,7 @@
       "failed": 0
     },
     "v33-setup": {
-      "passed": 1,
+      "passed": 2,
       "failed": 0
     },
     "v33-info": {
@@ -178,7 +178,7 @@
       "failed": 0
     },
     "v33-brand": {
-      "passed": 3,
+      "passed": 4,
       "failed": 0
     },
     "v33-kbd": {
@@ -198,7 +198,7 @@
       "failed": 0
     }
   },
-  "redMutationsKilled": "20/20",
+  "redMutationsKilled": "26/26",
   "staticVerify": {
     "returncode": 0,
     "stdout": "· 항목 20개, 카테고리 5개, 계산 프로그램 9개, 아라 지식 20개, 블록 9개\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n검증 통과 ✅",
@@ -263,34 +263,34 @@
     "external_requests": []
   },
   "sha256": {
-    "index.html": "9a2ee9e15abd742e8fddfb3f7a894d3a0d71263fe1a728def36a71cd097d90e5",
-    "assets/styles.css": "efd167f625ef10ebb46bee36b6e7c9a90b3a27be524a9b0302792903232bd5f1",
+    "index.html": "3a8320d04707f5caffd4b5b7b2c9426403c421d80ff07928055aa5128ce9f68c",
+    "assets/styles.css": "57c7de4957c5e1007efeffd96b0355b76aad85dc2e335867b6dc56f17ff5f416",
     "js/core.js": "e215401f9b85cf9198e217cde121dbdd18380891c66a9eb6691d9f50c4e89161",
     "js/family.js": "095287ef4388c6f154eecd58073189879f8c54dca9744e27e13d1d265bc0ccac",
-    "js/app.js": "07ca1778569d456922f23dc93c087134c8ab3749bc949e9fcdc754c652fbb0e9",
-    "js/ara.js": "cdb47203b82661e3eb8ba8fe2a821630e4f76ad1436a49dfb444ee759c6d8d70",
+    "js/app.js": "6fb4a7f456f672826c1dfdca5547f01319c169c950da92321c352bed848d85f3",
+    "js/ara.js": "8cd02542b83206cde9709ecdd66cf8aec19b36030aa2f11834211bbfa9295e2b",
     "js/calculator.js": "0186f389e31542929c04e41ca559b4ba62092f623c829abcb97b8b14e74ae3e3",
     "blocks/manifest.json": "1411e6585d8a59d4f9183c694c9bb422dd9b98e84d233ecbe083104a42dfbc03",
     "blocks/welfare-calc/block.js": "c9249c307b0948b078d7f0e7a1088dfcc67e3300625906774ec18888e6960d0b",
-    "blocks/ara-ai/block.js": "0e8f32d497d96903c8bc4cbffe914a15a46a0c6057eb8f76ece5a0930b5f0f02",
+    "blocks/ara-ai/block.js": "f2871dd472efcec08d8fdb45e221fec9a0007f332703871bd118ddb1419f5672",
     "blocks/hospital-link/block.js": "23333795e92a60c4fde7e8064dff08af7d1e4f120ba5c02da0b59d1d6f1208e6",
     "blocks/medication/block.js": "e4a71615db853a7a14ca3b2a85891af46cf843e032569b0f3b488807a46e141f",
     "blocks/lifestyle-trends/block.js": "c8761c257256a3c9c7266aa9cb4a6b17c3cb64cc3be80434ddad56a3f2a539c5",
     "blocks/taxi-link/block.js": "41dc6f6768d72908e951e4ea4d1d5a506b3c4822c904c3a0d72ca5d2f3d0d58c",
-    "blocks/dialysis-taxi/block.js": "7ba4cdb4eed7805e65848d4b30f2b692ee3176733a7bf044ac4092c8f992fee3",
-    "blocks/transplant-schedule/block.js": "7eb3d05de34e0b2d2e5145499d084af30084ea5c878eed6b424f8c7f6f12e466",
+    "blocks/dialysis-taxi/block.js": "90e476cc2169ab86adc0c53ab181448fef50c4faf6995a171c74bea990c939f4",
+    "blocks/transplant-schedule/block.js": "0647930ce1d473fd7579c78ea80a00baca00158f5fc2a73fcc082ce37a7c9d90",
     "blocks/town-contacts/block.js": "82cee4c8fa252674fa05ffbd8fc5675b903ed7025f14bb4eb4a56d7fe2ec4769",
     "data/info.json": "7315956582540f04a52dac17e8c854d56f380ec30c6def3ccbc623ea359706f4",
     "data/welfare_rules.json": "69cafba4f2cd95e271d6ef5e7db2f828557d4516330912f21c54c7681546b5d6",
-    "data/ara_knowledge.json": "dbd0704427a153bf6d81744b33d3384ee195b024cec8ff44a1db4ab25327bf78",
-    "data/news.json": "633c48d9162bfcf553a9315d2df1cec0f7e2f55cfa8aad0139e081aa1d81d2d7",
+    "data/ara_knowledge.json": "21a3a1c754d86e1487f97ec9904a1452b79018693129ba11c5b1105296187da4",
+    "data/news.json": "efedbb9ae81a7a36aae3b8cb3893da42c308bca03b63b903eab0d3bb6c058f32",
     "data/hospitals.json": "78cd5a641b5b143717cc3b7926a7634c9a459f40e7b93b3ecd0f5b829aef8c6f",
     "data/taxi_link.json": "1f43d7ed5034b5c8635a96d80985164561fdb553ad6d5f048a441bc1678e6574",
     "data/town_contacts.json": "203b71aac7f1793f60bb81da43d6a4b58f3d68611c3c4b7e7e969285d3c3b75d",
     "sw.js": "c5ca6581c45cc10601ccc58d0488a8f95b0008a35059773788587abb93ee045b",
     "version.json": "418c15a181c042fef20061ba2536b6d5e2af1f14025932704ac2084fac1bc529",
     "manifest.webmanifest": "053b3241f7894238d9f711e853d2e28738932e254d0c6219757a1e085b366151",
-    "scripts/verify.py": "3e0a1ec8fd654630420cd3cde5f0d1dea6fe5fbe8db3b1539a23331c51cca51e"
+    "scripts/verify.py": "a55ffd42a061783cc8a754e5cd6a2d1ce20c4ce37abb55375d9cc316c08e1900"
   },
   "tests": [
     {
@@ -763,7 +763,7 @@
     },
     {
       "group": "v33-unit",
-      "name": "V33-01 첫 인사말: 로컬 AI 브랜딩 문장이 첫 문단에 그대로 나온다",
+      "name": "V33-01 첫 인사말: 정직한 도우미 소개 — 과장 로컬 표기·호칭 0, 말하기는 휴대폰 음성 기능",
       "ok": true,
       "detail": ""
     },
@@ -842,6 +842,42 @@
     {
       "group": "v33-unit",
       "name": "RED-20 (v3.3): 통화 풀스크린 배경이 어두운 청록 단색이 아니면 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v33-unit",
+      "name": "RED-21 (v3.3.0 r1): \"1도 나가지\"·\"주인님\"·\"추후 자동 판독\" 과장·호칭·약속 표현이 들어오면 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v33-unit",
+      "name": "RED-22 (v3.3.0 r1): 상단 안내 바가 기본 펼침이어서 오늘 카드가 첫 화면을 못 차지하면 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v33-unit",
+      "name": "RED-23 (v3.3.0 r1): 오늘 카드 병원전화의 병원명과 번호가 어긋나면 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v33-unit",
+      "name": "RED-24 (v3.3.0 r1): 저장 실패(null)를 성공 토스트로 속이면 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v33-unit",
+      "name": "RED-25 (v3.3.0 r1): 통화 중 스피커 꺼짐을 무시하고 TTS를 읽으면 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v33-unit",
+      "name": "RED-26 (v3.3.0 r1): 낡은 \"앱 정보 → 블록 관리\" 안내를 쓰면 잡힌다",
       "ok": true,
       "detail": ""
     },
@@ -1053,7 +1089,7 @@
       "group": "blocks",
       "name": "AI 아라 블록 끄면 카드 클릭 차단 + 안내",
       "ok": true,
-      "detail": "toast=‘AI 아라’ 블록이 꺼져 있어요. 앱 정보 → 블록 관리에서 켤 수 있어요."
+      "detail": "toast=‘AI 아라’ 블록이 꺼져 있어요. 내 설정 → 자세한 설정 → 블록 관리에서 켤 수 있어요."
     },
     {
       "group": "blocks",
@@ -1149,7 +1185,7 @@
       "group": "ai-connect",
       "name": "① 피클 선택 → 기기 저장 + 공식 스토어 링크만 표시",
       "ok": true,
-      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T11:51:49.479Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
+      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T12:38:51.567Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
     },
     {
       "group": "ai-connect",
@@ -1593,7 +1629,7 @@
       "group": "v32-ui",
       "name": "콜택시 선택 카드 ①~④ · 특별교통수단 고지 · 3/4 카드 1899-1110 · 5분 알림 · 바우처 +1 · 통화 메모",
       "ok": true,
-      "detail": "special=True inter=True timer={'until': 1797854260226, 'minutes': 5} rides=1 log=1"
+      "detail": "special=True inter=True timer={'until': 1797857080530, 'minutes': 5} rides=1 log=1"
     },
     {
       "group": "v32-ui",
@@ -1659,7 +1695,7 @@
       "group": "v32-ui",
       "name": "아라 '병원 가자' → 저장된 병원으로 목적지 인식 + 콜택시 선택칩",
       "ok": true,
-      "detail": "서류·신청처·금액·마감을 바로 답해 드려요. 병원 진단·처방·수치 판정·약 용량 조절은 하지 않아요. ‘로컬 AI가 뭐야?’나 ‘에너지바우처 마감 언제야?’처럼 물어보셔도 돼요. |  | 병원 가자 | 콜택시 준비 — 여수한국병원 |  | 여수한국병원으로 가는 콜택시를 준비할게요. 저장된 내 병원이에요."
+      "detail": "서류·신청처·금액·마감을 바로 알려 드리고, 병원 진단·처방·수치 판정·약 용량 조절은 하지 않아요. ‘로컬 AI가 뭐야?’나 ‘에너지바우처 마감 언제야?’처럼 물어보셔도 돼요. |  | 병원 가자 | 콜택시 준비 — 여수한국병원 |  | 여수한국병원으로 가는 콜택시를 준비할게요. 저장된 내 병원이에요."
     },
     {
       "group": "v32-ui",
@@ -1747,7 +1783,7 @@
     },
     {
       "group": "v33-voice",
-      "name": "🎤 말하기 첫 탭 → 마이크 1회 안내(큰 동의 창)·아직 인식 시작 0 + 아라 첫 인사(로컬 AI 브랜딩)",
+      "name": "🎤 말하기 첫 탭 → 마이크 1회 안내(큰 동의 창)·아직 인식 시작 0 + 정직한 아라 첫 인사(과장 로컬 표기 0)",
       "ok": true,
       "detail": "바로 답해 드려요. 처음 한 번만 허락을 여쭤요. |  | 음성 인식은 휴대폰 기본 음성 기능을 사용해요. 입력·기록은 휴대폰 안에만 저장되고 외부로 보내지 않아요. 민감한 내용은 글로 입력해 주세요. 브라우저가 마이크 권한을 물어보면 허용해 주세요. |  | 네, 말해볼게요 | 아니요, 글로 물어볼게요"
     },
@@ -1767,7 +1803,7 @@
       "group": "v33-voice",
       "name": "호출·발신은 자동 실행 0 — 확인 1탭 [네, …] 버튼 표시(콜택시)",
       "ok": true,
-      "detail": "콜택시 준비 — 여수한국병원 |  | 여수한국병원으로 가는 콜택시를 준비할게요. 저장된 내 병원이에요. |  | 조회·기록은 바로 보여 드렸어요. 전화·호출·보내기는 [네, 보낼게요]를 한 번 눌러야 진행돼요. |  | 네, 콜택시 준비할게요"
+      "detail": "콜택시 준비 — 여수한국병원 |  | 여수한국병원으로 가는 콜택시를 준비할게요. 저장된 내 병원이에요. |  | 조회와 기록은 바로 보여 드렸어요. 전화·호출·보내시려면 아래 노란 버튼을 한 번만 눌러 주세요. |  | 네, 콜택시 준비할게요"
     },
     {
       "group": "v33-voice",
@@ -1813,6 +1849,12 @@
     },
     {
       "group": "v33-call",
+      "name": "스피커 끔 중 답변은 읽지 않고(무음) 바로 다시 듣기 시작",
+      "ok": true,
+      "detail": "{'spoken': '', 'started': 1, 'log': '비를 받은 경우는 겹쳐 받을 수 없습니다.일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.에너지바우처 안내 (한국에너지공단)↗QR2026년도 에너지바우처 보도자료↗QR'}"
+    },
+    {
+      "group": "v33-call",
       "name": "음소거 → 마이크 정지·'음소거됨' 안내, 스피커 끄기 → '스피커 꺼짐' 안내",
       "ok": true,
       "detail": "mute={'pr': 'true', 'st': '음소거됨 — 다시 말하려면 [음소거]를 눌러 주세요'} spk={'pr': 'false', 'st': '스피커 꺼짐 — 아라 목소리가 나오지 않아요'}"
@@ -1825,6 +1867,12 @@
     },
     {
       "group": "v33-call",
+      "name": "통화 중 마이크 '아니요' → 통화 종료 + '글로 물어보세요' 안내와 아라 시트 복귀",
+      "ok": true,
+      "detail": "{'call': '0', 'ara': '1', 'log': '주세요.에너지바우처 안내 (한국에너지공단)↗QR2026년도 에너지바우처 보도자료↗QR지금 화면 안내지금 보고 계신 의료비 혜택 화면의 “여수시 신장장애인 의료비 지원”에 대해 설명해 드릴게요. 어떤 점이 궁금하신가요?괜찮아요. 마이크 없이도 질문 단추나 입력창에 글로 물어볼 수 있어요.'}"
+    },
+    {
+      "group": "v33-call",
       "name": "하단 통일 바 입력창으로 질문 → 아라 시트 열고 즉시 답변",
       "ok": true,
       "detail": ""
@@ -1833,7 +1881,7 @@
       "group": "v32-ui",
       "name": "아라 시트 풀스크린(100dvh·위아래 꽉 참·border-radius 0) + 가이드 기본 접힘(1줄 요약+[펼치기])·본문 스크롤 안",
       "ok": true,
-      "detail": "{'top': 0, 'h': 844, 'vh': 844, 'radius': '0px', 'guideInScroll': True, 'bodyHidden': True, 'toggle': '펼치기', 'exp': 'false', 'guideH': 59, 'logH': 2805}"
+      "detail": "{'top': 0, 'h': 844, 'vh': 844, 'radius': '0px', 'guideInScroll': True, 'bodyHidden': True, 'toggle': '펼치기', 'exp': 'false', 'guideH': 61, 'logH': 3664}"
     },
     {
       "group": "v32-ui",
@@ -1851,13 +1899,13 @@
       "group": "v32-beta",
       "name": "[🎤 말로 남기기] → 음성 인식 결과가 기기 안 텍스트 칸에 들어감(외부 전송 0)",
       "ok": true,
-      "detail": "started 3→4 val='글씨가 조금 작아요'"
+      "detail": "started 1→2 val='글씨가 조금 작아요'"
     },
     {
       "group": "v32-beta",
       "name": "불편한 점 이 기기에 저장(kc.betaFeedback) — 저장만으로는 공유·전송 0",
       "ok": true,
-      "detail": "[{'id': 'bf-1797853992072', 'at': '2026-12-21T11:53:12.072Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
+      "detail": "[{'id': 'bf-1797856812977', 'at': '2026-12-21T12:40:12.977Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
     },
     {
       "group": "v32-beta",
@@ -1885,7 +1933,7 @@
     },
     {
       "group": "v32-menu",
-      "name": "사진·서류 첨부 → 외부 전송 없이 기기 안 썸네일 미리보기 + kc.photoNotes 저장 + 정직 안내",
+      "name": "사진·서류 첨부 → 외부 전송 없이 기기 안 썸네일 미리보기 + kc.photoNotes 저장 + 정직 안내(과장·약속 0)",
       "ok": true,
       "detail": "notes=1 src=data:image/jpeg;base64,/9j/4AA"
     },
@@ -1894,6 +1942,12 @@
       "name": "사진 메모 저장 → kc.photoNotes에 기록(기기 내)",
       "ok": true,
       "detail": ""
+    },
+    {
+      "group": "v32-menu",
+      "name": "사진 저장 공간 부족 → 가짜 성공 토스트 0·실패 안내 + 기존 사진 1장 유지",
+      "ok": true,
+      "detail": "toast='저장 공간이 부족해 사진을 넣지 못했어요. 오래된 사진을 지우고 다시 해 주세요.' n=1"
     },
     {
       "group": "v33-rename",
@@ -1936,6 +1990,18 @@
       "name": "하단 고정 영역(기본) 125px 안팎(≤130)·5탭 바로 위 통일 바·여백 1~5px",
       "ok": true,
       "detail": "{'font': 'normal', 'tabH': 60, 'dockH': 56, 'chrome': 123, 'gap': 3, 'tabLabel': '15px', 'tabIcoW': 22, 'btnH': 50, 'btnW': 72, 'minTouch': 50, 'cols': 5, 'overflow': False, 'dockTop': 721, 'viewportH': 844}"
+    },
+    {
+      "group": "v33-ui",
+      "name": "상단 지금 화면 안내 바 기본 접힘(1줄) → 첫 화면에 오늘 카드 250px↑ 보임",
+      "ok": true,
+      "detail": "{'folded': True, 'foldTxt': '펼치기', 'guideH': 72, 'todayTop': 237, 'todayVisible': 483}"
+    },
+    {
+      "group": "v33-ui",
+      "name": "안내 바 [펼치기] → 3단계 펼침, [접기] → 다시 1줄",
+      "ok": true,
+      "detail": "{'folded': False, 'txt': '접기'}"
     },
     {
       "group": "v33-ui",
@@ -1987,9 +2053,15 @@
     },
     {
       "group": "v33-setup",
-      "name": "초기 세팅 저장 → 자택·병원·투석 요일·동네 저장 + '바꾸신 대로 화·목·토 알림을 다시 잡았어요'",
+      "name": "초기 세팅 저장 → 자택·병원·병원전화·투석 요일·동네 저장 + '바꾸신 대로 화·목·토 알림을 다시 잡았어요'",
       "ok": true,
-      "detail": "msg='바꾸신 대로 화·목·토 알림을 다시 잡았어요' prof=['TUE', 'THU', 'SAT'] town=ssangbong"
+      "detail": "msg='바꾸신 대로 화·목·토 알림을 다시 잡았어요' prof=['TUE', 'THU', 'SAT'] tel=0616899045 town=ssangbong"
+    },
+    {
+      "group": "v33-setup",
+      "name": "저장한 병원 전화번호가 오늘 카드 [병원 전화]에 반영(다른 병원인데 한국병원 번호로 거는 결함 0)",
+      "ok": true,
+      "detail": "{'href': 'tel:0622205094', 'txt': '병원 전화 전남대학교병원 062-220-5094'}"
     },
     {
       "group": "v33-info",
@@ -2011,9 +2083,15 @@
     },
     {
       "group": "v33-brand",
-      "name": "아라 첫 인사(로컬 AI 브랜딩) + 시트 헤더 정직 표기(휴대폰 안에만 저장·음성은 휴대폰 기본 음성 기능)",
+      "name": "아라 첫 인사(정직한 도우미 소개·과장 로컬 표기 0) + 시트 헤더 정직 표기(휴대폰에만 저장·말하기는 휴대폰 기본 음성 기능)",
       "ok": true,
-      "detail": "내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용"
+      "detail": "내 기록은 휴대폰에만 저장 · 말하기·읽어주기는 휴대폰 기본 음성 기능"
+    },
+    {
+      "group": "v33-brand",
+      "name": "빠른 질문 칩 줄바꿈 — 가로 스크롤·화면 밖 잘림 0",
+      "ok": true,
+      "detail": "{'n': 4, 'overflow': False, 'off': False}"
     },
     {
       "group": "v33-brand",

@@ -1112,9 +1112,12 @@ V33_SUITE_JS = r"""
   const COLD = ['법적 책임을 지지 않습니다', '면책', '보장하지 않습니다', '이의를 제기할 수 없습니다', '100% 기기 내 로컬'];
   const HONEST = '내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용';
 
-  T('V33-01 첫 인사말: 로컬 AI 브랜딩 문장이 첫 문단에 그대로 나온다', () => {
+  T('V33-01 첫 인사말: 정직한 도우미 소개 — 과장 로컬 표기·호칭 0, 말하기는 휴대폰 음성 기능', () => {
     const r = engine.ask('안녕', { lastItemId: null });
-    has(r.paragraphs, '주인님 휴대폰 안에서만 움직여 개인정보가 밖으로 1도 나가지 않는 전용 로컬 AI 비서 아라입니다');
+    has(r.paragraphs, '안녕하세요, 콩케어 도우미 아라예요');
+    has(r.paragraphs, '말하기·읽어주기는 휴대폰 기본 음성 기능');
+    const all = r.paragraphs.join(' ');
+    ['1도 나가지', '주인님', '전용 로컬 AI 비서'].forEach(function (b) { ok(all.indexOf(b) < 0, 'overclaim ' + b); });
     return true;
   });
   T('V33-02 "로컬 AI가 뭐야?" Q&A: 쉬운 설명 + 정직 표기(음성 인식·읽어주기는 휴대폰 기본 음성 기능)', () => {
@@ -1179,7 +1182,7 @@ V33_SUITE_JS = r"""
     return true;
   });
   T('V33-08 통화 풀스크린·말하기 전체화면·최초 안내·오늘 카드·내 설정 요소가 모두 있다', () => {
-    ['callScreen', 'callTimer', 'callName', 'callSpeaker', 'callEnd', 'callMute', 'callMin', 'callExpand', 'voiceFull', 'vfBig', 'vfHeard', 'noticeBack', 'noticeOk', 'todayCard', 'voiceChips', 'voiceSampleBtn', 'setDays', 'setHome', 'setHospital', 'setTown'].forEach(function (id) { ok(document.getElementById(id), 'missing #' + id); });
+    ['callScreen', 'callTimer', 'callName', 'callSpeaker', 'callEnd', 'callMute', 'callMin', 'callExpand', 'voiceFull', 'vfBig', 'vfHeard', 'noticeBack', 'noticeOk', 'todayCard', 'voiceChips', 'voiceSampleBtn', 'setDays', 'setHome', 'setHospital', 'setHospitalTel', 'setTown'].forEach(function (id) { ok(document.getElementById(id), 'missing #' + id); });
     return true;
   });
   T('V33-09 cold 면책 문구 금지 + 따뜻한 1줄 고정 문구가 설정·계산기·체중에 있다', () => {
@@ -1230,6 +1233,55 @@ V33_SUITE_JS = r"""
     check('rgb(13, 59, 70)', 'none');
     let killed = false;
     try { check('rgb(255, 255, 255)', 'linear-gradient(rgb(0, 0, 0), rgb(255, 255, 255))'); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-21 (v3.3.0 r1): "1도 나가지"·"주인님"·"추후 자동 판독" 과장·호칭·약속 표현이 들어오면 잡힌다', () => {
+    const BAN = ['개인정보가 밖으로 1도', '1도 나가지', '주인님', '추후 자동 판독', '기기 내 안전 보관'];
+    const check = function (txt) { BAN.forEach(function (b) { if (txt.indexOf(b) >= 0) throw new Error('overclaim/ban ' + b); }); return true; };
+    check('안녕하세요, 콩케어 도우미 아라예요. 말하기·읽어주기는 휴대폰 기본 음성 기능을 이용해요.');
+    let killed = false;
+    try { check('주인님 휴대폰 안에서만 움직여 개인정보가 밖으로 1도 나가지 않는 전용 로컬 AI 비서 아라입니다!'); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-22 (v3.3.0 r1): 상단 안내 바가 기본 펼침이어서 오늘 카드가 첫 화면을 못 차지하면 잡힌다', () => {
+    const check = function (folded, todayVisible) { if (!folded) throw new Error('guide expanded by default'); if (todayVisible < 250) throw new Error('today hidden ' + todayVisible); return true; };
+    check(true, 320);
+    let killed = false;
+    try { check(false, 61); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-23 (v3.3.0 r1): 오늘 카드 병원전화의 병원명과 번호가 어긋나면 잡힌다', () => {
+    const check = function (name, tel) {
+      if (name.indexOf('한국병원') < 0 && tel === '0616899045') throw new Error('wrong hospital tel');
+      return true;
+    };
+    check('여수한국병원', '0616899045');
+    check('전남대학교병원', '0622205094');
+    let killed = false;
+    try { check('전남대학교병원', '0616899045'); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-24 (v3.3.0 r1): 저장 실패(null)를 성공 토스트로 속이면 잡힌다', () => {
+    const save = function (storeResult) { return storeResult === null ? 'fail-notice' : 'saved'; };
+    eq(save('ok'), 'saved'); eq(save(null), 'fail-notice');
+    let killed = false;
+    const buggy = function () { return 'saved'; };
+    try { if (buggy(null) === 'saved') throw new Error('false success'); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-25 (v3.3.0 r1): 통화 중 스피커 꺼짐을 무시하고 TTS를 읽으면 잡힌다', () => {
+    const shouldSpeak = function (callMode, speakerOn) { return !(callMode && !speakerOn); };
+    eq(shouldSpeak(true, true), true); eq(shouldSpeak(true, false), false); eq(shouldSpeak(false, false), true);
+    let killed = false;
+    const buggy = function () { return true; };
+    try { if (buggy(true, false) !== false) throw new Error('speaker ignored'); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-26 (v3.3.0 r1): 낡은 "앱 정보 → 블록 관리" 안내를 쓰면 잡힌다', () => {
+    const check = function (txt) { ['앱 정보 →', '앱 정보에서', '[설치·정보]'].forEach(function (b) { if (txt.indexOf(b) >= 0) throw new Error('stale ' + b); }); return true; };
+    check('내 설정 → 자세한 설정 → 블록 관리에서 켤 수 있어요.');
+    let killed = false;
+    try { check('앱 정보 → 블록 관리에서 켤 수 있어요.'); } catch (e) { killed = true; }
     return killed ? true : '뮤턴트가 살아남았습니다';
   });
 
@@ -1999,6 +2051,8 @@ def run_browser(checks, port, info, rules, knowledge):
         pg.click("#tab-home")
         pg.wait_for_timeout(250)
         checks.check("guide", "상단 지금 화면 안내 바 — 화면 설명·1·2·3 순번 (질문 입력줄 컷)", pg.inner_text("#guideBarTitle") == "오늘" and pg.locator("#guideBarSteps li").count() == 3 and pg.locator("#guideBarAskForm").count() == 0 and len(pg.inner_text("#guideBarDesc")) > 8)
+        if pg.evaluate("document.getElementById('guideBarBody').hidden"):
+            pg.click("#guideBarFold"); pg.wait_for_timeout(150)
         pg.evaluate("window.__spoken=''")
         pg.click("#guideBarTts")
         pg.wait_for_timeout(150)
@@ -2355,8 +2409,8 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.wait_for_timeout(200)
         log_v = pv.inner_text("#araLog")
         consent_first = pv.locator("#araLog .ara-consent[data-consent-kind='voice']").count() == 1 and pv.evaluate("window.__speech.started") == 0 and pv.get_attribute("#voiceFull", "data-open") == "0"
-        greet_ok = "로컬 AI 비서 아라입니다" in log_v and "음성 인식은 휴대폰 기본 음성 기능" in pv.inner_text("#araLog .ara-consent[data-consent-kind='voice']")
-        checks.check("v33-voice", "🎤 말하기 첫 탭 → 마이크 1회 안내(큰 동의 창)·아직 인식 시작 0 + 아라 첫 인사(로컬 AI 브랜딩)", consent_first and greet_ok, log_v[-160:].replace("\n", " | "))
+        greet_ok = "콩케어 도우미 아라예요" in log_v and "1도 나가지" not in log_v and "주인님" not in log_v and "음성 인식은 휴대폰 기본 음성 기능" in pv.inner_text("#araLog .ara-consent[data-consent-kind='voice']")
+        checks.check("v33-voice", "🎤 말하기 첫 탭 → 마이크 1회 안내(큰 동의 창)·아직 인식 시작 0 + 정직한 아라 첫 인사(과장 로컬 표기 0)", consent_first and greet_ok, log_v[-160:].replace("\n", " | "))
         pv.click("#araLog .ara-consent[data-consent-kind='voice'] [data-voice-allow='1']")
         pv.wait_for_timeout(400)
         sr_after_allow = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), started: window.__speech.started, lang: window.__speech.lang, cls: document.getElementById('vfBig').className, pr: document.getElementById('vfBig').getAttribute('aria-pressed'), toggle: document.getElementById('vfToggle').textContent, status: document.getElementById('vfStatus').textContent})")
@@ -2433,11 +2487,25 @@ def run_browser(checks, port, info, rules, knowledge):
         mute_off = pv.evaluate("document.getElementById('callMute').getAttribute('aria-pressed')")
         pv.click("#callSpeaker"); pv.wait_for_timeout(150)
         spk_off = pv.evaluate("({pr: document.getElementById('callSpeaker').getAttribute('aria-pressed'), st: document.getElementById('callStatus').textContent})")
+        pv.evaluate("window.__spoken=''; window.__speech.started=0;")
+        pv.evaluate("window.__speech.emit('에너지바우처 마감 언제야?')")
+        pv.wait_for_timeout(500)
+        spk_quiet = pv.evaluate("({spoken: window.__spoken, started: window.__speech.started, log: document.getElementById('araLog').textContent})")
+        checks.check("v33-call", "스피커 끔 중 답변은 읽지 않고(무음) 바로 다시 듣기 시작", spk_quiet["spoken"] == "" and "12월 31일" in spk_quiet["log"] and spk_quiet["started"] >= 1, str({k: (v[-120:] if k == 'log' else v) for k, v in spk_quiet.items()}))
         pv.click("#callSpeaker"); pv.wait_for_timeout(120)
         checks.check("v33-call", "음소거 → 마이크 정지·'음소거됨' 안내, 스피커 끄기 → '스피커 꺼짐' 안내", mute_on["pr"] == "true" and "음소거됨" in mute_on["st"] and mute_off == "false" and spk_off["pr"] == "false" and "스피커 꺼짐" in spk_off["st"], f"mute={mute_on} spk={spk_off}")
         pv.click("#callEnd"); pv.wait_for_timeout(200)
         end_state = pv.evaluate("({call: KongCareCore.getController('ara-ai').isCallMode(), open: document.getElementById('callScreen').getAttribute('data-open'), timer: document.getElementById('callTimer').textContent, cls: document.getElementById('araDockCall').className})")
         checks.check("v33-call", "[종료] 빨간 버튼 → 통화 종료·풀스크린 닫힘·타이머 0:00", end_state["call"] is False and end_state["open"] == "0" and end_state["timer"] == "0:00" and "in-call" not in end_state["cls"], str(end_state))
+        # 통화 중 마이크 '아니요' → 통화 종료 + 글 입력 안내(아라 시트) 복귀
+        pv.evaluate("localStorage.removeItem('kc.voiceConsent');")
+        pv.click("#araDockCall"); pv.wait_for_selector("#callScreen[data-open='1']", timeout=3000); pv.wait_for_timeout(200)
+        pv.click("#callConsentDeny"); pv.wait_for_timeout(250)
+        deny_call = pv.evaluate("({call: document.getElementById('callScreen').getAttribute('data-open'), ara: document.getElementById('araBack').getAttribute('data-open'), log: document.getElementById('araLog').textContent.slice(-160)})")
+        checks.check("v33-call", "통화 중 마이크 '아니요' → 통화 종료 + '글로 물어보세요' 안내와 아라 시트 복귀", deny_call["call"] == "0" and deny_call["ara"] == "1" and "마이크 없이도" in deny_call["log"], str(deny_call))
+        if pv.get_attribute("#araBack", "data-open") == "1":
+            pv.click("#araClose"); pv.wait_for_timeout(150)
+        pv.evaluate("localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));")
         if pv.get_attribute("#araBack", "data-open") == "1":
             pv.click("#araClose"); pv.wait_for_timeout(120)
         # 하단 바 입력창으로 질문
@@ -2520,12 +2588,20 @@ def run_browser(checks, port, info, rules, knowledge):
         photo_txt = pv.inner_text("#sheetBody")
         photo_notes = json.loads(pv.evaluate("localStorage.getItem('kc.photoNotes')") or "[]")
         photo_src = pv.get_attribute("#photoPreviewImg", "src") or ""
-        checks.check("v32-menu", "사진·서류 첨부 → 외부 전송 없이 기기 안 썸네일 미리보기 + kc.photoNotes 저장 + 정직 안내", pv.inner_text("#sheetTitle") == "사진·서류 첨부 (기기 내 보관)" and photo_src.startswith("data:image") and "현재 무료 버전은 기기 내 안전 보관용이며 추후 자동 판독 연동 예정" in photo_txt and len(photo_notes) == 1 and photo_notes[0].get("name") == "test-doc.png" and str(photo_notes[0].get("thumb", "")).startswith("data:image"), f"notes={len(photo_notes)} src={photo_src[:30]}")
+        checks.check("v32-menu", "사진·서류 첨부 → 외부 전송 없이 기기 안 썸네일 미리보기 + kc.photoNotes 저장 + 정직 안내(과장·약속 0)", pv.inner_text("#sheetTitle") == "사진·서류 첨부 (기기 내 보관)" and photo_src.startswith("data:image") and "사진은 외부 서버로 전송되지 않고 이 기기(kc.photoNotes)에만 저장돼요" in photo_txt and "지금은 보관만 하고 사진 속 글자를 자동으로 읽어 주지는 않아요" in photo_txt and "안전 보관" not in photo_txt and "추후 자동 판독" not in photo_txt and len(photo_notes) == 1 and photo_notes[0].get("name") == "test-doc.png" and str(photo_notes[0].get("thumb", "")).startswith("data:image"), f"notes={len(photo_notes)} src={photo_src[:30]}")
         pv.fill("#photoMemo", "12월 검사 결과지")
         pv.click("#photoSaveBtn"); pv.wait_for_timeout(200)
         photo_notes2 = json.loads(pv.evaluate("localStorage.getItem('kc.photoNotes')") or "[]")
         checks.check("v32-menu", "사진 메모 저장 → kc.photoNotes에 기록(기기 내)", len(photo_notes2) == 1 and photo_notes2[0].get("memo") == "12월 검사 결과지")
         shot(pv, "38-photo-attach.png")
+        # 저장 공간 부족(QuotaExceeded) 시 '저장했어요'로 속이지 않고 실패를 알린다
+        pv.evaluate("window.__origSetItem = localStorage.setItem.bind(localStorage); localStorage.setItem = function(k, v){ if (k === 'kc.photoNotes') throw new DOMException('QuotaExceededError', 'QuotaExceededError'); return window.__origSetItem(k, v); };")
+        pv.set_input_files("#araPhotoMore", {"name": "overflow.png", "mimeType": "image/png", "buffer": PNG_1x1})
+        pv.wait_for_timeout(500)
+        quota_toast = pv.inner_text("#toast")
+        quota_notes = json.loads(pv.evaluate("localStorage.getItem('kc.photoNotes')") or "[]")
+        pv.evaluate("delete localStorage.setItem;")
+        checks.check("v32-menu", "사진 저장 공간 부족 → 가짜 성공 토스트 0·실패 안내 + 기존 사진 1장 유지", "저장 공간이 부족해 사진을 넣지 못했어요" in quota_toast and len(quota_notes) == 1, f"toast={quota_toast!r} n={len(quota_notes)}")
         pv.click("#sheetClose"); pv.wait_for_timeout(120)
 
         # ---- 비서 이름 바꾸기 (kc.assistantName · 비면 기본 '아라') ----
@@ -2587,6 +2663,12 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("v33-ui", "하단 5탭 — 라벨 15px·아이콘 22px·버튼 50px·5열·터치 48px↑·가로 넘침 0", geo0["cols"] == 5 and geo0["tabLabel"] == "15px" and abs(geo0["tabIcoW"] - 22) <= 1 and geo0["btnH"] == 50 and abs(geo0["btnW"] - 69.8) <= 3 and geo0["minTouch"] >= 48 and not geo0["overflow"], str(geo0))
         checks.check("v33-ui", "하단 고정 영역(기본) 125px 안팎(≤130)·5탭 바로 위 통일 바·여백 1~5px", geo0["chrome"] <= 130 and 1 <= geo0["gap"] <= 5 and geo0["dockH"] <= 60, str(geo0))
         shot(pw, "v33-01-home-normal.png")
+        gb0 = pw.evaluate("(()=>{const b=document.getElementById('guideBarBody'); const g=document.getElementById('guideBar').getBoundingClientRect(); const t=document.getElementById('todayCard').getBoundingClientRect(); const d=document.getElementById('araDock').getBoundingClientRect(); return {folded:b.hidden, foldTxt:document.getElementById('guideBarFold').textContent, guideH:Math.round(g.height), todayTop:Math.round(t.top), todayVisible:Math.round(Math.min(d.top, window.innerHeight)-t.top)};})()")
+        checks.check("v33-ui", "상단 지금 화면 안내 바 기본 접힘(1줄) → 첫 화면에 오늘 카드 250px↑ 보임", gb0["folded"] and gb0["foldTxt"] == "펼치기" and gb0["guideH"] <= 110 and gb0["todayVisible"] >= 250, str(gb0))
+        pw.click("#guideBarFold"); pw.wait_for_timeout(150)
+        gb1 = pw.evaluate("({folded: document.getElementById('guideBarBody').hidden, txt: document.getElementById('guideBarFold').textContent})")
+        pw.click("#guideBarFold"); pw.wait_for_timeout(150)
+        checks.check("v33-ui", "안내 바 [펼치기] → 3단계 펼침, [접기] → 다시 1줄", gb1["folded"] is False and gb1["txt"] == "접기" and pw.evaluate("document.getElementById('guideBarBody').hidden") is True, str(gb1))
 
         pw.click("#fontBtn"); pw.click("#fontBtn"); pw.wait_for_timeout(450)
         geo1 = pw.evaluate("""(()=>{const tb=document.getElementById('tabbar'), dock=document.getElementById('araDock'); const tr=tb.getBoundingClientRect(), dr=dock.getBoundingClientRect(); const lab=tb.querySelector('.tab-lab'); const b=tb.querySelector('button'); return {font:document.documentElement.getAttribute('data-font'), tabH:Math.round(tr.height), dockH:Math.round(dr.height), chrome:Math.round(window.innerHeight-dr.top), gap:Math.round(tr.top-dr.bottom), tabLabel:getComputedStyle(lab).fontSize, btnH:Math.round(b.getBoundingClientRect().height), btnW:Math.round(b.getBoundingClientRect().width), overflow: tb.scrollWidth > tb.clientWidth + 1, labelClipped: Array.from(tb.querySelectorAll('.tab-lab')).some(x => x.scrollWidth > x.parentElement.clientWidth + 1), cssChrome: getComputedStyle(document.documentElement).getPropertyValue('--bottom-chrome')}})()""")
@@ -2627,6 +2709,7 @@ def run_browser(checks, port, info, rules, knowledge):
         pw.click("#tab-settings"); pw.wait_for_timeout(300)
         pw.fill("#setHome", "여수시 쌍봉동")
         pw.fill("#setHospital", "여수한국병원")
+        pw.fill("#setHospitalTel", "061-689-9045")
         for dk in ["TUE", "THU", "SAT"]:
             st = pw.get_attribute('#setDays [data-set-day="%s"]' % dk, "aria-pressed")
             if st == "true":
@@ -2638,8 +2721,16 @@ def run_browser(checks, port, info, rules, knowledge):
         setmsg = pw.inner_text("#setMsg")
         prof2 = json.loads(pw.evaluate("localStorage.getItem('kc.dialysisProfile')") or "{}")
         town2 = json.loads(pw.evaluate("localStorage.getItem('kc.town')") or "{}")
-        checks.check("v33-setup", "초기 세팅 저장 → 자택·병원·투석 요일·동네 저장 + '바꾸신 대로 화·목·토 알림을 다시 잡았어요'", setmsg == "바꾸신 대로 화·목·토 알림을 다시 잡았어요" and prof2.get("homeText") == "여수시 쌍봉동" and sorted(prof2.get("days", [])) == ["SAT", "THU", "TUE"] and town2.get("id") == "ssangbong", f"msg={setmsg!r} prof={prof2.get('days')} town={town2.get('id')}")
+        checks.check("v33-setup", "초기 세팅 저장 → 자택·병원·병원전화·투석 요일·동네 저장 + '바꾸신 대로 화·목·토 알림을 다시 잡았어요'", setmsg == "바꾸신 대로 화·목·토 알림을 다시 잡았어요" and prof2.get("homeText") == "여수시 쌍봉동" and prof2.get("hospitalTel") == "0616899045" and sorted(prof2.get("days", [])) == ["SAT", "THU", "TUE"] and town2.get("id") == "ssangbong", f"msg={setmsg!r} prof={prof2.get('days')} tel={prof2.get('hospitalTel')} town={town2.get('id')}")
         shot(pw, "v33-06-settings-setup.png")
+        # 저장한 병원 전화번호가 오늘 카드 [병원 전화]에 반영(하드코딩 한국병원 번호 0)
+        pw.fill("#setHospital", "전남대학교병원"); pw.fill("#setHospitalTel", "062-220-5094"); pw.click("#setSaveBtn"); pw.wait_for_timeout(200)
+        pw.click("#tab-home"); pw.wait_for_timeout(220)
+        hp = pw.evaluate("({href: document.getElementById('todayCallHosp').getAttribute('href'), txt: document.getElementById('todayCallHosp').innerText.replace(/\\n/g,' ')})")
+        checks.check("v33-setup", "저장한 병원 전화번호가 오늘 카드 [병원 전화]에 반영(다른 병원인데 한국병원 번호로 거는 결함 0)", hp["href"] == "tel:0622205094" and "전남대학교병원" in hp["txt"], str(hp))
+        pw.evaluate("KongCareCore.getController('dialysis-taxi').saveProfile({hospitalText:'여수한국병원', hospitalTel:'0616899045'});")
+        pw.click("#tab-home"); pw.wait_for_timeout(200)
+        pw.click("#tab-settings"); pw.wait_for_timeout(200)
 
         # ---- 이용 안내 및 주의사항 6섹션 뒤창 (따뜻한 문구·정직 표기) ----
         pw.click("#openGuideInfoBtn"); pw.wait_for_selector("#sheetBack[data-open='1']", timeout=3000)
@@ -2666,7 +2757,9 @@ def run_browser(checks, port, info, rules, knowledge):
         open_ara(pw)
         first_log = pw.inner_text("#araLog")
         head_p = pw.inner_text(".ara-head p")
-        checks.check("v33-brand", "아라 첫 인사(로컬 AI 브랜딩) + 시트 헤더 정직 표기(휴대폰 안에만 저장·음성은 휴대폰 기본 음성 기능)", "주인님 휴대폰 안에서만 움직여 개인정보가 밖으로 1도 나가지 않는 전용 로컬 AI 비서 아라입니다" in first_log and "내 정보·기록은 휴대폰 안에만 저장(서버 전송 0)" in head_p and "음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용" in head_p, head_p)
+        checks.check("v33-brand", "아라 첫 인사(정직한 도우미 소개·과장 로컬 표기 0) + 시트 헤더 정직 표기(휴대폰에만 저장·말하기는 휴대폰 기본 음성 기능)", "안녕하세요, 콩케어 도우미 아라예요" in first_log and "말하기·읽어주기는 휴대폰 기본 음성 기능" in first_log and "1도 나가지" not in first_log and "주인님" not in first_log and "내 기록은 휴대폰에만 저장" in head_p and "말하기·읽어주기는 휴대폰 기본 음성 기능" in head_p, head_p)
+        chip_geo = pw.evaluate("(()=>{const c=document.getElementById('araChips'); const vw=window.innerWidth; const xs=Array.from(c.children).map(x=>x.getBoundingClientRect()); return {n:c.children.length, overflow:c.scrollWidth>c.clientWidth+1, off:xs.some(r=>r.right>vw+1||r.left<-1)};})()")
+        checks.check("v33-brand", "빠른 질문 칩 줄바꿈 — 가로 스크롤·화면 밖 잘림 0", chip_geo["n"] >= 2 and not chip_geo["overflow"] and not chip_geo["off"], str(chip_geo))
         pw.fill("#araInput", "로컬 AI가 뭐야?"); pw.press("#araInput", "Enter"); pw.wait_for_timeout(300)
         loc_bubble = pw.locator("#araLog .ara-msg .bubble").last.inner_text()
         checks.check("v33-brand", "'로컬 AI가 뭐야?' → 쉬운 설명 + 읽어주기는 휴대폰 기본 음성 기능(정직)", "로컬 AI는 내 휴대폰 안에 들어 있는 작은 AI 비서" in loc_bubble and "음성 인식" in loc_bubble and "휴대폰 기본 음성 기능" in loc_bubble, loc_bubble[:140].replace("\n", " | "))
