@@ -1,4 +1,4 @@
-# 콩케어 v3 자동 업그레이드 파이프라인 설계
+# 콩케어 플러스 (KongCare+) v3 자동 업그레이드 파이프라인 설계 — CareBlock
 
 작성 2026-12-21 · 적용 대상 `yhhiltd1730-create/kongcare` (Draft PR 브랜치 `feat/kongcare-v3-pro`)
 
@@ -95,7 +95,7 @@
 - 기준표는 `welfare-calc` 블록이 `data/welfare_rules.json`만 읽습니다. 기준표 PR은 블록 코드를 건드리지 않고 데이터만 바꿉니다.
 - 블록 자체(`blocks/<id>/block.js`)나 `blocks/manifest.json`이 바뀌면 `sw.js`의 `VERSION`을 올려야 폰이 새 블록 스크립트를 받습니다.
 - 기준표 갱신 뒤 `tests/test_v3.py`가 계산기 19 + RED 변이 6 + 블록 시험(관리 on/off·복약·추이·병원 1장/QR/인쇄)을 모두 통과해야 PR이 머지됩니다.
-- 규제 체크밸브: PR마다 `scripts/verify.py`가 `식약처`·`AI 기본법`·`판정`·`위험`·`용량` 경계 문구와 금지 코드(외부 전송·수치 판정 로직 유입)를 확인합니다.
+- 규제 체크밸브: PR마다 `scripts/verify.py`가 `식약처`·`AI 기본법`·`판정`·`위험`·`용량` 경계 문구, Scope Lock(영역 밖 거절), 공식 명칭(콩케어 플러스·KongCare+·CareBlock), 선택형 외부 AI(기본 단독·공식 스토어 링크만), 어르신 큰 글씨/TTS 안내 문구와 금지 코드(외부 전송·수치 판정 로직 유입)를 확인합니다.
 
 ## 2. 자동화 구성요소별 계약
 

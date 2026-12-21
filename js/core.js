@@ -1,4 +1,4 @@
-/* 콩케어 코어 — 레고 블록 레지스트리 & 로더
+/* CareBlock — 콩케어 플러스(KongCare+)의 확장형 레고 블록 레지스트리 & 로더
  * - 콩케어는 고정 앱이 아니라 코어 + 교체·조립 가능한 블록(JSON/JS) 구조입니다.
  * - blocks/manifest.json 목록을 읽어 각 블록 스크립트를 불러오고, 기기에 저장된 on/off 설정에 따라 초기화합니다.
  * - 블록은 window.KongCareCore.define({ id, init(api) }) 로 등록하고, init 결과(컨트롤러)로 서로 느슨하게 통신합니다.

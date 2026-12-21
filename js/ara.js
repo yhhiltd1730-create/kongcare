@@ -51,6 +51,9 @@
     var itemMap = {};
     items.forEach(function (e) { itemMap[e.info.id] = e; });
 
+    var scope = knowledge.scope || {};
+    var scopeOutRe = scope.outPattern ? new RegExp(scope.outPattern, 'i') : null;
+    var scopeAllowRe = scope.allowPattern ? new RegExp(scope.allowPattern, 'i') : null;
     var guard = knowledge.guardrails || { medical: [] };
     var medicalPatterns = (guard.medical || []).map(function (g) {
       var re = null;
@@ -315,13 +318,31 @@
     function fallbackResponse() {
       var r = baseResponse('unknown', null);
       r.title = '제가 아는 목록에 없어요';
-      r.paragraphs.push('그건 제가 가진 복지 정보에 없어서 지어내지 않을게요. 아래 주제 중 하나를 골라 물어보시거나, 129·주민센터에 확인해 주세요.');
+      r.paragraphs.push('그건 콩케어 플러스의 신장·투석·장애·기초 복지·복약·진료 요약 영역에 없는 내용이라 지어내지 않을게요. 아래 주제 중 하나를 골라 물어보시거나, 129·주민센터에 확인해 주세요.');
       r.note = knowledge.disclaimer || '';
       var picks = ['energy-voucher', 'pension', 'yeosu-kidney', 'electricity', 'emergency'];
       r.chips = picks.filter(function (id) { return itemMap[id]; }).map(function (id) {
         return chipItem(itemMap[id].info.title, id);
       });
       r.chips.push(chipTel('129 보건복지상담', '129'));
+      return r;
+    }
+
+    function scopeResponse() {
+      var r = baseResponse('scope', null);
+      r.title = '콩케어 플러스가 도와드리는 영역이에요';
+      r.paragraphs.push(scope.reply || '저는 신장·투석·장애·기초생활 복지·복약·진료 요약 영역만 도와드려요.');
+      r.note = knowledge.disclaimer || '';
+      var chips = [];
+      (scope.chips || []).forEach(function (c) {
+        if (c.tel) chips.push(chipTel(c.label, c.tel));
+        else if (c.kind === 'action' && c.action === 'open-calc') chips.push(chipAction(c.label, 'open-calc', {}));
+        else if (c.kind === 'action' && c.action === 'open-install') chips.push(chipAction(c.label, 'open-install', {}));
+        else if (c.kind === 'action' && c.action === 'contact') chips.push(chipAction(c.label, 'contact', {}));
+        else if (c.text || c.label) chips.push(chipAsk(c.label, c.text || c.label));
+      });
+      if (!chips.some(function (c) { return c.tel === '129'; })) chips.push(chipTel('129 보건복지상담', '129'));
+      r.chips = chips;
       return r;
     }
 
@@ -370,6 +391,11 @@
           });
           return mr;
         }
+      }
+
+      // 2.5) Scope Lock — 콩케어 플러스(신장·투석·장애·기초 복지·복약·진료 요약) 바운더리 밖 질문은 정중히 안내
+      if (scopeOutRe && scopeOutRe.test(cq) && !(scopeAllowRe && scopeAllowRe.test(cq))) {
+        return scopeResponse();
       }
 
       // 3) 복지 항목 매칭

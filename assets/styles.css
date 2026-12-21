@@ -147,8 +147,12 @@ html[data-contrast="high"] .brand{color:#fff}
 html[data-contrast="high"] .brand-mark{background:#ffd400}
 .brand-mark svg{width:1.55rem;height:1.55rem}
 .brand-text{display:flex;flex-direction:column;min-width:0;line-height:1.15}
-.brand-text strong{font-size:1.22rem;font-weight:900;letter-spacing:-.03em;white-space:nowrap}
-.brand-text small{font-size:.68rem;font-weight:600;opacity:.86;letter-spacing:.01em;margin-top:.14rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-text strong{font-size:clamp(15px,4.55vw,19px);font-weight:900;letter-spacing:-.03em;white-space:nowrap}
+.brand-text small{font-size:clamp(9px,2.55vw,11px);font-weight:600;opacity:.9;letter-spacing:0;margin-top:.12rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:30rem){
+  .brand-text strong{font-size:1.3rem}
+  .brand-text small{font-size:.72rem}
+}
 .appbar-actions{display:flex;align-items:center;gap:.3rem;flex:0 0 auto}
 .icon-btn{
   position:relative;width:clamp(48px,2.85rem,54px);height:clamp(48px,2.85rem,54px);border-radius:50%;
@@ -898,6 +902,84 @@ html[data-contrast="high"] .block-row .block-ic{background:#000;color:var(--bran
 html[data-contrast="high"] .switch input:checked + .slider{background:var(--brand);border-color:var(--brand)}
 .switch input:checked + .slider::after{transform:translateX(1.3rem)}
 .switch input:focus-visible + .slider{outline:3px solid var(--accent);outline-offset:2px}
+
+/* 선택형 외부 AI 연결 동의 */
+.ai-choices{display:grid;gap:.5rem;margin:.65rem 0}
+.ai-choice{
+  display:flex;align-items:flex-start;gap:.6rem;padding:.7rem .75rem;
+  border:2px solid var(--line);border-radius:16px;background:var(--surface);cursor:pointer
+}
+.ai-choice input{margin:.25rem 0 0;width:1.3rem;height:1.3rem;flex:0 0 auto;accent-color:var(--brand)}
+.ai-choice:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+html[data-contrast="high"] .ai-choice:has(input:checked){background:#000;border-color:var(--brand)}
+.ai-choice-body{display:flex;flex-direction:column;gap:.12rem;min-width:0}
+.ai-choice-body strong{font-size:.9rem;font-weight:900;line-height:1.35}
+.ai-choice-body small{font-size:.74rem;color:var(--muted);font-weight:600;line-height:1.45}
+.ai-detail{
+  font-size:.82rem;font-weight:700;line-height:1.55;color:var(--ink-2);
+  padding:.6rem .7rem;border-left:4px solid var(--brand-2);border-radius:8px;background:var(--surface-2)
+}
+.ai-detail:empty{display:none}
+.ai-links{display:grid;gap:.4rem;margin:.55rem 0 0}
+.ai-links a{text-decoration:none}
+.ai-links:empty{display:none}
+
+/* 어르신 친화 큰 글씨·고대비·소리 안내 (설치·AI 연결) */
+.senior-back{
+  display:none;position:fixed;inset:0;z-index:120;background:#000;color:#fff;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;padding:1rem .85rem 2rem
+}
+.senior-back[data-open="1"]{display:block}
+.senior-card{
+  max-width:32rem;margin:0 auto;background:#0b0f14;color:#fff;
+  border:3px solid #ffd400;border-radius:20px;padding:1.05rem .9rem 1.2rem;
+  display:flex;flex-direction:column;gap:.65rem
+}
+.senior-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.senior-badge{
+  display:inline-block;background:#ffd400;color:#000;font-weight:900;font-size:.86rem;
+  border-radius:999px;padding:.28rem .7rem
+}
+.senior-close{
+  width:3.2rem;height:3.2rem;border-radius:50%;border:2px solid #fff;background:#111;color:#fff;
+  display:grid;place-items:center;flex:0 0 auto
+}
+.senior-close .ico{width:1.5rem;height:1.5rem}
+.senior-card h2{margin:.2rem 0 0;font-size:clamp(1.45rem,6.2vw,1.85rem);line-height:1.3;font-weight:900;color:#fff;letter-spacing:-.02em}
+.senior-subtitle{margin:.2rem 0 0;font-size:clamp(1.25rem,5.2vw,1.55rem);line-height:1.35;font-weight:900;color:#ffd400}
+.senior-lead{margin:0;font-size:1.12rem;line-height:1.6;font-weight:800;color:#fff}
+.senior-note{margin:0;font-size:.95rem;line-height:1.55;color:#d7e2ec;font-weight:600}
+.senior-hr{border:0;border-top:2px dashed #6b7a88;margin:.7rem 0 .2rem}
+.senior-tts{
+  width:100%;min-height:3.9rem;border-radius:16px;border:2px solid #7fe0ff;background:#072532;color:#d9f5ff;
+  font-size:1.05rem;font-weight:900;display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.5rem .7rem
+}
+.senior-tts.speaking{background:#0b4a63;color:#fff}
+.senior-btn{
+  width:100%;min-height:4.4rem;border-radius:18px;font-size:1.16rem;font-weight:900;line-height:1.3;
+  padding:.7rem .8rem;border:3px solid #fff
+}
+.senior-btn.primary{background:#ffd400;color:#000;border-color:#ffd400}
+.senior-btn.ghost{background:#111;color:#fff}
+.senior-btn:active{transform:scale(.985)}
+.senior-speaking{min-height:1.3rem;margin:0;font-size:.9rem;color:#ffd400;font-weight:800;text-align:center}
+.senior-choice{
+  display:flex;align-items:flex-start;gap:.7rem;padding:.85rem .8rem;border:2px solid #fff;border-radius:16px;
+  background:#111;color:#fff;cursor:pointer
+}
+.senior-choice input{width:1.6rem;height:1.6rem;margin:.15rem 0 0;flex:0 0 auto;accent-color:#ffd400}
+.senior-choice span{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.senior-choice b{font-size:1.06rem;line-height:1.35;font-weight:900}
+.senior-choice small{font-size:.9rem;line-height:1.45;color:#d7e2ec;font-weight:600}
+.senior-choice:has(input:checked){border-color:#ffd400;background:#2a2400}
+.senior-ai-detail{font-size:1rem;line-height:1.55;font-weight:800;color:#fff;border-left:5px solid #ffd400;padding:.45rem .65rem;background:#16202a;border-radius:8px}
+.senior-ai-detail:empty{display:none}
+.senior-ai-links{display:grid;gap:.55rem}
+.senior-ai-links:empty{display:none}
+.senior-link{
+  display:flex;align-items:center;justify-content:center;min-height:3.7rem;padding:.6rem .8rem;border-radius:16px;
+  background:#0b4a63;color:#fff;border:2px solid #7fe0ff;font-size:1.02rem;font-weight:900;text-decoration:none;text-align:center
+}
 
 /* 인쇄(진료실 1장 포함) */
 #printArea,#printVisitArea{display:none}

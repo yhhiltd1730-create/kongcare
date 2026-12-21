@@ -1,4 +1,4 @@
-# 콩케어 v3.0 구조와 설계 근거
+# 콩케어 플러스 (KongCare+) — 내 손안의 투석·복지 비서 · v3.0 구조와 설계 근거
 
 작성 2026-12-21 · `feat/kongcare-v3-pro` (Draft PR) · 기존 `main`(2.0.1) 변경 없음
 
@@ -34,9 +34,9 @@ sw.js                       서비스 워커 v3.0.0 (전체 자산 프리캐시,
 version.json                appVersion 3.0.0 / dataVersion 2026.12.21.1 / swVersion kongcare-v3.0.0
 manifest.webmanifest        설치 메타 + 바로가기(계산기·의료비·생활비·설치)
 scripts/verify.py           배포 전 정적 검사 (구조·버전·QR 불변·보안·기준표·아라 지식)
-tests/test_v3.py            자체 시험 90개 (단위·RED 변이·아라·블록 on/off·복약·추이·병원 1장/QR/인쇄·UI·PWA 오프라인·XSS·업데이트)
+tests/test_v3.py            자체 시험 106개 (단위·RED 변이·아라·블록 on/off·복약·추이·병원 1장/QR/인쇄·UI·PWA 오프라인·XSS·업데이트)
 tests/receipts/             시험 영수증 JSON
-docs/v3/screenshots/        v3 화면 캡처 15장
+docs/v3/screenshots/        v3 화면 캡처 18장
 docs/DATA-UPDATE.md         정보·기준표 갱신 절차 (v3)
 docs/AUTO_UPGRADE_PIPELINE_V3.md  자동 업그레이드 배선도
 ```
@@ -217,7 +217,7 @@ KongCareCore.define({
 
 ## 10. 시험 (영수증 요약)
 
-`python3 tests/test_v3.py` → **PASS 90/90, RED 변이 6/6 격파**
+`python3 tests/test_v3.py` → **PASS 106/106, RED 변이 6/6 격파**
 
 | 묶음 | 개수 | 대표 항목 |
 | --- | --- | --- |
@@ -291,3 +291,44 @@ KongCareCore.define({
 - 동의 없는 payload 거부, 만료(10분 초과) 거부, 허용 외 필드(주민번호 등) 거부, 1회용 토큰 재사용 거부.
 - 적용 취소 시 저장소 무변경, 적용 후 URL 해시 0·원문 미저장.
 - 외부 요청 0, 브리지 블록 꺼짐 기본값, 끄면 딥링크 진입 시 안내만 표시.
+
+
+## 12. 공식 명칭·슬로건 · Scope Lock · 선택형 외부 AI · 어르신 설치 UX (최종 지시 반영)
+
+### 12.1 공식 이름
+- 메인 이름: **콩케어 플러스 (KongCare+)** — `index.html` 앱바·`<title>`, `manifest.webmanifest` name/short_name(`콩케어+`), `blocks/manifest.json` core.product
+- 슬로건: **내 손안의 투석·복지 비서** — 앱바 부제·manifest description·문서
+- 블록 엔진명: **CareBlock** (확장형 레고 블록 아키텍처) — `blocks/manifest.json` core.name, 앱 정보의 “CareBlock — 블록(레고) 관리”, `js/core.js` 헤더
+- `scripts/verify.py`가 위 이름·슬로건·CareBlock 표기를 검사합니다.
+
+### 12.2 Scope Lock (도메인 바운더리)
+- `data/ara_knowledge.json`의 `scope {domain, outPattern, allowPattern, reply, chips}` + `blocks/manifest.json` core.scope.
+- `js/ara.js` ask 흐름: 응급 → 의료 가드레일 → **Scope Lock** → 복지 항목 매칭 → 문맥 → 전역 의도 → fallback.
+- 범위 밖(공장·산업·주식·날씨·코딩·연예·게임·일반 잡담 등)은 열심히 차단: `outPattern`에 걸리고 `allowPattern`(신장·투석·장애·복지·급여·복약·병원·진료·식단·음식·재산·소득·서류 등)이 없으면 `intent: 'scope'`로 정중히 콩케어 영역으로 안내 + 예시 칩 + 129.
+- UI: 홈/앱 정보에 Scope Lock 설명, ARA 하단 고지에 영역 명시.
+- **복제 가능성**: 코어 + CareBlock을 복제하고 도메인·기준표·지식만 바꾸면 당뇨·뇌졸중·재활 등 제2·제3의 특화 케어블록 앱을 같은 구조로 만들 수 있습니다(manifest core.scope.cloneNote).
+
+### 12.3 선택형 외부 AI 연결 동의
+- 위치: `#page-app`(시작·설정) → `#aiConnectPanel`.
+- 질문: **“서류·자료 정리를 도울 AI를 함께 연결할까요?”** 3택 라디오
+  1. `pickle` — ① 피클(개인 비서)
+  2. `carrier` — ② 폰 기본·통신사 AI (모두의 AI 등)
+  3. `standalone` — ③ 없이 콩케어만 단독 사용 (**기본값**)
+- 선택은 `localStorage.kc.aiConnect`에 `{choice, savedAt, consented}`만 저장(건강·복약 데이터 무관). `standalone`이면 링크 0개.
+- 선택한 경우에만 **공식 스토어 검색 링크**(`play.google.com/store/search`, `apps.apple.com/kr/search`)를 새 창으로 표시. 자동 설치·자동 연결·자동 전송 없음. 피클은 “피클 앱 안에서 내가 직접 동의할 때만 연결”이라고 고지.
+- `seniorBack` 안의 AI 선택(`name="aiChoiceSenior"`)과 같은 상태를 공유해 어느 쪽에서 골라도 동기화.
+
+### 12.4 어르신 친화 설치·AI 안내 (큰 글씨·고대비·TTS)
+- `#seniorBack` 전체 화면 큰 글씨·고대비(검정 배경 #0b0f14, 노랑 #ffd400, 흰 글씨, 3px 테두리). 홈 설치 패널의 “큰 글씨·소리로 설치·AI 안내 듣기”, 앱 정보의 `#seniorGuideOpen` 버튼으로 엽니다.
+- 설치 섹션: “콩케어 플러스, 홈 화면에 넣을까요?” + 쉬운 설명 + **1탭 TTS**(`speechSynthesis`, ko-KR, 0.86배속, “소리로 듣기 — 설치 안내 읽어주기”) + **큰 2버튼**:
+  - `#seniorInstallYes` **“예, 바로 설치 화면 열기”** → 설치 안내 시트(`showInstallSheet`)를 엽니다(팝업 설치 프롬프트·QR·아이폰 단계).
+  - `#seniorSkip` **“직접 할게요 · 건너뛰기”** → 닫고 `kc.seniorWizardDone` 기록.
+- AI 섹션: “서류 정리를 도와주는 AI를 함께 쓸까요?” + 1탭 TTS(“AI 연결 안내 읽어주기”) + 큰 3선택 + 선택 시 큰 공식 스토어 링크.
+- 정직 고지: “웹 보안상 앱이 몰래 다른 앱을 설치할 수 없어요. 여기서는 공식 스토어로 가는 길만 크게 열어 드려요.” — 무인 자동 설치 불가.
+
+### 12.5 시험(추가분)
+- `ara-unit` Scope Lock 1건(범위 밖 5문장 거절 + 복지·식이·기초생활 자격 질문 통과), `ara-ui` Scope Lock 1건
+- `ai-connect` 6건(3택 UI, 기본 단독·링크 0, 피클 선택 링크/저장, 통신사 선택, 새로고침 유지, 단독 재선택)
+- `senior` 7건(큰 글씨 UI·문구, 고대비/큰 버튼 높이 ≥64px, TTS 2종, 큰 글씨 AI 선택 동기화, 단독 링크 제거, 설치 화면 열기, 건너뛰기 기록)
+- `render` 공식 제목·슬로건·CareBlock 1건
+- 총 **106/106 PASS**, RED 변이 6/6, 화면 캡처 18장(`16-ai-connect`, `17-senior-guide`, `18-senior-ai` 포함)

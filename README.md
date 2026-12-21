@@ -1,6 +1,6 @@
-# 콩케어 (KongCare) v3.0
+# 콩케어 플러스 (KongCare+) — 내 손안의 투석·복지 비서 (v3.0)
 
-투석·신장이식 환자와 가족을 위한 **생활지원 정보·자격 자가계산·복지 도우미 앱**입니다.
+투석·신장이식 환자와 가족을 위한 **생활지원 정보·자격 자가계산·복지 도우미·진료실 1장 요약 앱**입니다. 블록 엔진 **CareBlock**(확장형 레고 블록 아키텍처) 위에 기능 블록을 조립해 켜고 끌 수 있습니다.
 회원가입·광고·결제·개인정보 수집이 없고, 공식 기관 안내를 정리해 한 화면에 보여 줍니다.
 
 - 서비스 주소: https://kongcare.vercel.app
@@ -15,7 +15,10 @@
 | ② 아라(ARA-01) | 복지 카드를 **탭하거나 길게 누르면** 바텀시트가 툭 튀어나와 쉬운 설명·금액·신청처·서류·주의사항을 안내. 후속 질문 즉시 응답. **기기 내 로컬 규칙 엔진**(외부 AI 호출 0). 의료 판정·약·수치 질문은 거절 | `blocks/ara-ai/block.js`, `js/ara.js`, `data/ara_knowledge.json` |
 | ③ 자격 자가계산기 | 월 소득·가구원 수·재산(주거/기타/금융)·부채·장애 정도·수급 여부를 넣으면 2026~2027 공개 기준으로 생계·의료·주거·교육급여, 장애인연금, 여수시 의료비, 희귀질환 의료비, 긴급복지, 에너지바우처를 **충족/경계/초과/확인 필요**로 분류하고 사유·다음 단계를 표시. **100% 기기 내 계산, 저장·전송 0** | `blocks/welfare-calc/block.js`, `js/calculator.js`, `data/welfare_rules.json` |
 | ④ 자동 업그레이드 | 가온 감시 → 사라 검증 → 기준표 PR → 배포 → PWA 캐시 자동 갱신 배선도 | `docs/AUTO_UPGRADE_PIPELINE_V3.md` |
-| ⑤ **레고 블록**(신규) | 코어 위에 독립 블록을 조립·on/off. `blocks/manifest.json` 목록 + `js/core.js` 레지스트리. 기본 5개: **복지 계산기 · AI 아라 · 병원 간편 연계 · 약국·복약 기록 · 식단·생활기록 추이**. 앱 정보 → 블록 관리에서 스위치로 켜고 끄며 설정은 기기에 저장 | `blocks/manifest.json`, `js/core.js`, `blocks/*/block.js` |
+| ⑤ **CareBlock 레고 블록** | 코어 위에 독립 블록을 조립·on/off. `blocks/manifest.json` 목록 + `js/core.js` 레지스트리. 기본 5개: **복지 계산기 · AI 아라 · 병원 간편 연계 · 약국·복약 기록 · 식단·생활기록 추이**. 앱 정보 → CareBlock 관리에서 스위치로 켜고 끄며 설정은 기기에 저장 | `blocks/manifest.json`, `js/core.js`, `blocks/*/block.js` |
+| ⑥ **선택형 외부 AI 연결** | 시작 설정에 “서류·자료 정리를 도울 AI를 함께 연결할까요?” ① 피클(개인 비서) ② 폰 기본·통신사 AI(모두의 AI 등) ③ 없이 콩케어만 단독 사용. 고른 항목만 공식 스토어/안내 링크 표시, 자동 설치·연결·전송 없음 | `index.html#aiConnectPanel`, `js/app.js` |
+| ⑦ **어르신 친화 큰 글씨 안내** | 큰 글씨·고대비 화면 + 2버튼(“예, 바로 설치 화면 열기” / “직접 할게요 · 건너뛰기”) + 1탭 소리 읽어주기(TTS)로 설치·AI 연결 안내. 외부 앱 무인 자동 설치는 웹 보안상 불가함을 정직하게 고지 | `index.html#seniorBack`, `js/app.js` |
+| ⑧ **Scope Lock** | 신장·투석·장애·기초 복지·복약 기록·진료실 1장 요약 바운더리만 다룸. 공장·산업·주식·날씨·일반 잡담 등 범위 밖 질문은 아라가 정중히 콩케어 영역으로 안내 | `data/ara_knowledge.json scope`, `js/ara.js` |
 
 ### 병원·약국 간편 연계 (병원 서버·EMR 연동 없음)
 
@@ -60,10 +63,10 @@
 ```bash
 python3 scripts/verify.py        # 구조·QR 주소·버전·보안·기준표 검사
 python3 scripts/verify.py --links  # + 공식 링크 응답 점검
-python3 tests/test_v3.py         # 자체 시험 90개 (Playwright Chromium, 로컬 서버, $0)
+python3 tests/test_v3.py         # 자체 시험 106개 (Playwright Chromium, 로컬 서버, $0)
 ```
 
-`tests/test_v3.py`는 계산기 단위·RED 변이 6종, 아라 엔진(수치 판정·약 용량 가드레일 포함), 블록 on/off·복약·생활 추이·병원 1장/QR/인쇄, UI E2E, XSS 안전성, 오프라인 PWA, 새로고침 없는 데이터 업데이트를 검사하고
+`tests/test_v3.py`는 계산기 단위·RED 변이 6종, 아라 엔진(수치 판정·약 용량 가드레일 포함), 블록 on/off·복약·생활 추이·병원 1장/QR/인쇄·Scope Lock·선택형 AI 연결·어르신 큰 글씨/TTS 안내, UI E2E, XSS 안전성, 오프라인 PWA, 새로고침 없는 데이터 업데이트를 검사하고
 `tests/receipts/v3_test_receipt_20261221.json` 영수증과 `docs/v3/screenshots/` 캡처를 만듭니다.
 
 ## 손보는 방법

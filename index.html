@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>콩케어 — 신장장애인 생활지원 안내</title>
-<meta name="description" content="투석·신장이식 환자와 가족을 위한 의료비·생활비·교통·돌봄 지원 정보와 자격 자가계산, 로컬 복지 도우미 아라. 여수시 기준, 공식 안내 확인일 표시.">
+<title>콩케어 플러스 (KongCare+) — 내 손안의 투석·복지 비서</title>
+<meta name="description" content="콩케어 플러스 (KongCare+) — 내 손안의 투석·복지 비서. 투석·신장이식 환자와 가족을 위한 의료비·생활비·교통·돌봄 지원 정보, 자격 자가계산, 로컬 복지 도우미 아라, 진료실 1장 요약. 확장형 레고 블록 엔진 CareBlock.">
 <meta name="theme-color" content="#0b4a63">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="콩케어">
+<meta name="apple-mobile-web-app-title" content="콩케어+">
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 
@@ -57,13 +57,14 @@
   <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3.5h10V8"/><rect x="4" y="8" width="16" height="8.5" rx="2"/><path d="M7 14h10v6H7z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2h8.6L17.2 7"/><path d="M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
 </svg>
 
 <a class="skip" href="#main">본문으로 바로 가기</a>
 
 <header class="appbar">
   <div class="appbar-inner">
-    <a class="brand" href="?tab=home" data-goto="home" aria-label="콩케어 홈으로">
+    <a class="brand" href="?tab=home" data-goto="home" aria-label="콩케어 플러스 홈으로">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
           <path d="M16.4 4.2c5.8-.6 10.9 3.5 11.4 9.4.6 7-5.2 13.6-12.4 13.9-6.2.3-10.9-4.1-11-10C4.3 10.7 9.5 4.9 16.4 4.2Z" fill="#c2412d"/>
@@ -71,8 +72,8 @@
         </svg>
       </span>
       <span class="brand-text">
-        <strong>콩케어</strong>
-        <small>신장장애인 생활지원</small>
+        <strong>콩케어 플러스</strong>
+        <small>내 손안의 투석·복지 비서</small>
       </span>
     </a>
     <div class="appbar-actions">
@@ -204,8 +205,9 @@
         <p>병원에 붙은 QR과 같은 주소입니다. 가족·지인 휴대폰에 바로 설치할 수 있고, 앱 버전·개인정보·기준표 출처도 여기서 확인해요.</p>
         <div class="btn-row" style="grid-template-columns:1fr 1fr">
           <button class="btn" type="button" data-act="install-sheet">설치 안내 열기</button>
-          <button class="btn ghost" type="button" data-goto="app">앱 정보 · 공유</button>
+          <button class="btn ghost" type="button" data-goto="app">앱 정보 · 시작 설정</button>
         </div>
+        <button class="btn ghost" type="button" data-act="senior-guide" style="width:100%;margin-top:.55rem">큰 글씨·소리로 설치·AI 안내 듣기</button>
       </div>
     </div>
 
@@ -437,7 +439,7 @@
     <button class="back-btn" type="button" data-goto="home"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-back"/></svg> 홈으로</button>
     <div class="page-head">
       <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-install"/></svg></span>
-      <div><h2>설치 · 공유</h2><p class="ph-sub">병원에 붙은 QR과 같은 주소입니다</p></div>
+      <div><h2>설치 · 공유 · 시작 설정</h2><p class="ph-sub">병원에 붙은 QR과 같은 주소입니다</p></div>
     </div>
     <p class="page-desc">QR을 찍으면 바로 이 화면이 열립니다. 설치하면 인터넷이 느리거나 끊겨도 저장된 내용을 볼 수 있어요.</p>
 
@@ -447,12 +449,37 @@
       <div class="big-qr" id="installQr"></div>
       <div class="url-box" id="installUrlText">https://kongcare.vercel.app/?install=1</div>
       <div class="btn-row">
+        <button class="btn ghost" type="button" id="seniorGuideOpen" data-act="senior-guide"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg> 큰 글씨·소리로 설치·AI 안내 보기</button>
+      </div>
+      <div class="btn-row">
         <button class="btn" type="button" id="installNow">지금 설치하기</button>
         <button class="btn ghost" type="button" id="iosGuide">아이폰 설치 방법 보기</button>
         <button class="btn ghost" type="button" id="shareApp">링크 공유하기 (카톡 등)</button>
         <button class="btn ghost" type="button" id="printQr">QR 인쇄하기</button>
       </div>
       <p class="dev-note">설치 주소는 병원에 배포된 QR과 같은 <b>https://kongcare.vercel.app/?install=1</b> 입니다. 주소는 바뀌지 않아요.</p>
+    </div>
+
+    <div class="panel" id="aiConnectPanel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> 서류·자료 정리를 도울 AI를 함께 연결할까요?</h2>
+      <p class="small">선택은 자유이고 언제든 바꿀 수 있어요. 아무것도 고르지 않으면 <b>콩케어만 단독</b>으로 동작하며 외부 AI·서버로 보내는 데이터가 없어요. 앱을 대신 설치하거나 자동으로 연결하지 않습니다. 연결을 골라도 <b>공식 스토어/안내 링크만 보여 주고</b>, 실제 설치·연결은 사용자가 직접 합니다.</p>
+      <div class="ai-choices" role="radiogroup" aria-label="함께 연결할 AI 선택">
+        <label class="ai-choice" for="aiChoicePickle">
+          <input type="radio" name="aiChoice" id="aiChoicePickle" value="pickle">
+          <span class="ai-choice-body"><strong>① 피클(개인 비서)</strong><small>내 피클이 서류·자료 정리를 도와줘요. 피클 앱 안에서 내가 직접 동의할 때만 연결돼요.</small></span>
+        </label>
+        <label class="ai-choice" for="aiChoiceCarrier">
+          <input type="radio" name="aiChoice" id="aiChoiceCarrier" value="carrier">
+          <span class="ai-choice-body"><strong>② 폰 기본·통신사 AI (모두의 AI 등)</strong><small>폰에 이미 있는 음성 비서나 통신사 AI로 서류·자료 정리를 도와달라고 할 수 있어요.</small></span>
+        </label>
+        <label class="ai-choice" for="aiChoiceStandalone">
+          <input type="radio" name="aiChoice" id="aiChoiceStandalone" value="standalone" checked>
+          <span class="ai-choice-body"><strong>③ 없이 콩케어만 단독 사용</strong><small>외부 AI 연결 없음 · 모든 기록과 대화는 이 기기에만 있어요.</small></span>
+        </label>
+      </div>
+      <div id="aiChoiceDetail" class="ai-detail" aria-live="polite"></div>
+      <div id="aiChoiceLinks" class="ai-links"></div>
+      <p class="small" id="aiChoiceNote">선택한 내용은 이 기기에만 저장되고, 콩케어가 기록을 외부로 자동 전송하지 않아요.</p>
     </div>
 
     <div class="panel">
@@ -470,8 +497,14 @@
     </div>
 
     <div class="panel">
-      <h2><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> 블록(레고) 관리</h2>
-      <p class="small">콩케어는 코어 위에 기능 블록을 조립해 켜고 끌 수 있어요. 모든 블록은 이 기기 안에서만 동작하고 외부로 보내지 않아요.</p>
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg> Scope Lock — 도우미 범위</h2>
+      <p><b>콩케어 플러스(KongCare+)는 신장·투석·신장이식·장애·기초생활 복지·복약 기록·진료실 1장 요약 영역만 다뤄요.</b> 공장·산업·주식·날씨·일반 잡담처럼 무관한 주제는 화면과 아라가 다루지 않고, 범위 밖 질문에는 정중히 콩케어 영역으로 안내해요.</p>
+      <p class="small">이 코어와 CareBlock 블록 구조를 복제하고 도메인·기준표·지식만 바꾸면 제2·제3의 특화 케어블록 앱(예: 당뇨·뇌졸중·재활)을 만들 수 있어요.</p>
+    </div>
+
+    <div class="panel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> CareBlock — 블록(레고) 관리</h2>
+      <p class="small">콩케어 플러스(KongCare+)는 확장형 레고 블록 엔진 <b>CareBlock</b> 위에 기능 블록을 조립해 켜고 끌 수 있어요. 모든 블록은 이 기기 안에서만 동작하고 외부로 보내지 않아요.</p>
       <div id="blockManager" class="block-list"></div>
     </div>
 
@@ -548,7 +581,7 @@
       <input id="araInput" type="text" placeholder="아라에게 물어보세요 (예: 서류 뭐 필요해?)" aria-label="아라에게 질문 입력">
       <button type="submit" aria-label="질문 보내기"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></button>
     </form>
-    <p class="ara-foot">아라는 AI 보조 도우미이며 의료 진단·처방·수치 판정이 아닙니다. 최종 판정은 복지로·주민센터(129)에서 확인하세요.</p>
+    <p class="ara-foot">아라는 신장·투석·장애·기초 복지·복약·진료 요약 영역의 AI 보조 도우미이며 의료 진단·처방·수치 판정이 아닙니다. 최종 판정은 복지로·주민센터(129)에서 확인하세요.</p>
   </div>
 </div>
 
@@ -566,9 +599,48 @@
   </div>
 </div>
 
+<!-- ===== 어르신 친화 큰 글씨·고대비·소리 안내 (설치·AI 연결) ===== -->
+<div class="senior-back" id="seniorBack" data-open="0" aria-hidden="true">
+  <div class="senior-card" role="dialog" aria-modal="true" aria-labelledby="seniorTitle">
+    <div class="senior-top">
+      <span class="senior-badge">큰 글씨 · 고대비 안내</span>
+      <button type="button" class="senior-close" id="seniorClose" aria-label="큰 글씨 안내 닫기">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <h2 id="seniorTitle">콩케어 플러스, 홈 화면에 넣을까요?</h2>
+    <p class="senior-lead">폰 홈 화면에 넣으면 앱처럼 한 번에 열려요. 인터넷이 느려도 저장해 둔 내용을 볼 수 있어요.</p>
+    <p class="senior-note">웹 앱이라 자동으로 설치되지는 않아요. 아래 버튼을 누르면 설치 화면을 가장 크게 열어 드려요.</p>
+    <button type="button" class="senior-tts" id="seniorTtsInstall"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg> 소리로 듣기 — 설치 안내 읽어주기</button>
+    <p class="senior-speaking" id="seniorSpeaking" aria-live="polite"></p>
+    <button type="button" class="senior-btn primary" id="seniorInstallYes">예, 바로 설치 화면 열기</button>
+    <button type="button" class="senior-btn ghost" id="seniorSkip">직접 할게요 · 건너뛰기</button>
+
+    <hr class="senior-hr">
+    <h3 class="senior-subtitle">서류 정리를 도와주는 AI를 함께 쓸까요?</h3>
+    <p class="senior-lead">안 골라도 돼요. 아무것도 고르지 않으면 콩케어만 단독으로 써요.</p>
+    <button type="button" class="senior-tts" id="seniorTtsAi"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg> 소리로 듣기 — AI 연결 안내 읽어주기</button>
+    <label class="senior-choice" for="seniorAiPickle">
+      <input type="radio" name="aiChoiceSenior" id="seniorAiPickle" value="pickle">
+      <span><b>① 피클(개인 비서)</b><small>피클 앱에서 내가 직접 동의할 때만 연결돼요.</small></span>
+    </label>
+    <label class="senior-choice" for="seniorAiCarrier">
+      <input type="radio" name="aiChoiceSenior" id="seniorAiCarrier" value="carrier">
+      <span><b>② 폰 기본·통신사 AI (모두의 AI 등)</b><small>폰에 이미 있는 AI를 그대로 써도 돼요.</small></span>
+    </label>
+    <label class="senior-choice" for="seniorAiStandalone">
+      <input type="radio" name="aiChoiceSenior" id="seniorAiStandalone" value="standalone" checked>
+      <span><b>③ 없이 콩케어만 단독 사용</b><small>외부로 보내는 것이 없어요.</small></span>
+    </label>
+    <div id="seniorAiDetail" class="senior-ai-detail" aria-live="polite"></div>
+    <div id="seniorAiLinks" class="senior-ai-links"></div>
+    <p class="senior-note">웹 보안상 앱이 몰래 다른 앱을 설치할 수 없어요. 여기서는 공식 스토어로 가는 길만 크게 열어 드려요. 설치와 연결은 내가 직접 누를 때만 이뤄져요.</p>
+  </div>
+</div>
+
 <!-- 인쇄용 -->
 <div id="printArea">
-  <h1>콩케어 — 홈 화면에 추가</h1>
+  <h1>콩케어 플러스 (KongCare+) — 홈 화면에 추가</h1>
   <div id="printQrMount"></div>
   <p>https://kongcare.vercel.app/?install=1</p>
   <p class="small">휴대폰 카메라로 QR을 찍으면 설치 안내가 바로 열립니다.</p>

@@ -206,6 +206,12 @@ def check_manifest():
         fail("manifest.webmanifest: scope 는 '/' 또는 './' 여야 합니다")
     if manifest.get("display") not in ("standalone", "fullscreen", "minimal-ui"):
         fail("manifest.webmanifest: display 가 설치형이 아닙니다")
+    if "콩케어 플러스" not in manifest.get("name", "") or "KongCare+" not in manifest.get("name", ""):
+        fail("manifest.webmanifest: 공식 이름 '콩케어 플러스 (KongCare+)' 가 name 에 없습니다")
+    if "콩케어+" not in manifest.get("short_name", ""):
+        fail("manifest.webmanifest: short_name 이 '콩케어+' 가 아닙니다")
+    if "내 손안의 투석·복지 비서" not in manifest.get("description", ""):
+        fail("manifest.webmanifest: 슬로건 '내 손안의 투석·복지 비서' 가 description 에 없습니다")
     icons = manifest.get("icons", [])
     purposes = " ".join(i.get("purpose", "any") for i in icons)
     if "maskable" not in purposes:
@@ -238,11 +244,28 @@ def check_html(info, rules, knowledge):
     for u in set(re.findall(r"https://[^\"'\s]*\?install=1", combined)):
         if u != INSTALL_URL:
             fail(f"index.html: QR 주소가 다른 도메인으로 바뀌었습니다 — {u}")
+    if html.count('name="aiChoice"') != 3:
+        fail("index.html: 선택형 AI 연결 라디오(name=\"aiChoice\") 3개가 아닙니다")
+    if html.count('name="aiChoiceSenior"') != 3:
+        fail("index.html: 큰 글씨 안내 AI 선택 라디오(name=\"aiChoiceSenior\") 3개가 아닙니다")
+    for rid in ("aiChoicePickle", "aiChoiceCarrier", "aiChoiceStandalone"):
+        if ('id="' + rid + '"') not in html:
+            fail(f"index.html: AI 연결 선택 {rid} 가 없습니다")
     for need in (
         'rel="manifest"', "manifest.webmanifest", "serviceWorker", "sw.js", "vendor/qrcode.js",
         "data/info.json", "data/welfare_rules.json", "data/ara_knowledge.json",
         "beforeinstallprompt", "apple-touch-icon", "assets/styles.css", "js/core.js", "js/app.js", "js/ara.js", "js/calculator.js",
         "KongCareCore", "blockManager",
+        "콩케어 플러스", "KongCare+", "내 손안의 투석·복지 비서", "CareBlock",
+        "Scope Lock", "영역만 다뤄요", "특화 케어블록",
+        "서류·자료 정리를 도울 AI를 함께 연결할까요?", "피클(개인 비서)",
+        "폰 기본·통신사 AI", "모두의 AI", "없이 콩케어만 단독 사용",
+        "play.google.com/store/search", "apps.apple.com/kr/search",
+        "큰 글씨 · 고대비 안내", "콩케어 플러스, 홈 화면에 넣을까요?",
+        "예, 바로 설치 화면 열기", "직접 할게요 · 건너뛰기", "소리로 듣기",
+        "speechSynthesis", "SpeechSynthesisUtterance",
+        "서류 정리를 도와주는 AI를 함께 쓸까요?",
+        "웹 보안상 앱이 몰래 다른 앱을 설치할 수 없어요",
     ):
         if need not in combined:
             fail(f"index.html/js: '{need}' 가 없습니다")
@@ -479,6 +502,24 @@ def check_knowledge(info, rules):
     return kn
 
 
+def check_ara_scope():
+    k = load_json("data/ara_knowledge.json")
+    if not k:
+        return
+    sc = k.get("scope") or {}
+    for key in ("domain", "outPattern", "allowPattern", "reply"):
+        if not sc.get(key):
+            fail(f"data/ara_knowledge.json: scope.{key} 가 없습니다")
+    for word in ("공장", "주식", "날씨"):
+        if word not in (sc.get("outPattern") or ""):
+            fail(f"data/ara_knowledge.json: scope.outPattern 에 '{word}' 가 없습니다")
+    for word in ("투석", "장애", "복지"):
+        if word not in (sc.get("allowPattern") or ""):
+            fail(f"data/ara_knowledge.json: scope.allowPattern 에 '{word}' 가 없습니다")
+    if "영역만" not in (sc.get("reply") or ""):
+        fail("data/ara_knowledge.json: scope.reply 에 범위 안내 문구가 없습니다")
+
+
 def check_blocks(info, rules):
     manifest = load_json("blocks/manifest.json")
     if not manifest:
@@ -486,6 +527,14 @@ def check_blocks(info, rules):
     for key in ("schemaVersion", "core", "blocks"):
         if not manifest.get(key):
             fail(f"blocks/manifest.json: {key} 가 없습니다")
+    core_meta = manifest.get("core") or {}
+    if core_meta.get("name") != "CareBlock":
+        fail("blocks/manifest.json: core.name 이 블록 엔진명 'CareBlock' 이 아닙니다")
+    scope_meta = core_meta.get("scope") or {}
+    if not all(k in (scope_meta.get("domain") or "") for k in ("신장", "투석", "복약", "진료")):
+        fail("blocks/manifest.json: core.scope.domain 에 신장·투석·복약·진료 영역이 없습니다")
+    if "outOfScope" not in scope_meta or "cloneNote" not in scope_meta:
+        fail("blocks/manifest.json: core.scope.outOfScope/cloneNote 가 없습니다")
     blocks = manifest.get("blocks", [])
     ids = [b.get("id") for b in blocks]
     for need in ("welfare-calc", "ara-ai", "hospital-link", "medication", "lifestyle-trends"):
@@ -574,6 +623,7 @@ def main():
     rules = check_rules(info)
     knowledge = check_knowledge(info, rules)
     manifest = check_blocks(info, rules)
+    check_ara_scope()
     check_version_and_sw(info)
     check_manifest()
     check_html(info, rules, knowledge)

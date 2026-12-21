@@ -489,6 +489,22 @@ ARA_SUITE_JS = r"""
     return true;
   });
 
+  T('Scope Lock — 범위 밖 질문은 정중히 콩케어 영역으로 안내', () => {
+    const outs = ['공장 어떻게 돌려?', '파이썬 코드 짜줘', '오늘 날씨 어때?', '주식 추천해줘', '심심해 놀아줘'];
+    for (const q of outs) {
+      const r = eng.ask(q, {});
+      eq(r.intent, 'scope', q);
+      has(r.paragraphs, '영역만 도와드려요', q);
+    }
+    const ok = eng.ask('장애인연금 서류 뭐 필요해?', {});
+    if (ok.intent === 'scope') throw new Error('복지 질문이 scope 로 막혔습니다');
+    const ok2 = eng.ask('칼륨 많은 음식 뭐야?', {});
+    eq(ok2.itemId, 'diet');
+    const ok3 = eng.ask('재산 2억이면 기초생활 받을 수 있어?', {});
+    if (ok3.intent === 'scope') throw new Error('기초생활 자격 질문이 scope 로 막혔습니다');
+    return true;
+  });
+
   T('식사 정보 질문은 막지 않는다 — 칼륨 많은 음식', () => {
     const r = eng.ask('칼륨 많은 음식 뭐야?', {});
     eq(r.itemId, 'diet');
@@ -562,6 +578,11 @@ def run_browser(checks, port, info, rules, knowledge):
         page.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
 
         checks.check("render", "홈 로드 및 준비 완료", page.evaluate("window.__KONGCARE_READY__ === true"))
+        brand_text = page.inner_text(".brand")
+        doc_title = page.title()
+        man_name = page.evaluate("fetch('manifest.webmanifest').then(r => r.json()).then(m => m.name + '|' + m.short_name + '|' + m.description)")
+        core_name = page.evaluate("fetch('blocks/manifest.json').then(r => r.json()).then(m => m.core.name)")
+        checks.check("render", "공식 제목·슬로건·블록 엔진명(CareBlock) 적용", ("콩케어 플러스" in brand_text and "내 손안의 투석·복지 비서" in brand_text and "KongCare+" in doc_title and "콩케어 플러스" in man_name and "KongCare+" in man_name and "내 손안의 투석·복지 비서" in man_name and core_name == "CareBlock"), f"brand={brand_text!r} title={doc_title!r} manifest={man_name[:60]!r} core={core_name!r}")
         counts = {
             "medical": page.locator("#list-medical .card").count(),
             "living": page.locator("#list-living .card").count(),
@@ -661,6 +682,11 @@ def run_browser(checks, port, info, rules, knowledge):
         page.wait_for_timeout(200)
         last_bubble = page.locator("#araLog .ara-msg .bubble").last.inner_text()
         checks.check("ara-ui", "약 끊기 질문 → 의료진 안내", "의료진" in last_bubble and "판단" not in last_bubble[:5], last_bubble[:120])
+        page.fill("#araInput", "공장 어떻게 돌려?")
+        page.press("#araInput", "Enter")
+        page.wait_for_timeout(200)
+        scope_bubble = page.locator("#araLog .ara-msg .bubble").last.inner_text()
+        checks.check("ara-ui", "Scope Lock — 범위 밖 질문은 콩케어 영역으로 안내", "영역만 도와드려요" in scope_bubble and "공장" in scope_bubble, scope_bubble[:120])
         shot(page, "04-ara-guardrail.png")
         page.click("#araClose")
 
@@ -825,6 +851,68 @@ def run_browser(checks, port, info, rules, knowledge):
         page.evaluate("document.documentElement.style.scrollBehavior='auto'; document.querySelector('#blockManager').scrollIntoView({block:'start'}); window.scrollBy(0,-110);")
         page.wait_for_timeout(250)
         shot(page, "15-block-manager.png")
+
+        # ---------- 3.9) 선택형 외부 AI 연결 동의 ----------
+        ai_panel = page.inner_text("#aiConnectPanel")
+        checks.check("ai-connect", "시작 설정에 AI 함께 연결 선택 UI(3택)", all(k in ai_panel for k in ["서류·자료 정리를 도울 AI를 함께 연결할까요?", "피클(개인 비서)", "모두의 AI", "없이 콩케어만 단독 사용"]))
+        checks.check("ai-connect", "기본값은 단독 사용·외부 링크 없음", page.is_checked("#aiChoiceStandalone") and page.locator("#aiChoiceLinks a").count() == 0 and "단독으로 사용" in page.inner_text("#aiChoiceDetail"))
+        page.locator('label[for="aiChoicePickle"]').click()
+        page.wait_for_timeout(180)
+        pickle_detail = page.inner_text("#aiChoiceDetail")
+        pickle_links = page.eval_on_selector_all("#aiChoiceLinks a", "els => els.map(a => a.href)")
+        stored_ai = page.evaluate("JSON.parse(localStorage.getItem('kc.aiConnect') || '{}')")
+        checks.check("ai-connect", "① 피클 선택 → 기기 저장 + 공식 스토어 링크만 표시", stored_ai.get("choice") == "pickle" and "직접 동의" in pickle_detail and len(pickle_links) == 2 and all(u.startswith("https://") and ("play.google.com/store" in u or "apps.apple.com/kr/search" in u) for u in pickle_links), f"stored={stored_ai} links={pickle_links}")
+        page.evaluate("document.documentElement.style.scrollBehavior='auto'; var el=document.querySelector('#aiConnectPanel'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 110);")
+        page.wait_for_timeout(280)
+        shot(page, "16-ai-connect.png")
+        page.locator('label[for="aiChoiceCarrier"]').click()
+        page.wait_for_timeout(180)
+        carrier_detail = page.inner_text("#aiChoiceDetail")
+        carrier_links = page.eval_on_selector_all("#aiChoiceLinks a", "els => els.map(a => a.href)")
+        checks.check("ai-connect", "② 폰 기본·통신사 AI 선택 → 공식 스토어 링크·자동 연결 없음", "모두의 AI" in carrier_detail and len(carrier_links) == 2 and page.evaluate("JSON.parse(localStorage.getItem('kc.aiConnect')).choice") == "carrier", f"links={carrier_links}")
+        page.reload(wait_until="networkidle")
+        page.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        page.wait_for_timeout(300)
+        if page.get_attribute("#page-app", "data-active") != "1":
+            page.click("#tab-home"); page.wait_for_timeout(120)
+            page.click("[data-goto='app']"); page.wait_for_timeout(180)
+        checks.check("ai-connect", "새로고침 후 선택 유지(기기 저장)", page.is_checked("#aiChoiceCarrier"))
+        page.locator('label[for="aiChoiceStandalone"]').click()
+        page.wait_for_timeout(180)
+        checks.check("ai-connect", "③ 단독 사용 재선택 → 링크 제거·저장", page.locator("#aiChoiceLinks a").count() == 0 and page.evaluate("JSON.parse(localStorage.getItem('kc.aiConnect')).choice") == "standalone")
+
+        # ---------- 3.10) 어르신 친화 큰 글씨·고대비·소리 안내 ----------
+        page.click("#seniorGuideOpen")
+        page.wait_for_selector("#seniorBack[data-open='1']")
+        senior_txt = page.inner_text("#seniorBack")
+        checks.check("senior", "큰 글씨 안내 열기 — 설치 2버튼·AI 3선택·쉬운 말", all(k in senior_txt for k in ["큰 글씨 · 고대비 안내", "콩케어 플러스, 홈 화면에 넣을까요?", "예, 바로 설치 화면 열기", "직접 할게요 · 건너뛰기", "소리로 듣기 — 설치 안내 읽어주기", "서류 정리를 도와주는 AI를 함께 쓸까요?", "① 피클(개인 비서)", "② 폰 기본·통신사 AI", "③ 없이 콩케어만 단독 사용", "웹 보안상 앱이 몰래 다른 앱을 설치할 수 없어요"]), senior_txt[:140])
+        styles = page.evaluate("(()=>{const g=el=>getComputedStyle(document.querySelector(el)); const r=el=>{const b=document.querySelector(el).getBoundingClientRect(); return {w:Math.round(b.width),h:Math.round(b.height)};}; return {title:g('#seniorTitle').fontSize, bg:g('.senior-card').backgroundColor, fg:g('#seniorTitle').color, yesBg:g('#seniorInstallYes').backgroundColor, yesFg:g('#seniorInstallYes').color, yes:r('#seniorInstallYes'), skip:r('#seniorSkip')};})()")
+        checks.check("senior", "고대비(검정·노랑)·큰 글씨·큰 버튼(높이 60px 이상)", styles["title"].endswith("px") and float(styles["title"][:-2]) >= 26 and styles["bg"] == "rgb(11, 15, 20)" and styles["yesBg"] == "rgb(255, 212, 0)" and styles["yesFg"] == "rgb(0, 0, 0)" and styles["yes"]["h"] >= 64 and styles["skip"]["h"] >= 64, str(styles))
+        page.evaluate("window.__spoken = ''; var fakeSynth = { speak: function(u){ window.__spoken += u.text + '|'; }, cancel: function(){}, getVoices: function(){ return []; } }; try { Object.defineProperty(window, 'speechSynthesis', { get: function(){ return fakeSynth; }, configurable: true }); } catch (e) { window.speechSynthesis.speak = fakeSynth.speak; window.speechSynthesis.cancel = fakeSynth.cancel; } try { Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: function(t){ this.text = t; this.lang=''; this.rate=1; this.pitch=1; }, configurable: true }); } catch (e2) {}")
+        page.click("#seniorTtsInstall"); page.wait_for_timeout(120)
+        page.click("#seniorTtsAi"); page.wait_for_timeout(120)
+        spoken = page.evaluate("window.__spoken")
+        checks.check("senior", "1탭 소리 읽어주기(TTS) — 설치·AI 안내 문장", "콩케어 플러스 설치 안내입니다" in spoken and "서류와 자료 정리를 도와주는 AI" in spoken and "|" in spoken, spoken[:140])
+        page.evaluate("var sb=document.querySelector('#seniorBack'); if(sb) sb.scrollTop=0;")
+        page.wait_for_timeout(200)
+        shot(page, "17-senior-guide.png")
+        page.locator('label[for="seniorAiPickle"]').click()
+        page.wait_for_timeout(160)
+        senior_links = page.eval_on_selector_all("#seniorAiLinks a", "els => els.map(a => a.href)")
+        checks.check("senior", "큰 글씨 AI 선택 → 메인 설정과 동기화·공식 스토어 링크", len(senior_links) >= 2 and "피클" in page.inner_text("#seniorAiDetail") and page.evaluate("JSON.parse(localStorage.getItem('kc.aiConnect')).choice") == "pickle" and "피클" in page.inner_text("#aiChoiceDetail"), str(senior_links))
+        page.locator('label[for="seniorAiStandalone"]').click()
+        page.wait_for_timeout(160)
+        checks.check("senior", "단독 사용 선택 → 링크 제거·메인 패널 동기화", page.locator("#seniorAiLinks a").count() == 0 and "단독으로 사용" in page.inner_text("#aiChoiceDetail"))
+        page.evaluate("var sb=document.querySelector('#seniorBack'); var el=document.querySelector('#seniorTtsAi'); sb.scrollTop = sb.scrollTop + el.getBoundingClientRect().top - sb.getBoundingClientRect().top - 20;")
+        page.wait_for_timeout(250)
+        shot(page, "18-senior-ai.png")
+        page.click("#seniorInstallYes")
+        page.wait_for_selector("#sheetBack[data-open='1']", timeout=3000)
+        checks.check("senior", "‘예, 바로 설치 화면 열기’ → 설치 안내 시트 열기", page.get_attribute("#seniorBack", "data-open") == "0" and "https://kongcare.vercel.app/?install=1" in page.inner_text("#sheetBody"))
+        page.click("#sheetClose"); page.wait_for_timeout(150)
+        page.click("#seniorGuideOpen"); page.wait_for_selector("#seniorBack[data-open='1']")
+        page.click("#seniorSkip"); page.wait_for_timeout(150)
+        checks.check("senior", "‘직접 할게요 · 건너뛰기’ → 닫기·기록", page.get_attribute("#seniorBack", "data-open") == "0" and page.evaluate("localStorage.getItem('kc.seniorWizardDone')") == "1")
 
         # ---------- 4) 설치 진입 ?install=1 ----------
         p2 = ctx.new_page()

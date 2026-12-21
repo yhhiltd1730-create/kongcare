@@ -11,7 +11,7 @@
   var LS = {
     font: 'kc.font', contrast: 'kc.contrast', info: 'kc.info', news: 'kc.news',
     rules: 'kc.rules', araKnowledge: 'kc.ara', infoVer: 'kc.infoVer',
-    installClosed: 'kc.installBarClosed', tab: 'kc.tab'
+    installClosed: 'kc.installBarClosed', tab: 'kc.tab', aiConnect: 'kc.aiConnect'
   };
   var TAB_ORDER = ['home', 'medical', 'living', 'transport', 'care', 'hospital', 'calc', 'app'];
   var CAT_PAGES = { medical: 'list-medical', living: 'list-living', transport: 'list-transport', care: 'list-care', health: 'list-health' };
@@ -184,8 +184,12 @@
     var b = $(id || '#sheetBack');
     return !!b && b.getAttribute('data-open') === '1';
   }
+  function isSeniorOpen() {
+    var elx = document.getElementById('seniorBack');
+    return !!(elx && elx.getAttribute('data-open') === '1');
+  }
   function lockBody() {
-    document.body.style.overflow = (isAraOpen() || isSheetOpen('#sheetBack')) ? 'hidden' : '';
+    document.body.style.overflow = (isAraOpen() || isSheetOpen('#sheetBack') || isSeniorOpen()) ? 'hidden' : '';
   }
   function openSheet(title, nodes, mode) {
     state.sheetMode = mode || null;
@@ -823,6 +827,146 @@
     renderRuleInfo();
   }
 
+  /* ===== 선택형 외부 AI 연결 동의 (사용자가 고른 항목만 공식 스토어/안내 링크 표시) ===== */
+  var AI_CHOICE_INFO = {
+    standalone: {
+      detail: '지금은 콩케어만 단독으로 사용해요. 외부 AI·서버로 보내는 기록과 대화가 없어요.',
+      links: []
+    },
+    pickle: {
+      detail: '① 피클(개인 비서)을 함께 쓰기로 골랐어요. 아래 공식 스토어에서 피클 앱을 확인한 뒤, 피클 앱 안의 연결 화면에서 내가 직접 동의해야 연결돼요. 콩케어는 이 선택만으로 어떤 기록도 피클이나 외부로 보내지 않고, 앱을 대신 설치하지도 않아요.',
+      links: [
+        { label: '공식 스토어(Android)에서 ‘피클’ 찾기', href: 'https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps' },
+        { label: '공식 스토어(iPhone)에서 ‘피클’ 찾기', href: 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C' }
+      ]
+    },
+    carrier: {
+      detail: '② 폰 기본·통신사 AI(모두의 AI·에이닷 등)를 함께 쓰기로 골랐어요. 아래 공식 스토어에서 앱이 있는지 직접 확인하거나, 폰 설정의 기본 음성 비서를 그대로 쓰세요. 콩케어는 자동 설치·연결·전송을 하지 않아요.',
+      links: [
+        { label: '공식 스토어(Android)에서 ‘모두의 AI’ 찾기', href: 'https://play.google.com/store/search?q=%EB%AA%A8%EB%91%90%EC%9D%98%20AI&c=apps' },
+        { label: '공식 스토어(iPhone)에서 ‘모두의 AI’ 찾기', href: 'https://apps.apple.com/kr/search?term=%EB%AA%A8%EB%91%90%EC%9D%98%20AI' }
+      ]
+    }
+  };
+  function renderAiChoice(choice) {
+    if (!AI_CHOICE_INFO[choice]) choice = 'standalone';
+    var info = AI_CHOICE_INFO[choice];
+    var detail = $('#aiChoiceDetail');
+    if (detail) detail.textContent = info.detail;
+    var links = $('#aiChoiceLinks');
+    if (links) {
+      clearNode(links);
+      info.links.forEach(function (l) {
+        links.appendChild(el('a', { class: 'btn ghost', href: l.href, target: '_blank', rel: 'noopener noreferrer' }, [
+          el('span', { text: l.label }),
+          el('span', { class: 'go', 'aria-hidden': 'true', text: '↗' })
+        ]));
+      });
+      if (info.links.length) {
+        links.appendChild(el('p', { class: 'f-hint', text: '공식 스토어 검색 페이지로 새 창에서 열립니다 · 설치와 연결은 사용자가 직접 결정해요.' }));
+      }
+    }
+    // 어르신 친화 큰 글씨 안내에도 같은 선택·안내 반영
+    var sDetail = $('#seniorAiDetail');
+    if (sDetail) sDetail.textContent = info.links.length ? info.detail : '콩케어만 단독으로 사용해요. 외부 AI로 보내는 기록이 없어요.';
+    var sLinks = $('#seniorAiLinks');
+    if (sLinks) {
+      clearNode(sLinks);
+      info.links.forEach(function (l) {
+        sLinks.appendChild(el('a', { class: 'senior-link', href: l.href, target: '_blank', rel: 'noopener noreferrer' }, [l.label + ' ↗']));
+      });
+    }
+    $all('input[name="aiChoice"], input[name="aiChoiceSenior"]').forEach(function (radio) {
+      if (radio.value === choice) radio.checked = true;
+    });
+  }
+  function loadAiChoice() {
+    try {
+      var raw = store(LS.aiConnect);
+      if (!raw) return 'standalone';
+      var obj = JSON.parse(raw);
+      return (obj && AI_CHOICE_INFO[obj.choice]) ? obj.choice : 'standalone';
+    } catch (e) { return 'standalone'; }
+  }
+  function saveAiChoice(choice) {
+    try { store(LS.aiConnect, JSON.stringify({ choice: choice, savedAt: new Date().toISOString(), consented: choice !== 'standalone' })); } catch (e) { /* ignore */ }
+  }
+  function applyAiChoice(choice, opts) {
+    if (!AI_CHOICE_INFO[choice]) choice = 'standalone';
+    saveAiChoice(choice);
+    renderAiChoice(choice);
+    if (!(opts && opts.silent)) {
+      toast(choice === 'standalone' ? '콩케어만 단독으로 사용해요' : '선택을 저장했어요 · 공식 스토어에서 직접 확인하세요');
+    }
+  }
+  function initAiChoice() {
+    var current = loadAiChoice();
+    $all('input[name="aiChoice"], input[name="aiChoiceSenior"]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        if (!radio.checked) return;
+        applyAiChoice(radio.value);
+      });
+    });
+    renderAiChoice(current);
+  }
+
+  /* ===== 어르신 친화 큰 글씨·고대비·소리 안내 (설치·AI 연결) ===== */
+  var SENIOR_SCRIPT_INSTALL = '콩케어 플러스 설치 안내입니다. 폰 홈 화면에 넣으면 앱처럼 한 번에 열려요. 예, 바로 설치 화면 열기를 누르면 설치 화면이 크게 열립니다. 혼자 하기 어려우면 직접 할게요 건너뛰기를 누르세요. 웹 앱이라 자동으로 설치되지는 않아요.';
+  var SENIOR_SCRIPT_AI = '서류와 자료 정리를 도와주는 AI를 함께 연결할 수 있어요. 피클, 폰 기본이나 통신사 AI, 또는 콩케어만 단독으로 쓸 수 있어요. 아무것도 고르지 않으면 콩케어만 단독으로 쓰게 돼요. 고른 다음에도 내가 직접 눌러야 연결돼요.';
+  var seniorLastFocus = null;
+  function seniorSpeak(text, btnId) {
+    var status = $('#seniorSpeaking');
+    var btn = $('#' + btnId);
+    var synth = window.speechSynthesis;
+    if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
+      toast('이 브라우저는 소리 읽기를 지원하지 않아요. 큰 글씨를 천천히 읽어 주세요.');
+      return false;
+    }
+    try { synth.cancel(); } catch (e) { /* ignore */ }
+    var utter = new window.SpeechSynthesisUtterance(text);
+    utter.lang = 'ko-KR';
+    utter.rate = 0.86;
+    utter.pitch = 1;
+    var reset = function () {
+      if (status) status.textContent = '';
+      if (btn) btn.classList.remove('speaking');
+    };
+    utter.onend = reset;
+    utter.onerror = reset;
+    if (status) status.textContent = '읽는 중이에요… 소리를 켜 주세요';
+    if (btn) btn.classList.add('speaking');
+    try { synth.speak(utter); } catch (e) { reset(); toast('소리 읽기를 시작하지 못했어요'); return false; }
+    return true;
+  }
+  function openSeniorGuide(focusAi) {
+    seniorLastFocus = document.activeElement;
+    var back = $('#seniorBack');
+    if (!back) return;
+    renderAiChoice(loadAiChoice());
+    back.setAttribute('data-open', '1');
+    back.setAttribute('aria-hidden', 'false');
+    lockBody();
+    if (focusAi) {
+      var sec = $('#seniorTtsAi');
+      if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: 'start' });
+    }
+    var closeBtn = $('#seniorClose');
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeSeniorGuide() {
+    var back = $('#seniorBack');
+    if (!back) return;
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+    var speaking = $all('#seniorBack .senior-tts.speaking');
+    speaking.forEach(function (b) { b.classList.remove('speaking'); });
+    var status = $('#seniorSpeaking');
+    if (status) status.textContent = '';
+    back.setAttribute('data-open', '0');
+    back.setAttribute('aria-hidden', 'true');
+    lockBody();
+    if (seniorLastFocus && seniorLastFocus.focus) { try { seniorLastFocus.focus(); } catch (e) { /* ignore */ } }
+  }
+
   function buildApi() {
     return {
       $: $, $all: $all, el: el, icon: icon, clearNode: clearNode, toast: toast, store: store,
@@ -880,10 +1024,26 @@
     });
     $('#sheetClose').addEventListener('click', closeSheet);
     $('#sheetBack').addEventListener('click', function (e) { if (e.target === $('#sheetBack')) closeSheet(); });
+    $('#seniorClose').addEventListener('click', closeSeniorGuide);
+    $('#seniorBack').addEventListener('click', function (e) { if (e.target === $('#seniorBack')) closeSeniorGuide(); });
+    $('#seniorTtsInstall').addEventListener('click', function () { seniorSpeak(SENIOR_SCRIPT_INSTALL, 'seniorTtsInstall'); });
+    $('#seniorTtsAi').addEventListener('click', function () { seniorSpeak(SENIOR_SCRIPT_AI, 'seniorTtsAi'); });
+    $('#seniorSkip').addEventListener('click', function () {
+      store('kc.seniorWizardDone', '1');
+      closeSeniorGuide();
+      toast('괜찮아요. 필요할 때 앱 정보에서 다시 열 수 있어요');
+    });
+    $('#seniorInstallYes').addEventListener('click', function () {
+      store('kc.seniorWizardDone', '1');
+      closeSeniorGuide();
+      if (isStandalone()) { toast('이미 홈 화면에 설치되어 있어요'); return; }
+      showInstallSheet('senior');
+    });
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (isAraOpen()) closeAra();
+        if (isSeniorOpen()) closeSeniorGuide();
+        else if (isAraOpen()) closeAra();
         else if (isSheetOpen('#sheetBack')) closeSheet();
         return;
       }
@@ -943,6 +1103,7 @@
         if (a === 'copy-install') { copyText(INSTALL_URL, '설치 주소를 복사했습니다.'); return; }
         if (a === 'share-install') { shareLink(INSTALL_URL, '콩케어 설치 링크'); return; }
         if (a === 'install-sheet') { showInstallSheet('home-card'); return; }
+        if (a === 'senior-guide') { openSeniorGuide(false); return; }
         if (a === 'goto-tab') { setTab(actEl.getAttribute('data-target')); return; }
       }
       var goto = t.closest('[data-goto]');
@@ -1060,6 +1221,7 @@
     renderAll();
     if (window.KongCareCore) await KongCareCore.init(api);
     renderBlockManager();
+    initAiChoice();
     if (state.activeTab === 'hospital') syncHospitalSub();
     if (state.activeTab === 'calc') selectHospitalSub(state.hospitalSub, { silent: true });
 

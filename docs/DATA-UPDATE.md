@@ -112,3 +112,11 @@ python3 tests/test_v3.py            # 자체 시험 70개 (+ 화면 캡처·영�
 - 생활 추이 그래프는 기준선·정상 범위·위험 색을 넣지 않고 입력값의 변화만 그립니다.
 - 복약 기록은 사용자가 적은 글자만 저장·표시합니다.
 - 병원·약국 서버(EMR·조제 시스템)와 자동으로 통신하는 코드를 넣지 않습니다. 병원 제시는 화면·오프라인 QR·인쇄로만 합니다.
+
+## 10. 공식 이름·Scope Lock·외부 AI 선택·큰 글씨 안내
+
+- 공식 표기: **콩케어 플러스 (KongCare+)** / **내 손안의 투석·복지 비서** / 블록 엔진 **CareBlock**. `verify.py`가 index·manifest·blocks/manifest를 검사합니다.
+- **Scope Lock**: `data/ara_knowledge.json`의 `scope`(outPattern/allowPattern/reply)를 약화하지 않습니다. 새 복지 항목을 넣으면 allowPattern에 관련 낱말을 추가하고, `blocks/manifest.json` core.scope.domain은 유지합니다.
+- **선택형 외부 AI**: `#aiConnectPanel`의 3택(피클/폰 기본·통신사 AI/단독). 기본값 단독(`kc.aiConnect.choice = 'standalone'`). 선택 시에만 공식 스토어 검색 링크 표시, 자동 설치·연결·전송 금지.
+- **어르신 큰 글씨 안내**: `#seniorBack` — 큰 글씨·고대비·1탭 TTS(`speechSynthesis`)·2버튼(“예, 바로 설치 화면 열기” / “직접 할게요 · 건너뛰기”). 웹 보안상 자동 설치 불가 문구 유지.
+- 테스트 기준: `python3 tests/test_v3.py` 106/106 PASS, RED 변이 6/6. 화면 캡처 18장.
