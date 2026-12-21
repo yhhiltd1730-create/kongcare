@@ -22,6 +22,7 @@
     { "name": "내 지원금 계산", "short_name": "계산기", "url": "./?tab=calc", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "의료비 지원", "short_name": "의료비", "url": "./?tab=medical", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "생활비 감면", "short_name": "생활비", "url": "./?tab=living", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "가족 초대·보호자 모드", "short_name": "가족", "url": "./?role=family", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "설치·공유", "short_name": "설치", "url": "./?install=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

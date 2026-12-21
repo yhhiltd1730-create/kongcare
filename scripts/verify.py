@@ -182,9 +182,10 @@ def check_version_and_sw(info):
         pre_text = pre.group(1)
         for asset in (
             "index.html", "manifest.webmanifest", "version.json", "assets/styles.css",
-            "js/core.js", "js/app.js", "js/ara.js", "js/calculator.js",
+            "js/core.js", "js/family.js", "js/app.js", "js/ara.js", "js/calculator.js",
             "blocks/manifest.json",
             "data/info.json", "data/news.json", "data/welfare_rules.json", "data/ara_knowledge.json",
+            "data/hospitals.json",
             "vendor/qrcode.js",
         ):
             if f"'{asset}'" not in pre_text:
@@ -236,9 +237,10 @@ def check_manifest():
 def check_html(info, rules, knowledge):
     html = read_text("index.html")
     app = read_text("js/app.js")
+    family = read_text("js/family.js")
     if not html or not app:
         return
-    combined = html + "\n" + app
+    combined = html + "\n" + app + "\n" + family
     if INSTALL_URL not in html:
         fail(f"index.html: 설치 QR 주소({INSTALL_URL})가 사라졌습니다")
     for u in set(re.findall(r"https://[^\"'\s]*\?install=1", combined)):
@@ -266,9 +268,27 @@ def check_html(info, rules, knowledge):
         "speechSynthesis", "SpeechSynthesisUtterance",
         "서류 정리를 도와주는 AI를 함께 쓸까요?",
         "웹 보안상 앱이 몰래 다른 앱을 설치할 수 없어요",
+        # v3.1 가족·보호자 모드 · 큰 동의 창 · 화면 안내 · 병원 Beta
+        "여수 한국병원 시범 테스트 · Beta", "기본 앱은 전국 공용", "?hosp=hankook", "hospitals.json",
+        "가족·보호자 모드", "폰 연락처에서 자녀 고르기", "문자 앱에서 고르기",
+        "가족에게 문자로 보내기", "가족에게 오늘 상태 보내기",
+        "kc.familyContacts", "kc.familyConsent", "kc.medsToday",
+        "네, 허락할게요", "아니요, 나중에요", "role=family",
+        "사용 방법 쉽게 보기", "닫기 / 다음부터 숨기기",
+        "다음 창으로 넘어가 드릴까요?", "1·2·3번 중 몇 번으로 들어갈까요?",
+        "궁금하신 게 뭐신가요?", "더 궁금하신 점이 있으세요?",
+        "지금 여신 화면", "guideBack", "guideSheetSteps", "guideJumpList",
+        "guardianChecklist", "familyInviteQr", "familyShareConsent",
+        "민감한 진단명·병원 기록은 빼고 보내요",
     ):
         if need not in combined:
             fail(f"index.html/js: '{need}' 가 없습니다")
+    if "https://kongcare.vercel.app/?install=1" not in family:
+        fail("js/family.js: 병원 설치 QR 주소(INSTALL_URL)가 없습니다")
+    if "INSTALL_URL + '&role=family'" not in family:
+        fail("js/family.js: 가족 초대 링크는 INSTALL_URL 에 &role=family 를 붙여 만들어야 합니다")
+    if "https://kongcare.vercel.app/?install=1" not in html:
+        fail("index.html: 설치 QR 주소가 사라졌습니다")
     for asset in re.findall(r'(?:src|href)="((?:\./)?[A-Za-z0-9_./-]+\.(?:css|js|png|json|webmanifest))"', html):
         rel = asset.lstrip("./")
         if not os.path.exists(os.path.join(ROOT, rel)):
@@ -290,7 +310,7 @@ def check_html(info, rules, knowledge):
         (r"new\s+Function\s*\(", "new Function"),
         (r"srcdoc", "srcdoc"),
     ]
-    script_files = ["index.html", "js/app.js", "js/ara.js", "js/calculator.js", "js/core.js", "sw.js"] + sorted(
+    script_files = ["index.html", "js/app.js", "js/ara.js", "js/family.js", "js/calculator.js", "js/core.js", "sw.js"] + sorted(
         os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "blocks", "*", "block.js"))
     )
     for rel in script_files:
@@ -304,8 +324,8 @@ def check_html(info, rules, knowledge):
         if tracker_pat.search(read_text(rel)):
             fail(f"{rel}: 외부 추적기 흔적이 있습니다")
 
-    # 계산기·아라·블록 스크립트는 외부 전송 코드가 없어야 한다
-    local_only_files = ["js/ara.js", "js/calculator.js"] + sorted(
+    # 계산기·아라·가족 로직·블록 스크립트는 외부 전송 코드가 없어야 한다
+    local_only_files = ["js/ara.js", "js/family.js", "js/calculator.js"] + sorted(
         os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "blocks", "*", "block.js"))
     )
     for rel in local_only_files:
@@ -466,14 +486,15 @@ def check_knowledge(info, rules):
             except re.error as e:
                 fail(f"data/ara_knowledge.json: 잘못된 정규식 — {e}")
     glob = kn.get("global") or {}
-    for key in ("help", "calc", "install", "contact"):
+    for key in ("help", "calc", "install", "contact", "family", "aiBridge"):
         if not (glob.get(key) or {}).get("patterns") or not (glob.get(key) or {}).get("reply"):
             fail(f"data/ara_knowledge.json: global.{key} 가 없습니다")
-        for pat in (glob.get(key) or {}).get("patterns", []):
+    for gkey, gval in glob.items():
+        for pat in (gval or {}).get("patterns", []):
             try:
                 re.compile(pat)
             except re.error as e:
-                fail(f"data/ara_knowledge.json: global.{key} 정규식 오류 — {e}")
+                fail(f"data/ara_knowledge.json: global.{gkey} 정규식 오류 — {e}")
     items = kn.get("items") or {}
     if info:
         for it in info.get("items", []):
@@ -587,6 +608,41 @@ def check_blocks(info, rules):
     return manifest
 
 
+def check_hospitals():
+    h = load_json("data/hospitals.json")
+    if not h:
+        return None
+    for key in ("schemaVersion", "updatedAt", "defaultBadge", "hospitals"):
+        if not h.get(key):
+            fail(f"data/hospitals.json: {key} 가 없습니다")
+    db = h.get("defaultBadge") or {}
+    if db.get("label") != "여수 한국병원 시범 테스트 · Beta":
+        fail("data/hospitals.json: defaultBadge.label 이 '여수 한국병원 시범 테스트 · Beta' 가 아닙니다")
+    hosp = h.get("hospitals") or {}
+    if "hankook" not in hosp:
+        fail("data/hospitals.json: hospitals.hankook 블록이 없습니다")
+    for hid, entry in hosp.items():
+        for key in ("id", "name", "badge", "summary", "fields", "guide"):
+            if not entry.get(key):
+                fail(f"data/hospitals.json: {hid} 에 {key} 가 없습니다")
+        if entry.get("id") != hid:
+            fail(f"data/hospitals.json: {hid} id 가 키와 다릅니다")
+        fields = entry.get("fields") or {}
+        for fk, f in fields.items():
+            st = f.get("status")
+            if st not in ("confirmed", "placeholder"):
+                fail(f"data/hospitals.json: {hid}.{fk} status 는 confirmed/placeholder 여야 합니다 — {st}")
+            elif st == "confirmed":
+                if not str(f.get("value") or "").strip():
+                    fail(f"data/hospitals.json: {hid}.{fk} 확인된 정보인데 값이 비어 있습니다")
+            else:
+                if str(f.get("value") or "").strip():
+                    fail(f"data/hospitals.json: {hid}.{fk} placeholder 인데 값을 지어넣었습니다")
+                if not f.get("note"):
+                    fail(f"data/hospitals.json: {hid}.{fk} placeholder 에 note 가 없습니다")
+    return h
+
+
 def check_links(info, news):
     urls = set()
     if info:
@@ -624,6 +680,7 @@ def main():
     knowledge = check_knowledge(info, rules)
     manifest = check_blocks(info, rules)
     check_ara_scope()
+    check_hospitals()
     check_version_and_sw(info)
     check_manifest()
     check_html(info, rules, knowledge)

@@ -133,6 +133,7 @@
         try {
           var result = KongCareCalc.evaluate(collectInput(), rules);
           renderResult(result);
+          api.emit('calc:done', result);
           if (!silentScroll) {
             var sec = $('#calcResult');
             if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });

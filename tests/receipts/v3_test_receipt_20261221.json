@@ -1,11 +1,11 @@
 {
   "receipt": "KONGCARE-V3-SELFTEST",
-  "generatedAt": "2026-12-21T17:30:20.590576+09:00",
-  "durationSeconds": 46.04,
+  "generatedAt": "2026-12-21T18:09:52.852599+09:00",
+  "durationSeconds": 77.49,
   "result": "PASS",
   "summary": {
-    "total": 106,
-    "passed": 106,
+    "total": 172,
+    "passed": 172,
     "failed": 0
   },
   "groups": {
@@ -19,6 +19,10 @@
     },
     "ara-unit": {
       "passed": 19,
+      "failed": 0
+    },
+    "family-unit": {
+      "passed": 15,
       "failed": 0
     },
     "render": {
@@ -89,6 +93,26 @@
       "passed": 1,
       "failed": 0
     },
+    "family-ui": {
+      "passed": 10,
+      "failed": 0
+    },
+    "hosp-ui": {
+      "passed": 6,
+      "failed": 0
+    },
+    "guardian": {
+      "passed": 9,
+      "failed": 0
+    },
+    "ara-consent": {
+      "passed": 6,
+      "failed": 0
+    },
+    "guide": {
+      "passed": 20,
+      "failed": 0
+    },
     "network": {
       "passed": 1,
       "failed": 0
@@ -98,7 +122,7 @@
       "failed": 0
     }
   },
-  "redMutationsKilled": "6/6",
+  "redMutationsKilled": "9/9",
   "staticVerify": {
     "returncode": 0,
     "stdout": "· 항목 20개, 카테고리 5개, 계산 프로그램 9개, 아라 지식 20개, 블록 5개\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n검증 통과 ✅",
@@ -123,32 +147,42 @@
       "docs/v3/screenshots/08-install.png",
       "docs/v3/screenshots/09-high-contrast.png",
       "docs/v3/screenshots/10-font-xlarge.png",
-      "docs/v3/screenshots/11-desktop-home.png"
+      "docs/v3/screenshots/11-desktop-home.png",
+      "docs/v3/screenshots/24-family-share.png",
+      "docs/v3/screenshots/19-family-invite.png",
+      "docs/v3/screenshots/20-guardian-mode.png",
+      "docs/v3/screenshots/21-ara-consent.png",
+      "docs/v3/screenshots/23-hosp-beta.png",
+      "docs/v3/screenshots/22-guide-sheet.png",
+      "docs/v3/screenshots/26-guide-bar.png",
+      "docs/v3/screenshots/25-howto.png"
     ],
     "console_errors": [],
     "external_requests": []
   },
   "sha256": {
-    "index.html": "8cb6d054ecbcd0ea83abb2b93d99950f7a73b543006d8722dd2d7ab84191ff2a",
-    "assets/styles.css": "44ab631843238f586d5cabe6561d7d5f02b41c8dcd99eef24dfa9160ab5b5c53",
+    "index.html": "6fe6ad4c25b7f03ee1bbc20dd5c982bc5e6098ad9640164d118ce160867815fe",
+    "assets/styles.css": "0dd3ac1e923d3fe7aa2716285c39f2ceab13e20371e63aaeedeefe59fb9fbd24",
     "js/core.js": "e215401f9b85cf9198e217cde121dbdd18380891c66a9eb6691d9f50c4e89161",
-    "js/app.js": "d6674618913c997d5a7e264f4f83969efe2544e02f2acaf46d04a6c1e67856a0",
-    "js/ara.js": "dd5af7dc9a31a7ce2059c5bd6fdee13be4e8d586ad50524fa6b260a9cc4477e7",
+    "js/family.js": "095287ef4388c6f154eecd58073189879f8c54dca9744e27e13d1d265bc0ccac",
+    "js/app.js": "9bde4e8aee379f98393760d2f56facf1974495fff0dfdc820ae4b1467507d664",
+    "js/ara.js": "d9d1ebb6bc1b193adffb78c6380441b52fb1eab763fa73baf540fcaca5e60b12",
     "js/calculator.js": "6059b82793eae43edad3990bb28fb9bcf8831f76ce817a65e4bf4ddd9e5943c4",
     "blocks/manifest.json": "3096dadab4c6be4979015397cd7975a0996e8c873aecc8b9fec4a1773a3dadcb",
-    "blocks/welfare-calc/block.js": "23ea8009ac5859f683c9b1db097d11a61dcc59327367b4f53a020f57eb9aac6c",
-    "blocks/ara-ai/block.js": "48a3471355d24a863b35a1704e63ac96f730a0b3ab8de85c9b433187de741281",
+    "blocks/welfare-calc/block.js": "f6535bc68821c7bfa7487f657d7fd2a801193ae57661853374f0aaba41b28d69",
+    "blocks/ara-ai/block.js": "8197b8f82ffe6016e0502bddc96ac974b283ce26d74df23e51385b90660d3780",
     "blocks/hospital-link/block.js": "a5c951af1e5c2ca33f834f0551273ed2cf72e8ae6d143e2a628c18fa954c5b92",
     "blocks/medication/block.js": "e4a71615db853a7a14ca3b2a85891af46cf843e032569b0f3b488807a46e141f",
     "blocks/lifestyle-trends/block.js": "c8761c257256a3c9c7266aa9cb4a6b17c3cb64cc3be80434ddad56a3f2a539c5",
-    "data/info.json": "e6babcec23f24d75da81b0462f90d4c69a8d2a6ef3c2fa994724707081f8910f",
+    "data/info.json": "193aeb6419a4040c0ce4d82fd66bcd23f1bbf39fb8530d833bff57a747a5ac00",
     "data/welfare_rules.json": "69cafba4f2cd95e271d6ef5e7db2f828557d4516330912f21c54c7681546b5d6",
-    "data/ara_knowledge.json": "4ffe5d4aa31d5b3ba2064efbf46ae939bfcf8cfdf84d221292fee6a9f463f461",
-    "data/news.json": "db29d734cebd0b8d4d413a4fe0d4cade6091e71bd63e6ff25a3dcfa623e48be8",
-    "sw.js": "07cd3597d9e10560a742f564ba8d93ee00965394dde80c3016a48982e234e158",
-    "version.json": "406abe4a02ca229a28bc7a77d6d6de75dce26945d8d9f1637690e276ea06ed66",
-    "manifest.webmanifest": "514472f9c4f42ccc09bafa856103e3aeab7bee9c4d0df4505628f20061bb9dfb",
-    "scripts/verify.py": "cec83e935717820717b5443b007d4bb2cab4f3f820a70f70b01f4ca0a02bf1fe"
+    "data/ara_knowledge.json": "8b9bc3d115ed8eb9d1b91c39b2623fc92ebb26b5ddfab7ba9a24edec47a35642",
+    "data/news.json": "633c48d9162bfcf553a9315d2df1cec0f7e2f55cfa8aad0139e081aa1d81d2d7",
+    "data/hospitals.json": "e804c5534e267105bb4b4d5e9e54298fc9bd6dece99a067fe01627857d4c7abd",
+    "sw.js": "2511189222b9bf6fa1292ff395fa70a7f957f2de68d94d64972629e8374525e8",
+    "version.json": "4f3b8ea648354604c9995da8b037fb67edf2cd0c0a196b2510e6ab6a76f08f7a",
+    "manifest.webmanifest": "053b3241f7894238d9f711e853d2e28738932e254d0c6219757a1e085b366151",
+    "scripts/verify.py": "ba4fed97fb0603fe36e8fd7a8dcd015551d627f4184de3b8815329ed4167817a"
   },
   "tests": [
     {
@@ -386,6 +420,96 @@
       "detail": ""
     },
     {
+      "group": "family-unit",
+      "name": "F-1 가족 초대 링크 — 설치 QR 주소에 role=family 만 덧붙임",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "F-2 전화번호·연락처 정리 — 하이픈 제거·잘못된 번호 거부·중복 병합",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "F-3 Contact Picker API 감지 — 미지원 브라우저는 false 로 폴백",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "F-4 투석 요일만 추출 — 민감한 글자는 남기지 않는다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "F-5 오늘 복약 체크 — 개수만 집계, 날짜가 다르면 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "F-6 공유 요약 — 투석 요일·복약 체크·복지 서류만 담는다(민감 진단명·약 이름 제외)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "F-7 공유 서류 — 계산 결과가 있으면 해당 사업 서류를 모은다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "F-8 동의 게이트 — 허락 전에는 절대 보낼 수 없고, 종류(가족/AI)도 분리",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "F-9 큰 동의 창 문구 — 왜 필요한지 쉬운 말 + [네, 허락할게요]",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "F-10 아라 가족 보내기 의도 — \"아들한테 보내 줘\" 등은 동의 창을 띄운다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "F-11 아라 AI 연결 의도 — \"피클 연결해 줘\" → AI 동의 창",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "F-12 일반 복지 질문에는 동의 창이 붙지 않는다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "RED-7: 요일 추출기가 원문을 그대로 통과시키면 민감 진단명 누출로 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "RED-8: 동의 게이트를 항상 허용으로 바꾸면 동의 없이 전송 가능해져 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-unit",
+      "name": "RED-9: 동의 종류 구분을 없애면 가족 허락만으로 AI 연결이 열려 잡는다",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "group": "render",
       "name": "홈 로드 및 준비 완료",
       "ok": true,
@@ -545,7 +669,7 @@
       "group": "privacy",
       "name": "계산기 입력값을 localStorage에 저장하지 않음",
       "ok": true,
-      "detail": "['kc.blocksManifest', 'kc.font', 'kc.contrast', 'kc.info', 'kc.news', 'kc.ara', 'kc.tab', 'kc.rules', 'kc.infoVer']"
+      "detail": "['kc.guideMode', 'kc.blocksManifest', 'kc.font', 'kc.contrast', 'kc.info', 'kc.news', 'kc.hospitals', 'kc.ara', 'kc.tab', 'kc.rules', 'kc.infoVer']"
     },
     {
       "group": "calc-ui",
@@ -689,7 +813,7 @@
       "group": "ai-connect",
       "name": "① 피클 선택 → 기기 저장 + 공식 스토어 링크만 표시",
       "ok": true,
-      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T08:30:03.478Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
+      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T09:09:08.151Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
     },
     {
       "group": "ai-connect",
@@ -773,7 +897,313 @@
       "group": "offline",
       "name": "오프라인 새로고침에도 카드·아라·계산기·병원블록 동작",
       "ok": true,
-      "detail": "cards=6, ara=True, status=충족 가능성 높음, visit=True, caches=['kongcare-v3.0.0']"
+      "detail": "cards=6, ara=True, status=충족 가능성 높음, visit=True, caches=['kongcare-v3.1.0']"
+    },
+    {
+      "group": "family-ui",
+      "name": "홈에 가족 초대·공유·보호자 모드 진입 버튼",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "hosp-ui",
+      "name": "기본 화면 상단에 '여수 한국병원 시범 테스트 · Beta' 배지 + 전국 공용 안내",
+      "ok": true,
+      "detail": "여수 한국병원 시범 테스트 · Beta 기본 앱은 전국 공용"
+    },
+    {
+      "group": "family-ui",
+      "name": "오늘 상태 보내기 — 동의 창 전에는 문자 링크 0개",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-ui",
+      "name": "큰 동의 창 고대비(검정·노랑)·큰 글씨(24px+)·큰 버튼(64px+)",
+      "ok": true,
+      "detail": "{'bg': 'rgb(11, 15, 20)', 'border': 'rgb(255, 212, 0)', 'head': '26.1px', 'allowBg': 'rgb(255, 212, 0)', 'allowFg': 'rgb(0, 0, 0)', 'allow': {'h': 72}}"
+    },
+    {
+      "group": "family-ui",
+      "name": "허락 후 오늘 상태 요약 — 투석 요일·복약 체크·복지 서류만 표시(민감 진단명·약 이름 제외)",
+      "ok": true,
+      "detail": "[콩케어 오늘 상태 요약 · 2026-12-21] | ※ 민감한 진단명·병원 기록은 빼고 보내요. | · 투석 요일: 화·목·토 | · 오늘 복약 체크: 1개 체크 / 전체 2개 | · 필요 복지 서류: 신분증, 병원 원무과에서 받은 ‘산정특례 등록 신청서’ (…, 등록 대상 확인을 위한 진단 관련 서류 (병원 원…, 신분증, 복지카드(장애인등록증)"
+    },
+    {
+      "group": "family-ui",
+      "name": "오늘 상태 오프라인 QR + 허락 후 문자 링크",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-ui",
+      "name": "가족 초대 화면 — 초대 링크·연락처 고르기·QR·직접입력·미지원 폴백",
+      "ok": true,
+      "detail": "[콩케어 플러스] 가족·보호자 모드 초대 아래 링크를 누르면 부모님 조건으로 복지 자격 계산과 챙길 서류 체크리스트를 함께 할 수 있어요. https://kongcare.vercel.app/?install=1&role=family 폰 연락처에서 자녀 고르기  이 브라우저는 연락처를 바로"
+    },
+    {
+      "group": "family-ui",
+      "name": "직접 입력 저장 → kc.familyContacts · sms: 초대 링크 자동 입력",
+      "ok": true,
+      "detail": "sms:01012345678?body=%5B%EC%BD%A9%EC%BC%80%EC%96%B4%20%ED%94%8C%EB%9F%AC%EC%8A%A"
+    },
+    {
+      "group": "family-ui",
+      "name": "Contact Picker(navigator.contacts.select) → 자녀 연락처 저장·단축 카드",
+      "ok": true,
+      "detail": "[{\"name\":\"아들\",\"tel\":\"01012345678\"},{\"name\":\"딸\",\"tel\":\"01055556666\"}]"
+    },
+    {
+      "group": "family-ui",
+      "name": "새로고침 후 저장된 가족 단축 카드 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guardian",
+      "name": "가족 화면 — 저장된 가족 단축 카드 2장 + 보호자 모드 스위치",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guardian",
+      "name": "오늘 복약 체크 — kc.medsToday 저장",
+      "ok": true,
+      "detail": "{\"date\":\"2026-12-21\",\"checked\":[\"예시약 A\",\"에포틴 주사\"]}"
+    },
+    {
+      "group": "guardian",
+      "name": "가족·보호자 모드 스위치 → 배너·모드 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guardian",
+      "name": "대리 계산 버튼 → 계산기 탭 + 보호자 안내 문구",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guardian",
+      "name": "대리 계산 결과 → 챙길 서류 체크리스트(보호자용) 표시",
+      "ok": true,
+      "detail": "groups=5"
+    },
+    {
+      "group": "guardian",
+      "name": "서류 체크 → 기기 저장",
+      "ok": true,
+      "detail": "{\"신분증, 복지카드(장애인등록증)\":true}"
+    },
+    {
+      "group": "guardian",
+      "name": "보호자 모드 끄기 → 배너·체크리스트 숨김",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-consent",
+      "name": "아라 '아들한테 보내 줘' → 바텀시트 안 1방 큰 동의 창(문자 링크는 허락 후)",
+      "ok": true,
+      "detail": "가족에게 보낼까요? |  | 부모님(어르신) 폰의 콩케어를 가족이 함께 쓰면, 투석 일정·복약 체크·받을 수 있는 복지 서류를 같이 챙길 수 있어요. 보내는 일은 내가 [네, 허락할게요]"
+    },
+    {
+      "group": "ara-consent",
+      "name": "아라 동의 창 — 큰 글씨·고대비·[네, 허락할게요] 64px+",
+      "ok": true,
+      "detail": "{'bg': 'rgb(11, 15, 20)', 'border': 'rgb(255, 212, 0)', 'head': '26.1px', 'allowH': 72, 'allowBg': 'rgb(255, 212, 0)'}"
+    },
+    {
+      "group": "ara-consent",
+      "name": "허락 1클릭 → 저장된 가족(아들 우선)에게 초대·오늘 상태 문자 링크 즉시 표시",
+      "ok": true,
+      "detail": "targets=2 first=아들 hrefs=4"
+    },
+    {
+      "group": "ara-consent",
+      "name": "'아니요, 나중에요' → 보내지 않음 표시(문자 링크 없음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-consent",
+      "name": "아라 '피클 연결해 줘' → AI 연결 큰 동의 창",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "ara-consent",
+      "name": "AI 연결 허락 → 공식 스토어 링크 + 기기 저장(자동 설치 0)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "family-ui",
+      "name": "가족·동의 흐름 브라우저 오류 0건",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "guardian",
+      "name": "?role=family → 가족·보호자 모드 자동 켜짐·가족 화면",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guardian",
+      "name": "?install=1&role=family → 설치 안내 시트 + 뒤에 보호자 모드 열림",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "hosp-ui",
+      "name": "기본 앱은 전국 공용(병원 블록 숨김) + Beta 배지 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "hosp-ui",
+      "name": "앱 정보에 병원별 맞춤 안내·배지 설정 패널",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "hosp-ui",
+      "name": "Beta 배지 끄기/켜기 + 설정 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "hosp-ui",
+      "name": "?hosp=hankook → 여수 한국병원 맞춤 블록(확인된 정보/플레이스홀더 구분, 지어낸 번호 0)",
+      "ok": true,
+      "detail": "여수 한국병원 | 여수 한국병원 시범 테스트 · Beta |  | 여수 한국병원에서 배포하는 QR로 시작한 시범 테스트(Beta) 기간이에요. 지원 정보·계산기·아라는 전국 어느 병원에서나 똑같이 쓸 수 있어요. |  | 병원 이름 | 확인됨 | 여수 한국병원 | 대표 전화 | 확인 필"
+    },
+    {
+      "group": "hosp-ui",
+      "name": "모르는 ?hosp 코드 → 조용히 전국 공용으로 열림(오류 0)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "guide",
+      "name": "첫 오픈 → 아라 화면 안내 시트가 하단에서 자동으로 올라옴",
+      "ok": true,
+      "detail": "아라의 화면 안내 |  | 지금 여신 화면을 쉽게 알려 드려요 |  | 지금 여신 화면: 홈 |  | 콩케어 플러스 첫 화면이에요. 받을 수 있는 지원을 카드로 모아 두었어요. |  | 이렇게 하시면 돼요 | 1 | 위쪽의 [내 지원금 계산]을 누르면"
+    },
+    {
+      "group": "guide",
+      "name": "안내 시트 🔊 소리로 듣기(TTS) — 화면 설명 + 1·2·3 순번 읽기",
+      "ok": true,
+      "detail": "지금 여신 화면은 홈입니다. 콩케어 플러스 첫 화면이에요. 받을 수 있는 지원을 카드로 모아 두었어요. 1번. 위쪽의 [내 지원금 계산]을 누르면 내 지원금을 모의 계산해요. 2번"
+    },
+    {
+      "group": "guide",
+      "name": "1번 번호 버튼 → 계산기로 이동 + 다음 화면 설명 이어서 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "숫자 입력 '2' 인식 → 병원 진료실 1장으로 이동·설명 갱신",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "안내 시트 '궁금하신 게 뭐신가요?' 입력 → 아라 즉시 응답 + 아라 바 화면 안내 스트립",
+      "ok": true,
+      "detail": "더 궁금하신 점이 있으세요? (예: 서류 뭐 필요해?)"
+    },
+    {
+      "group": "guide",
+      "name": "아라 바에 지금 화면 이름·소리 듣기·자동 읽기·사용 방법 버튼",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "아라 입력창 숫자 '1' 인식 → 계산기로 이동·안내 이어감",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "'닫기 / 다음부터 숨기기' → 시트 닫힘 + guideMode 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "숨김 후 탭 이동 시 안내 시트가 다시 뜨지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "상단 지금 화면 안내 바 — 화면 설명·1·2·3 순번·질문 입력",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "상단 안내 바 🔊 읽어주기",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "자동 읽기 토글 → 탭을 옮기면 새 화면 안내를 자동으로 읽음",
+      "ok": true,
+      "detail": "지금 여신 화면은 돌봄 · 연금입니다. 매일 챙기는 투석 생활과 매달 들어오는 연금·서비스를 모았어요. 1번. 투석 식사 관리·장애인 등록 카드"
+    },
+    {
+      "group": "guide",
+      "name": "자동 읽기 끔 → 탭 이동해도 읽지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "앱 정보에 화면 안내 다시 켜기 스위치(꺼짐 상태)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "안내 시트 다시 켜기 → 시트 열림·guideMode 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "가이드 모드 켠 상태 탭 진입 → 안내 시트가 새 화면 설명으로 자동으로 뜸",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "홈 [사용 방법 쉽게 보기] → 아라가 뭐예요? 쉬운 말 + 순번 + 소리로 듣기",
+      "ok": true,
+      "detail": "아라가 뭐예요? |  | 아라는 콩케어 플러스 안의 AI 보조 도우미예요. 인터넷이나 외부 AI로 보내지 않고, 이 기기 안에 있는 복지 정보로만 쉽게 설명해 드려요. |  | 이렇게 하시면 돼요 | 1 | 혜택 카드를 손가락으로 누르면"
+    },
+    {
+      "group": "guide",
+      "name": "사용 방법 🔊 소리로 듣기(TTS)",
+      "ok": true,
+      "detail": "콩케어 플러스 사용 방법입니다. 아라는 콩케어 안의 AI 보조 도우미예요. 인터넷으로 보내지 않고 이 기기 안에 있는 복지 정보로만 쉽게 설명해"
+    },
+    {
+      "group": "guide",
+      "name": "아라 시트 안 [사용 방법 쉽게 보기] → 같은 사용 방법 안내",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "화면 안내·사용 방법 흐름 브라우저 오류 0건",
+      "ok": true,
+      "detail": "[]"
     },
     {
       "group": "network",

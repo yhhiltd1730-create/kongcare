@@ -1,9 +1,9 @@
 {
-  "appVersion": "3.0.0",
-  "dataVersion": "2026.12.21.2",
+  "appVersion": "3.1.0",
+  "dataVersion": "2026.12.21.3",
   "checkedAt": "2026-12-21",
-  "builtAt": "2026-12-21T17:25:00+09:00",
+  "builtAt": "2026-12-21T18:30:00+09:00",
   "installUrl": "https://kongcare.vercel.app/?install=1",
-  "swVersion": "kongcare-v3.0.0",
-  "notes": "v3.0 — 상품급 UI, 레고 블록(복지 계산기·AI 아라·병원 간편 연계·약국·복약 기록·식단·생활기록 추이), 2026~2027 자격 자가계산기, 자동 업데이트"
+  "swVersion": "kongcare-v3.1.0",
+  "notes": "v3.1 — 가족·보호자 모드(?role=family)·문자/연락처 초대·오늘 상태 공유(민감 진단명 제외)·아라 1방 큰 동의 창·여수 한국병원 Beta 배지·?hosp=hankook 병원 블록·화면 안내 시트(1·2·3 순번 이동·소리 읽기·질문)·사용 방법 쉽게 보기"
 }
