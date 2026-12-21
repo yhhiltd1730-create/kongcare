@@ -5,8 +5,9 @@
 #  연결 설정에서 Actions 권한을 켜면 그대로 커밋할 수 있습니다.)
 name: verify
 
-# 정적 사이트라 빌드가 없습니다. 대신 구조·QR 주소·버전 일관성을 검사하고,
-# 주 1회는 공식 링크가 아직 열리는지도 확인합니다.
+# 정적 사이트라 빌드가 없습니다. 대신 구조·QR 주소·버전 일관성과
+# 계산기·아라·UI 자체 시험을 검사하고, 주 1회는 공식 링크가 아직 열리는지도 확인합니다.
+# (공개 저장소의 표준 GitHub 호스팅 러너만 사용 — 추가 비용 없음)
 
 on:
   push:
@@ -21,15 +22,39 @@ permissions:
 
 jobs:
   structure:
-    name: 구조 검사
+    name: 구조·보안 검사
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 콩케어 검증 (구조·QR 주소·버전)
+      - name: 콩케어 검증 (구조·QR 주소·버전·보안·기준표·아라 지식)
         run: python3 scripts/verify.py
+
+  selftest:
+    name: 자체 시험 (계산기·아라·UI·오프라인)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Playwright 설치 (Chromium)
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: 자체 시험 70개
+        run: python3 tests/test_v3.py
+      - name: 시험 영수증 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kongcare-v3-test-receipt
+          path: |
+            tests/receipts/v3_test_receipt_20261221.json
+            docs/v3/screenshots/
+          if-no-files-found: warn
 
   links:
     name: 공식 링크 점검

@@ -1,11 +1,11 @@
-/* 콩케어 Service Worker
- * - 앱 껍데기(index.html)와 정보 데이터(data/*.json)를 미리 저장해 오프라인에서도 열립니다.
- * - 화면 이동(index.html)과 정보 파일은 네트워크를 먼저 보고, 실패하면 저장된 사본을 씁니다.
- * - 아이콘·QR 라이브러리처럼 잘 안 바뀌는 파일은 저장된 것을 먼저 씁니다.
- * - 새 버전은 앱 화면에서 "지금 적용"을 누르면 바로 활성화됩니다(SKIP_WAITING).
+/* 콩케어 v3.0 Service Worker
+ * - 앱 껍데기·스타일·스크립트·정보·기준표·아라 지식을 미리 저장해 오프라인에서도 열립니다.
+ * - 화면 이동(index.html)과 데이터(data/*.json, version.json)는 네트워크를 먼저 보고, 실패하면 저장된 사본을 씁니다.
+ * - 스타일·스크립트·아이콘은 저장본을 먼저 주고 뒤에서 조용히 새 파일로 바꿉니다(stale-while-revalidate).
+ * - 새 버전은 앱 화면의 업데이트 배너에서 "지금 적용"을 누르거나 잠시 뒤 자동으로 활성화됩니다(SKIP_WAITING).
  */
-const VERSION = '2.0.1';
-const CACHE = 'kongcare-' + VERSION;
+const VERSION = '3.0.0';
+const CACHE = 'kongcare-v3.0.0';
 
 // 어느 경로에 배포되어도(루트·하위 폴더) 동작하도록 등록 범위 기준 상대 경로를 씁니다.
 const SCOPE = self.registration.scope;
@@ -13,8 +13,21 @@ const relative = [
   'index.html',
   'manifest.webmanifest',
   'version.json',
+  'assets/styles.css',
+  'js/core.js',
+  'js/app.js',
+  'js/ara.js',
+  'js/calculator.js',
+  'blocks/manifest.json',
+  'blocks/welfare-calc/block.js',
+  'blocks/ara-ai/block.js',
+  'blocks/hospital-link/block.js',
+  'blocks/medication/block.js',
+  'blocks/lifestyle-trends/block.js',
   'data/info.json',
   'data/news.json',
+  'data/welfare_rules.json',
+  'data/ara_knowledge.json',
   'vendor/qrcode.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -57,8 +70,8 @@ function isNavigation(request) {
     (request.headers.get('accept') || '').includes('text/html');
 }
 
-function cacheablePath(pathname) {
-  return pathname.startsWith('/data/') || pathname === '/version.json';
+function isDataPath(pathname) {
+  return pathname.includes('/data/') || pathname.endsWith('/version.json') || pathname.endsWith('version.json');
 }
 
 async function networkFirst(request, fallbackUrl) {
@@ -87,17 +100,17 @@ async function networkFirst(request, fallbackUrl) {
   }
 }
 
-async function cacheFirst(request) {
+async function staleWhileRevalidate(request) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(request, { ignoreSearch: true });
-  if (cached) return cached;
-  try {
-    const response = await fetch(request);
+  const network = fetch(request).then((response) => {
     if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
     return response;
-  } catch (err) {
-    return new Response('', { status: 504 });
-  }
+  }).catch(() => null);
+  if (cached) return cached;
+  const response = await network;
+  if (response) return response;
+  return new Response('', { status: 504 });
 }
 
 self.addEventListener('fetch', (event) => {
@@ -111,9 +124,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(request, new URL('index.html', SCOPE).href));
     return;
   }
-  if (cacheablePath(url.pathname)) {
+  if (isDataPath(url.pathname)) {
     event.respondWith(networkFirst(request));
     return;
   }
-  event.respondWith(cacheFirst(request));
+  event.respondWith(staleWhileRevalidate(request));
 });

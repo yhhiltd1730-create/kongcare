@@ -1,0 +1,328 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "콩케어 복지 자격 모의계산 기준표",
+  "updatedAt": "2026-12-21",
+  "checkedAt": "2026-12-21",
+  "disclaimer": "2026~2027년 공개 기준에 따른 모의 계산(참고용)이며 최종 판정은 복지로·주민센터 확인이 필요합니다. 실제 소득인정액은 근로소득공제·가구특성별 지출·자동차 등에 따라 달라질 수 있습니다.",
+  "localOnlyNotice": "입력한 소득·재산 정보는 이 기기 안에서만 계산되며 어디에도 저장·전송되지 않습니다.",
+  "regionDefault": "other",
+  "regions": [
+    { "id": "other", "label": "여수 등 그 외 지역", "short": "여수·그 외" },
+    { "id": "seoul", "label": "서울", "short": "서울" },
+    { "id": "gyeonggi", "label": "경기", "short": "경기" },
+    { "id": "metro", "label": "광역시·세종·창원", "short": "광역시" }
+  ],
+  "programs": [
+    {
+      "id": "basic",
+      "title": "기초생활보장 생계급여",
+      "cardTitle": "생계급여",
+      "group": "기초생활보장",
+      "basis": "basic",
+      "kind": "rate",
+      "rateOfMedian": 0.32,
+      "thresholdKey": "32",
+      "icon": "wallet",
+      "summary": "소득인정액이 기준 중위소득 32% 이하이면 매달 생계비를 보전해 줘요.",
+      "nextSteps": [
+        "주민센터 복지팀에 방문해 소득·재산 확인을 요청하세요.",
+        "복지로(bokjiro.go.kr) 모의계산으로 한 번 더 확인하세요.",
+        "급하면 보건복지상담센터 129로 전화해 상담하세요."
+      ],
+      "source": "보건복지부 「수급자선정기준」 2026",
+      "sourceUrl": "https://www.mohw.go.kr/menu.es?mid=a10708010300"
+    },
+    {
+      "id": "medical",
+      "title": "기초생활보장 의료급여",
+      "cardTitle": "의료급여",
+      "group": "기초생활보장",
+      "basis": "basic",
+      "kind": "rate",
+      "rateOfMedian": 0.4,
+      "thresholdKey": "40",
+      "icon": "cross",
+      "summary": "소득인정액이 기준 중위소득 40% 이하이면 병원비 부담을 크게 덜어 줘요.",
+      "nextSteps": [
+        "주민센터 복지팀에 의료급여 신청을 문의하세요.",
+        "산정특례(본인부담 10%)와 함께 받을 수 있는지 확인하세요.",
+        "국민건강보험공단 지사(1577-1000)에 문의해도 돼요."
+      ],
+      "source": "보건복지부 「수급자선정기준」 2026",
+      "sourceUrl": "https://www.mohw.go.kr/menu.es?mid=a10708010300"
+    },
+    {
+      "id": "housing",
+      "title": "기초생활보장 주거급여",
+      "cardTitle": "주거급여",
+      "group": "기초생활보장",
+      "basis": "basic",
+      "kind": "rate",
+      "rateOfMedian": 0.48,
+      "thresholdKey": "48",
+      "icon": "home",
+      "summary": "소득인정액이 기준 중위소득 48% 이하이면 월세·임대료를 도와줘요.",
+      "nextSteps": [
+        "주민센터 또는 복지로에서 주거급여를 신청하세요.",
+        "주소지·가구원 수에 따라 지원 금액이 달라요."
+      ],
+      "source": "보건복지부 「수급자선정기준」 2026",
+      "sourceUrl": "https://www.mohw.go.kr/menu.es?mid=a10708010300"
+    },
+    {
+      "id": "education",
+      "title": "기초생활보장 교육급여",
+      "cardTitle": "교육급여",
+      "group": "기초생활보장",
+      "basis": "basic",
+      "kind": "rate",
+      "rateOfMedian": 0.5,
+      "thresholdKey": "50",
+      "icon": "book",
+      "summary": "소득인정액이 기준 중위소득 50% 이하이면 학용품·교육활동비를 지원해요.",
+      "nextSteps": [
+        "주민센터 또는 복지로에서 신청하세요.",
+        "학교급별 교육활동지원비는 매년 바뀌니 담당자에게 확인하세요."
+      ],
+      "source": "보건복지부 「수급자선정기준」 2026",
+      "sourceUrl": "https://www.mohw.go.kr/menu.es?mid=a10708010300"
+    },
+    {
+      "id": "pension",
+      "title": "장애인연금",
+      "cardTitle": "장애인연금",
+      "group": "장애인 소득지원",
+      "basis": "pension",
+      "kind": "pension",
+      "requiresSevere": true,
+      "icon": "coins",
+      "summary": "18세 이상 중증장애인 중 소득인정액이 선정기준액 이하이면 매달 연금을 드려요.",
+      "nextSteps": [
+        "주민센터 또는 복지로에서 장애인연금을 신청하세요.",
+        "본인과 배우자의 소득·재산 자료가 필요해요.",
+        "장애인연금 상담은 129 또는 주민센터로 문의하세요."
+      ],
+      "source": "보건복지부 고시 제2026-3호 · 2026-01-05 보도자료",
+      "sourceUrl": "https://www.mohw.go.kr/menu.es?mid=a10710030100"
+    },
+    {
+      "id": "yeosuKidney",
+      "title": "여수시 신장장애인 의료비 지원",
+      "cardTitle": "여수시 신장장애인 의료비",
+      "group": "여수시 지원",
+      "basis": "basic",
+      "kind": "rate",
+      "rateOfMedian": 1.2,
+      "thresholdKey": null,
+      "requiresSevere": true,
+      "requiresYeosu": true,
+      "icon": "drop",
+      "summary": "여수시에 사는 장애 정도가 심한 신장장애인 중 소득인정액이 기준 중위소득 120% 이하이면 투석비·이식검사비·혈관수술비 본인부담의 50% 범위에서 지원해요.",
+      "nextSteps": [
+        "진료받은 날의 다음 달 말일까지 주민센터에 서류를 내세요.",
+        "여수시 노인장애인과 061-659-3732로 먼저 전화해 준비물을 확인하세요.",
+        "의료급여·희귀질환 의료비 대상이면 중복 지원이 안 되니 먼저 상담하세요."
+      ],
+      "source": "복지로 「여수시 신장장애인 의료비 지원사업」",
+      "sourceUrl": "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00003509"
+    },
+    {
+      "id": "rareDisease",
+      "title": "희귀질환자 의료비 지원",
+      "cardTitle": "희귀질환자 의료비",
+      "group": "질환 의료비",
+      "basis": "basic",
+      "kind": "rate",
+      "rateOfMedian": 1.4,
+      "thresholdKey": null,
+      "icon": "dna",
+      "summary": "희귀질환 산정특례 등록자 중 환자가구 소득인정액이 기준 중위소득 140% 미만이면 진료비 본인부담과 만성신장병 요양비를 지원해요.",
+      "nextSteps": [
+        "주소지 보건소 또는 희귀질환 헬프라인에 신청하세요.",
+        "산정특례 등록이 먼저 되어 있어야 해요.",
+        "재산 기준은 보건소에서 별도로 확인해요."
+      ],
+      "source": "질병관리청 희귀질환 헬프라인 · 2026년 소득재산기준",
+      "sourceUrl": "https://helpline.kdca.go.kr/"
+    },
+    {
+      "id": "emergency",
+      "title": "긴급복지 지원",
+      "cardTitle": "긴급복지",
+      "group": "위기 지원",
+      "basis": "emergency",
+      "kind": "emergency",
+      "rateOfMedian": 0.75,
+      "thresholdKey": null,
+      "icon": "lifebuoy",
+      "summary": "실직·큰 병원비·화재 등 갑작스러운 위기로 생계가 어려울 때 생계비·의료비·주거비를 단기간 지원해요.",
+      "nextSteps": [
+        "해당되는지 확실하지 않아도 먼저 129(24시간 긴급지원 상담)로 전화하세요.",
+        "주민센터 복지팀에 직접 방문해도 돼요.",
+        "위기상황을 확인할 수 있는 서류를 준비하세요."
+      ],
+      "source": "보건복지부 「긴급복지지원」 · 2026년 금융재산 기준 고시",
+      "sourceUrl": "https://mohw.go.kr/menu.es?mid=a10708010100"
+    },
+    {
+      "id": "energyVoucher",
+      "title": "에너지바우처",
+      "cardTitle": "에너지바우처",
+      "group": "에너지 지원",
+      "basis": "condition",
+      "kind": "energy",
+      "icon": "bolt",
+      "summary": "기초생활보장 생계·의료·주거·교육급여 수급자 중 장애인·노인·중증질환자 등 세대원이 있으면 전기·가스·난방비를 이용권으로 지원해요.",
+      "nextSteps": [
+        "2026년 신청은 12월 31일까지예요. 주민센터 또는 복지로에서 신청하세요.",
+        "에너지바우처 통합상담센터 1600-3190으로 문의하세요.",
+        "거동이 불편하면 가족 대리 신청이나 공무원 직권 신청을 물어보세요."
+      ],
+      "source": "한국에너지공단 · 정부24 보조금24 (2026-11-11 수정)",
+      "sourceUrl": "https://www.energy.or.kr/front/conts/105001004002000.do"
+    }
+  ],
+  "years": {
+    "2026": {
+      "label": "2026년 기준",
+      "effectiveFrom": "2026-01-01",
+      "status": "confirmed",
+      "statusNote": "2026년 시행 공개 기준을 확인해 정리했습니다.",
+      "confirmedPrograms": ["basic", "medical", "housing", "education", "pension", "yeosuKidney", "rareDisease", "emergency", "energyVoucher"],
+      "medianIncome": {
+        "1": 2564238,
+        "2": 4199292,
+        "3": 5359036,
+        "4": 6494738,
+        "5": 7556719,
+        "6": 8555952,
+        "7": 9515150,
+        "8": 10474348
+      },
+      "thresholds": {
+        "32": [820556, 1343773, 1714892, 2078316, 2418150, 2737905, 3044848, 3351791],
+        "40": [1025695, 1679717, 2143614, 2597895, 3022688, 3422381, 3806060, 4189739],
+        "48": [1230834, 2015660, 2572337, 3117474, 3627225, 4106857, 4567272, 5027687],
+        "50": [1282119, 2099646, 2679518, 3247369, 3778360, 4277976, 4757575, 5237174]
+      },
+      "basic": {
+        "baseAsset": { "seoul": 99000000, "gyeonggi": 80000000, "metro": 77000000, "other": 53000000 },
+        "housingLimit": { "seoul": 172000000, "gyeonggi": 151000000, "metro": 146000000, "other": 112000000 },
+        "monthlyRates": { "housing": 0.0104, "general": 0.0417, "financial": 0.0626, "car": 1.0 }
+      },
+      "pension": {
+        "limits": { "single": 1400000, "couple": 2240000 },
+        "baseGrant": 349700,
+        "extraMin": 30000,
+        "extraMax": 90000,
+        "maxMonthly": 439700,
+        "ageMin": 18,
+        "baseAsset": { "metro": 135000000, "small": 85000000, "rural": 72500000 },
+        "financialDeduction": 20000000,
+        "annualRate": 0.04,
+        "earnedDeduction": 950000,
+        "earnedRate": 0.30,
+        "note": "2026년 선정기준액: 단독 140만 원, 부부 224만 원. 기초급여 349,700원 + 부가급여 30,000~90,000원."
+      },
+      "emergency": {
+        "assetLimit": { "metro": 241000000, "small": 152000000, "rural": 130000000 },
+        "housingDeduction": { "metro": 69000000, "small": 42000000, "rural": 35000000 },
+        "financialLimit": { "1": 8564000, "2": 10199000, "3": 11359000, "4": 12494000, "5": 13556000, "6": 14555000 },
+        "financialStep7Plus": 960000,
+        "note": "소득 기준 중위소득 75% 이하 + 재산·금융재산 기준 충족 + 위기사유 해당."
+      },
+      "yeosuKidney": {
+        "rateOfMedian": 1.2,
+        "note": "여수시 거주 · 장애 정도가 심한 신장장애인 · 중위소득 120% 이하."
+      },
+      "rareDisease": {
+        "rateOfMedian": 1.4,
+        "note": "환자가구 기준 중위소득 140% 미만(표에서는 이하로 모의 계산). 재산 기준은 보건소 별도 확인."
+      },
+      "energyVoucher": {
+        "deadline": "2026-12-31",
+        "amounts": { "1": 295200, "2": 407500, "3": 532700, "4plus": 701300 },
+        "note": "생계·의료·주거·교육급여 수급자 + 장애인·노인·영유아·임산부·중증질환자·한부모·소년소녀가정·다자녀 중 하나."
+      },
+      "sources": [
+        { "label": "보건복지부 수급자선정기준", "url": "https://www.mohw.go.kr/menu.es?mid=a10708010300" },
+        { "label": "보건복지부 2026년 기준 중위소득 고시", "url": "https://www.mohw.go.kr/board.es?act=view&bid=0026&list_no=1487112&mid=a10409020000" },
+        { "label": "보건복지부 2026년 장애인연금 보도자료", "url": "https://www.mohw.go.kr/board.es?act=view&bid=0027&list_no=1488505&mid=a10503000000" },
+        { "label": "장애인연금 제도 안내(보건복지부)", "url": "https://www.mohw.go.kr/menu.es?mid=a10710030100" },
+        { "label": "긴급복지지원(보건복지부)", "url": "https://mohw.go.kr/menu.es?mid=a10708010100" },
+        { "label": "2026년 긴급복지지원 금융재산 기준", "url": "https://www.law.go.kr/LSW/flDownload.do?flSeq=159360511" },
+        { "label": "여수시 신장장애인 의료비 지원(복지로)", "url": "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00003509" },
+        { "label": "희귀질환 헬프라인(질병관리청)", "url": "https://helpline.kdca.go.kr/" },
+        { "label": "에너지바우처(한국에너지공단)", "url": "https://www.energy.or.kr/front/conts/105001004002000.do" },
+        { "label": "2026년 국민기초생활보장사업안내(찾기 쉬운 생활법령)", "url": "https://www.easylaw.go.kr/CSA/template/hwp/csm/1533/2-2-3-10/parsed/content.view.html" }
+      ]
+    },
+    "2027": {
+      "label": "2027년 기준",
+      "effectiveFrom": "2027-01-01",
+      "status": "partial",
+      "statusNote": "기준 중위소득과 생계·의료·주거·교육급여 선정기준은 2027-01-01 시행 고시(보건복지부고시 제2026-157호)로 확정됐어요. 장애인연금 선정기준액 등 나머지 제도는 2027년 고시 전이라 2026 기준을 잠정 적용합니다.",
+      "confirmedPrograms": ["basic", "medical", "housing", "education"],
+      "medianIncome": {
+        "1": 2736042,
+        "2": 4480645,
+        "3": 5718091,
+        "4": 6929885,
+        "5": 8063019,
+        "6": 9129201,
+        "7": 10152665,
+        "8": 11176129
+      },
+      "thresholds": {
+        "32": [875533, 1433806, 1829789, 2217563, 2580166, 2921344, 3248853, 3576361],
+        "40": [1094417, 1792258, 2287236, 2771954, 3225208, 3651680, 4061066, 4470452],
+        "48": [1313300, 2150710, 2744684, 3326345, 3870249, 4382016, 4873279, 5364542],
+        "50": [1368021, 2240323, 2859046, 3464943, 4031510, 4564601, 5076333, 5588065]
+      },
+      "basic": {
+        "baseAsset": { "seoul": 99000000, "gyeonggi": 80000000, "metro": 77000000, "other": 53000000 },
+        "housingLimit": { "seoul": 172000000, "gyeonggi": 151000000, "metro": 146000000, "other": 112000000 },
+        "monthlyRates": { "housing": 0.0104, "general": 0.0417, "financial": 0.0626, "car": 1.0 }
+      },
+      "pension": {
+        "limits": { "single": 1400000, "couple": 2240000 },
+        "baseGrant": 358790,
+        "extraMin": 30000,
+        "extraMax": 90000,
+        "maxMonthly": 448790,
+        "ageMin": 18,
+        "baseAsset": { "metro": 135000000, "small": 85000000, "rural": 72500000 },
+        "financialDeduction": 20000000,
+        "annualRate": 0.04,
+        "earnedDeduction": 950000,
+        "earnedRate": 0.30,
+        "note": "2027년 선정기준액은 2027년 1월 초 고시 예정이에요. 고시 전이라 2026년 선정기준액(단독 140만 원, 부부 224만 원)으로 잠정 계산합니다. 기초급여 358,790원은 2027년 예산안 기준입니다."
+      },
+      "emergency": {
+        "assetLimit": { "metro": 241000000, "small": 152000000, "rural": 130000000 },
+        "housingDeduction": { "metro": 69000000, "small": 42000000, "rural": 35000000 },
+        "financialLimit": { "1": 8564000, "2": 10199000, "3": 11359000, "4": 12494000, "5": 13556000, "6": 14555000 },
+        "financialStep7Plus": 960000,
+        "note": "2027년 소득 기준은 2027년 기준 중위소득 75%로 계산하며, 재산·금융재산 기준은 2026년 값을 잠정 적용합니다."
+      },
+      "yeosuKidney": {
+        "rateOfMedian": 1.2,
+        "note": "2027년 기준 중위소득 120%로 잠정 계산합니다. 최종 기준은 여수시 고시·공고를 확인하세요."
+      },
+      "rareDisease": {
+        "rateOfMedian": 1.4,
+        "note": "2027년 기준 중위소득 140%로 잠정 계산합니다. 최종 기준은 보건소·질병관리청 안내를 확인하세요."
+      },
+      "energyVoucher": {
+        "deadline": null,
+        "amounts": { "1": 295200, "2": 407500, "3": 532700, "4plus": 701300 },
+        "note": "2027년 신청 기간·지원 금액은 아직 공고 전입니다. 대상 조건은 2026년과 같아요."
+      },
+      "sources": [
+        { "label": "2027년 기준 중위소득 고시(보건복지부고시 제2026-157호)", "url": "https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000283464&chrClsCd=010201" },
+        { "label": "보건복지부 기준 중위소득", "url": "https://mohw.go.kr/menu.es?mid=a10708010900" },
+        { "label": "2026년 기준 중위소득 고시(비교용)", "url": "https://www.mohw.go.kr/board.es?act=view&bid=0026&list_no=1487112&mid=a10409020000" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "schemaVersion": "1.0.0",
+  "core": {
+    "name": "CareBlock",
+    "version": "3.0.0",
+    "product": "콩케어 플러스 (KongCare+)",
+    "tagline": "내 손안의 투석·복지 비서",
+    "note": "CareBlock — 콩케어 플러스의 확장형 레고 블록 엔진. 코어는 화면 껍데기·탭·검색·PWA 설치·자동 업데이트만 담당하고, 기능은 blocks/* 의 독립 블록을 조립해 켜고 끕니다.",
+    "scope": {
+      "domain": "신장·투석·신장이식·장애·기초생활 복지·복약 기록·진료실 1장 요약",
+      "outOfScope": "공장·산업·주식·날씨·일반 잡담 등 무관 주제 — 아라가 정중히 콩케어 영역으로 안내",
+      "cloneNote": "이 코어+CareBlock을 복제하고 도메인·기준표·지식만 교체하면 제2·제3의 특화 케어블록 앱(예: 당뇨·뇌졸중·재활)을 만들 수 있습니다."
+    }
+  },
+  "blocks": [
+    {
+      "id": "welfare-calc",
+      "name": "복지 계산기",
+      "version": "3.0.0",
+      "enabledByDefault": true,
+      "entry": "blocks/welfare-calc/block.js",
+      "icon": "i-calc",
+      "tab": "calc",
+      "summary": "2026~2027 공개 기준으로 생계·의료·주거·교육급여, 장애인연금, 여수시 의료비, 희귀질환 의료비, 긴급복지, 에너지바우처 9개를 기기 안에서 모의 계산해요.",
+      "privacy": "local-only",
+      "caps": [
+        "local-only",
+        "no-external-send",
+        "welfare-rules-2026-2027"
+      ]
+    },
+    {
+      "id": "ara-ai",
+      "name": "AI 아라",
+      "version": "3.0.0",
+      "enabledByDefault": true,
+      "entry": "blocks/ara-ai/block.js",
+      "icon": "i-chat",
+      "tab": null,
+      "summary": "복지 카드를 누르면 쉽게 설명하고 서류·마감을 안내해요. 기기 내 규칙+사전지식으로만 답하며 의료 판정·약·수치 안내는 하지 않아요.",
+      "privacy": "local-only",
+      "caps": [
+        "local-rule-engine",
+        "medical-guardrail",
+        "ai-assisted-notice",
+        "no-external-send"
+      ]
+    },
+    {
+      "id": "hospital-link",
+      "name": "병원 간편 연계",
+      "version": "3.0.0",
+      "enabledByDefault": true,
+      "entry": "blocks/hospital-link/block.js",
+      "icon": "i-clipboard",
+      "tab": "hospital",
+      "summary": "투석 일정·복약·생활기록을 진료실 제시용 1장 요약, 오프라인 QR, 인쇄 카드로 바로 보여 줘요. 병원 서버·EMR 연동은 없어요.",
+      "privacy": "local-only",
+      "caps": [
+        "local-only",
+        "clinic-summary",
+        "offline-qr",
+        "print-card",
+        "no-emr"
+      ]
+    },
+    {
+      "id": "medication",
+      "name": "약국·복약 기록",
+      "version": "3.0.0",
+      "enabledByDefault": true,
+      "entry": "blocks/medication/block.js",
+      "icon": "i-pill",
+      "tab": null,
+      "summary": "복용 중인 약을 본인이 직접 적어 두는 복약 수첩이에요. 약 이름·용량 추천이나 조절 안내는 하지 않아요.",
+      "privacy": "local-only",
+      "caps": [
+        "local-only",
+        "user-entered",
+        "no-dose-advice"
+      ]
+    },
+    {
+      "id": "lifestyle-trends",
+      "name": "식단·생활기록 추이",
+      "version": "3.0.0",
+      "enabledByDefault": true,
+      "entry": "blocks/lifestyle-trends/block.js",
+      "icon": "i-trend",
+      "tab": null,
+      "summary": "체중·혈압·혈당·수분·식사 메모를 적고 입력값의 변화 그래프만 보여 줘요. 의학적 판정·위험 경고·용량 조절 안내는 하지 않아요.",
+      "privacy": "local-only",
+      "caps": [
+        "local-only",
+        "trend-only",
+        "no-medical-judgment",
+        "no-risk-alert"
+      ]
+    }
+  ]
+}

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>콩케어 — 신장장애인 생활지원 안내</title>
-<meta name="description" content="투석·신장이식 환자와 가족을 위한 의료비·생활비·교통·돌봄 지원 정보를 한 화면에. 공식 안내 확인일 표시, 여수시 기준.">
-<meta name="theme-color" content="#0f3d6e">
+<title>콩케어 플러스 (KongCare+) — 내 손안의 투석·복지 비서</title>
+<meta name="description" content="콩케어 플러스 (KongCare+) — 내 손안의 투석·복지 비서. 투석·신장이식 환자와 가족을 위한 의료비·생활비·교통·돌봄 지원 정보, 자격 자가계산, 로컬 복지 도우미 아라, 진료실 1장 요약. 확장형 레고 블록 엔진 CareBlock.">
+<meta name="theme-color" content="#0b4a63">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
@@ -14,400 +14,91 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="콩케어">
-
-<style>
-/* ===== 1. 디자인 토큰 ===== */
-:root{
-  --bg:#eef2f8;
-  --card:#ffffff;
-  --text:#0a1420;
-  --muted:#3b4a5c;
-  --line:#c9d3e2;
-  --line-strong:#8fa2bd;
-  --brand:#0f3d6e;
-  --brand-ink:#ffffff;
-  --brand-soft:#e5eefa;
-  --accent:#b32d28;
-  --ok:#0f6b3f;
-  --warn-bg:#fff5e0;
-  --warn-line:#c98a00;
-  --urgent-bg:#ffe9e7;
-  --urgent-line:#b32d28;
-  --shadow:0 2px 10px rgba(10,20,32,.10);
-  --radius:16px;
-  --tab-h:4.4rem;
-}
-html[data-contrast="high"]{
-  --bg:#000000;
-  --card:#0c0c0c;
-  --text:#ffffff;
-  --muted:#e2e2e2;
-  --line:#8a8a8a;
-  --line-strong:#ffffff;
-  --brand:#ffd400;
-  --brand-ink:#000000;
-  --brand-soft:#232000;
-  --accent:#ff8a80;
-  --ok:#7dffa8;
-  --warn-bg:#231c00;
-  --warn-line:#ffd400;
-  --urgent-bg:#2a0000;
-  --urgent-line:#ff8a80;
-  --shadow:none;
-}
-
-*{box-sizing:border-box}
-html{font-size:17px;-webkit-text-size-adjust:100%}
-html[data-font="large"]{font-size:19.5px}
-html[data-font="xlarge"]{font-size:22px}
-
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
-  font-size:1rem;
-  line-height:1.7;
-  letter-spacing:-0.01em;
-  word-break:keep-all;
-  -webkit-tap-highlight-color:transparent;
-  padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom, 0px));
-}
-
-a{color:var(--brand)}
-button{font-family:inherit;font-size:1rem;cursor:pointer}
-
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
-
-.skip{
-  position:absolute;left:-9999px;top:0;background:var(--card);color:var(--text);
-  padding:.8rem 1rem;z-index:100;border-radius:0 0 12px 0
-}
-.skip:focus{left:0}
-
-/* ===== 2. 상단 바 ===== */
-.appbar{
-  position:sticky;top:0;z-index:30;
-  background:var(--brand);color:var(--brand-ink);
-  display:flex;align-items:center;gap:.6rem;
-  padding:.55rem max(.8rem, calc((100% - 46rem) / 2)) .55rem;
-  padding-top:calc(.55rem + env(safe-area-inset-top, 0px));
-  box-shadow:var(--shadow);
-}
-.appbar .mark{
-  width:2.1rem;height:2.1rem;border-radius:50%;
-  background:var(--card);display:grid;place-items:center;flex:0 0 auto;
-  overflow:hidden
-}
-.appbar .mark img{width:100%;height:100%;display:block}
-.appbar .titles{flex:1;min-width:0}
-.appbar h1{
-  margin:0;font-size:1.18rem;line-height:1.25;font-weight:800;letter-spacing:-0.02em;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
-}
-.appbar .sub{margin:.1rem 0 0;font-size:.7rem;opacity:.9;line-height:1.2}
-.a11y{display:flex;gap:.35rem;flex:0 0 auto}
-.a11y button{
-  min-width:3rem;min-height:3rem;
-  display:grid;place-items:center;
-  background:rgba(255,255,255,.14);color:var(--brand-ink);
-  border:2px solid rgba(255,255,255,.45);border-radius:12px;
-  font-weight:800;line-height:1;padding:0 .4rem
-}
-html[data-contrast="high"] .a11y button{background:#000;border-color:var(--brand);color:var(--brand)}
-html[data-contrast="high"] .a11y button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#000}
-html[data-contrast="high"] .urgent .u-act a,
-html[data-contrast="high"] .urgent .u-act button{color:#000;border-color:var(--accent);background:var(--accent)}
-.a11y button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-.a11y .font-btn{font-size:1.05rem}
-.a11y .font-btn small{font-size:.62rem;font-weight:700}
-
-/* ===== 3. 알림 띠 ===== */
-.updatebar,.installbar{display:none;align-items:center;gap:.5rem;padding:.55rem max(.8rem, calc((100% - 46rem) / 2));font-size:.88rem}
-.updatebar[data-show="1"],.installbar[data-show="1"]{display:flex}
-.updatebar{background:var(--warn-bg);border-bottom:2px solid var(--warn-line);color:var(--text)}
-.installbar{background:var(--brand-soft);border-bottom:2px solid var(--brand);color:var(--text)}
-.updatebar p,.installbar p{margin:0;flex:1;line-height:1.45}
-.updatebar button,.installbar button{
-  flex:0 0 auto;min-height:2.8rem;padding:0 .9rem;border-radius:10px;font-weight:800;border:2px solid var(--brand);
-  background:var(--brand);color:var(--brand-ink)
-}
-.installbar button.ghost{background:transparent;color:var(--text);border-color:var(--line-strong)}
-
-/* ===== 4. 본문 ===== */
-main{max-width:46rem;margin:0 auto;padding:.9rem .8rem 2rem}
-.page{display:none}
-.page[data-active="1"]{display:block}
-
-.page-title{margin:.2rem 0 .2rem;font-size:1.35rem;font-weight:800;letter-spacing:-0.02em}
-.page-desc{margin:0 0 .9rem;color:var(--muted);font-size:.88rem}
-
-.hero{
-  background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
-  padding:1rem;margin-bottom:.9rem;box-shadow:var(--shadow)
-}
-.hero h2{margin:0 0 .3rem;font-size:1.24rem;font-weight:800;line-height:1.4}
-.hero p{margin:0;font-size:.94rem;color:var(--muted)}
-.hero .stamp{
-  display:inline-block;margin-top:.6rem;font-size:.78rem;font-weight:800;
-  background:var(--brand-soft);color:var(--text);border:1px solid var(--line);
-  border-radius:999px;padding:.2rem .6rem
-}
-
-.urgent{
-  background:var(--urgent-bg);border:2px solid var(--urgent-line);border-radius:var(--radius);
-  padding:.9rem 1rem;margin-bottom:.9rem
-}
-.urgent .u-top{display:flex;align-items:center;gap:.5rem;font-weight:800;font-size:.82rem;color:var(--accent)}
-.urgent h2{margin:.25rem 0 .3rem;font-size:1.1rem;line-height:1.4;font-weight:800}
-.urgent p{margin:0;font-size:.9rem;color:var(--text)}
-.urgent .u-act{display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap}
-.urgent .u-act a,.urgent .u-act button{
-  min-height:2.9rem;display:inline-flex;align-items:center;gap:.35rem;
-  padding:0 .95rem;border-radius:12px;font-weight:800;text-decoration:none;
-  border:2px solid var(--accent);background:var(--accent);color:#fff;font-size:.92rem
-}
-
-.search{margin:0 0 1rem}
-.search label{display:block;font-size:.86rem;font-weight:800;margin-bottom:.35rem}
-.search-row{display:flex;gap:.5rem}
-.search input{
-  flex:1;min-height:3.1rem;padding:0 .9rem;border-radius:12px;border:2px solid var(--line-strong);
-  background:var(--card);color:var(--text);font-size:1rem
-}
-.search button{
-  flex:0 0 auto;min-width:3.4rem;min-height:3.1rem;border-radius:12px;border:2px solid var(--brand);
-  background:var(--brand);color:var(--brand-ink);font-weight:800
-}
-.search-hint{font-size:.78rem;color:var(--muted);margin:.4rem 0 0}
-
-.quick{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:0 0 1rem}
-.quick a{
-  display:flex;flex-direction:column;justify-content:center;gap:.15rem;
-  min-height:4.6rem;padding:.7rem .9rem;text-decoration:none;color:var(--text);
-  background:var(--card);border:2px solid var(--line);border-radius:14px;box-shadow:var(--shadow)
-}
-.quick .q-label{font-weight:800;font-size:1rem;line-height:1.3}
-.quick .q-desc{font-size:.76rem;color:var(--muted)}
-.quick .q-tel{font-weight:800;color:var(--brand);font-size:.86rem}
-
-.share-card{
-  background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
-  padding:.9rem 1rem;margin:0 0 .9rem;box-shadow:var(--shadow)
-}
-.share-card .sc-title{margin:0 0 .2rem;font-weight:800;font-size:.98rem}
-.share-card .sc-desc{margin:0;font-size:.84rem;color:var(--muted)}
-.share-card .sc-acts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.7rem}
-.share-card .btn{min-height:2.9rem;font-size:.92rem;padding:0 .6rem}
-
-.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin:1.4rem 0 .6rem}
-.sec-head h2{margin:0;font-size:1.12rem;font-weight:800}
-.sec-head span{font-size:.78rem;color:var(--muted)}
-
-.cards{display:grid;gap:.85rem}
-.card{
-  background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
-  padding:1rem;box-shadow:var(--shadow)
-}
-.card-head{display:flex;align-items:flex-start;gap:.5rem;justify-content:space-between}
-.card-title{margin:0;font-size:1.1rem;font-weight:800;line-height:1.45;flex:1}
-.badge{
-  flex:0 0 auto;font-size:.72rem;font-weight:800;padding:.25rem .55rem;border-radius:999px;
-  border:2px solid var(--line-strong);background:var(--brand-soft);color:var(--text);white-space:nowrap
-}
-.badge.money{border-color:var(--ok);color:var(--ok);background:transparent}
-.badge.urgent{border-color:var(--accent);color:var(--accent);background:transparent}
-
-.card-sum{margin:.6rem 0 .7rem;font-size:.97rem;line-height:1.72}
-
-.money{
-  display:flex;gap:.6rem;align-items:flex-start;
-  background:var(--brand-soft);border:2px solid var(--line);border-radius:12px;
-  padding:.6rem .75rem;margin:0 0 .6rem
-}
-.money .m-label{flex:0 0 auto;font-size:.74rem;font-weight:800;color:var(--muted);padding-top:.15rem}
-.money strong{font-size:1rem;font-weight:800;line-height:1.5}
-
-.where{display:flex;gap:.5rem;font-size:.92rem;margin:0 0 .7rem}
-.where .w-label{flex:0 0 auto;font-size:.74rem;font-weight:800;color:var(--muted);padding-top:.2rem}
-
-.checklist{margin:0 0 .7rem;padding:0 0 0 1.2rem;font-size:.92rem}
-.checklist li{margin:.25rem 0}
-
-.links{display:grid;gap:.5rem;margin:.2rem 0 .2rem}
-.link-row{display:flex;gap:.5rem;align-items:stretch}
-.link{
-  flex:1;display:flex;align-items:center;justify-content:space-between;gap:.5rem;
-  min-height:3.1rem;padding:.55rem .8rem;text-decoration:none;
-  border:2px solid var(--line-strong);border-radius:12px;background:var(--card);color:var(--text);
-  font-weight:700;font-size:.94rem;line-height:1.4
-}
-.link .go{flex:0 0 auto;color:var(--brand);font-weight:800}
-.qr-btn{
-  flex:0 0 auto;min-width:3.2rem;min-height:3.1rem;border-radius:12px;
-  border:2px solid var(--line-strong);background:var(--card);color:var(--text);font-weight:800;font-size:.85rem
-}
-.qr-btn:hover{border-color:var(--brand)}
-
-.src{
-  margin-top:.7rem;padding-top:.6rem;border-top:1px dashed var(--line);
-  font-size:.76rem;color:var(--muted);line-height:1.6
-}
-.caution{
-  margin:.6rem 0 0;font-size:.86rem;line-height:1.65;
-  background:var(--warn-bg);border-left:4px solid var(--warn-line);border-radius:0 10px 10px 0;
-  padding:.55rem .7rem
-}
-
-/* 소식 */
-.news-list{display:grid;gap:.6rem}
-.news{
-  background:var(--card);border:2px solid var(--line);border-radius:14px;padding:.8rem .9rem;
-  box-shadow:var(--shadow)
-}
-.news .n-top{display:flex;gap:.5rem;align-items:baseline;flex-wrap:wrap;font-size:.76rem;color:var(--muted)}
-.news .n-src{font-weight:800;color:var(--brand)}
-.news h3{margin:.25rem 0 .2rem;font-size:.98rem;font-weight:800;line-height:1.45}
-.news p{margin:0;font-size:.82rem;color:var(--muted)}
-.news .n-act{display:flex;gap:.5rem;margin-top:.55rem}
-.news .n-act a,.news .n-act button{
-  flex:1;min-height:2.8rem;display:grid;place-items:center;text-decoration:none;
-  border:2px solid var(--line-strong);border-radius:10px;background:var(--card);color:var(--text);
-  font-weight:800;font-size:.86rem
-}
-.changelog{margin:.2rem 0 1rem;padding:.8rem .9rem;background:var(--card);border:2px solid var(--line);border-radius:14px}
-.changelog h2{margin:0 0 .4rem;font-size:.95rem}
-.changelog ul{margin:0;padding-left:1.1rem;font-size:.86rem;color:var(--muted)}
-.changelog li{margin:.2rem 0}
-
-/* 설치/정보 페이지 */
-.back-btn{
-  min-height:2.9rem;margin:.1rem 0 .6rem;padding:0 .9rem;border-radius:12px;
-  border:2px solid var(--line-strong);background:var(--card);color:var(--text);font-weight:800;font-size:.9rem
-}
-.panel{background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:1rem;margin-bottom:.9rem;box-shadow:var(--shadow)}
-.panel h2{margin:0 0 .4rem;font-size:1.12rem;font-weight:800}
-.panel p{margin:0 0 .7rem;font-size:.9rem;color:var(--muted)}
-.big-qr{display:grid;place-items:center;gap:.6rem;padding:.6rem 0}
-.big-qr svg{width:min(13rem,62vw);height:auto;border:2px solid var(--line);background:#fff;padding:.5rem;border-radius:12px}
-.url-box{
-  width:100%;font-size:.84rem;word-break:break-all;text-align:center;
-  background:var(--brand-soft);border:2px dashed var(--line-strong);border-radius:12px;padding:.55rem .6rem
-}
-.btn-row{display:grid;gap:.55rem;margin-top:.7rem}
-.btn{
-  min-height:3.3rem;border-radius:12px;border:2px solid var(--brand);background:var(--brand);
-  color:var(--brand-ink);font-weight:800;font-size:1rem;padding:0 1rem
-}
-.btn.ghost{background:var(--card);color:var(--text);border-color:var(--line-strong)}
-.btn.dark{background:var(--text);border-color:var(--text);color:var(--card)}
-.meta-list{margin:0;padding:0;list-style:none;font-size:.86rem}
-.meta-list li{display:flex;gap:.5rem;padding:.35rem 0;border-bottom:1px dashed var(--line)}
-.meta-list li:last-child{border-bottom:0}
-.meta-list b{flex:0 0 5.4rem;font-weight:800;color:var(--muted);font-size:.8rem;padding-top:.1rem}
-.meta-list span{flex:1}
-
-/* 하단 탭 */
-.tabbar{
-  position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:40;width:100%;max-width:46rem;
-  display:grid;grid-template-columns:repeat(5,1fr);
-  background:var(--card);border-top:2px solid var(--line-strong);
-  padding-bottom:env(safe-area-inset-bottom, 0px);
-  box-shadow:0 -2px 12px rgba(10,20,32,.10)
-}
-html[data-contrast="high"] .tabbar{box-shadow:none}
-.tabbar button{
-  border:0;background:transparent;color:var(--muted);
-  min-height:var(--tab-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;
-  font-size:.72rem;font-weight:800;padding:.35rem .2rem
-}
-.tabbar .ic{font-size:1.3rem;line-height:1}
-.tabbar button[aria-selected="true"]{color:var(--brand)}
-html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--brand);background:#1a1a00}
-.tabbar button[aria-selected="true"] .ic{transform:translateY(-1px)}
-
-/* 바텀시트(QR·설치 안내) */
-.sheet-back{
-  position:fixed;inset:0;z-index:60;background:rgba(5,10,18,.55);
-  display:none;align-items:flex-end;justify-content:center
-}
-.sheet-back[data-open="1"]{display:flex}
-.sheet{
-  width:100%;max-width:34rem;max-height:92vh;overflow:auto;
-  background:var(--card);color:var(--text);
-  border-radius:20px 20px 0 0;border:2px solid var(--line-strong);border-bottom:0;
-  padding:1rem 1rem calc(1.2rem + env(safe-area-inset-bottom, 0px));
-  animation:sheetIn .18s ease-out
-}
-@keyframes sheetIn{from{transform:translateY(14px);opacity:.7}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
-.sheet-head{display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem}
-.sheet-head h2{margin:0;font-size:1.1rem;font-weight:800;flex:1;line-height:1.4}
-.sheet-close{
-  flex:0 0 auto;min-width:3rem;min-height:3rem;border-radius:12px;border:2px solid var(--line-strong);
-  background:var(--card);color:var(--text);font-weight:800
-}
-.qr-wrap{display:grid;place-items:center;gap:.6rem;padding:.4rem 0 .2rem}
-.qr-wrap svg{width:min(16rem,74vw);height:auto;background:#fff;padding:.6rem;border-radius:12px;border:2px solid var(--line)}
-.qr-cap{font-size:.86rem;text-align:center;color:var(--muted);margin:0}
-.step{display:flex;gap:.7rem;padding:.65rem 0;border-bottom:1px dashed var(--line)}
-.step:last-child{border-bottom:0}
-.step .num{
-  flex:0 0 auto;width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;
-  background:var(--brand);color:var(--brand-ink);font-weight:800;font-size:.92rem
-}
-.step .body{flex:1;font-size:.92rem;line-height:1.65}
-.step .body b{font-weight:800}
-.dev-note{font-size:.82rem;color:var(--muted);margin:.7rem 0 0}
-.tagline{font-size:.8rem;color:var(--muted);text-align:center;margin:1.2rem 0 .4rem;line-height:1.7}
-
-/* 아주 좁은 화면(소형 폰)에서는 한 줄씩 */
-@media (max-width: 23rem){
-  .quick{grid-template-columns:1fr}
-  .share-card .sc-acts{grid-template-columns:1fr}
-  .card-head{flex-direction:column}
-  .link-row{flex-wrap:wrap}
-  .qr-btn{min-width:100%;min-height:2.9rem}
-}
-
-/* 인쇄 */
-#printArea{display:none}
-@media print{
-  body{padding:0;background:#fff}
-  body > *:not(#printArea){display:none !important}
-  #printArea{display:block !important;text-align:center;padding:10mm;color:#000}
-  #printArea h1{font-size:16pt;margin:0 0 4mm}
-  #printArea svg{width:68mm;height:68mm}
-  #printArea p{font-size:11pt;word-break:break-all}
-  #printArea .small{font-size:9pt;color:#333}
-}
-</style>
+<meta name="apple-mobile-web-app-title" content="콩케어+">
+<link rel="stylesheet" href="assets/styles.css">
 </head>
 
-<body>
+<body data-version="3.0.0">
+
+<!-- ===== SVG 아이콘 스프라이트 (이모지 대신 일관된 아이콘) ===== -->
+<svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.8 12 3.5l9 7.3"/><path d="M5.3 9.6V20h13.4V9.6"/><path d="M9.6 20v-5.8h4.8V20"/></symbol>
+  <symbol id="i-hospital" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.8 4.8 13.4h5.6L10 21.2l8.4-10.8h-5.7L13 2.8Z"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 15.5 5.8 9.6A2 2 0 0 1 7.7 8.2h8.6a2 2 0 0 1 1.9 1.4L20 15.5"/><rect x="3" y="14.5" width="18" height="4.2" rx="1.6"/><circle cx="7.2" cy="18.8" r="1.5"/><circle cx="16.8" cy="18.8" r="1.5"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.2S4.3 15.6 4.3 9.9a4.1 4.1 0 0 1 7.7-1.8A4.1 4.1 0 0 1 19.7 9.9c0 5.7-7.7 10.3-7.7 10.3Z"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h1.5M12 12h1.5M15.5 12h.5M8.5 16h1.5M12 16h1.5M15.5 16h.5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.6c0 4.2-3.6 7.4-8 7.4-1.1 0-2.1-.2-3-.5L4.2 20l1.3-3.7A6.9 6.9 0 0 1 4 11.6C4 7.4 7.6 4.2 12 4.2s8 3.2 8 7.4Z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V8a1.5 1.5 0 0 1 1.5-1.5H10"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 14h2.5M18 18h2.5v2.5H18zM14 18.5v2H16"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 6.5v7M9 10.8l3 3 3-3M10 18.5h4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.2 3.8 9 3.2l1.8 4.4-2 1.7a13.2 13.2 0 0 0 6 6l1.7-2 4.4 1.8-.6 2.8c-.3 1.3-1.5 2.2-2.8 2-7.4-1-13.3-6.9-14.3-14.3-.2-1.3.7-2.5 2-2.8Z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.8 2.8 19.6h18.4L12 3.8Z"/><path d="M12 10v4.5M12 17.2h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 7.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14.3 4.8M4 12a8 8 0 0 1 14.3-4.8"/><path d="M18.8 3.5v4.2h-4.2M5.2 20.5v-4.2h4.2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10.5" rx="2.5"/><path d="M8.2 10V7.5a3.8 3.8 0 0 1 7.6 0V10"/><path d="M12 14v3"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2c3.4 4.2 6.2 7.5 6.2 10.8a6.2 6.2 0 0 1-12.4 0C5.8 10.7 8.6 7.4 12 3.2Z"/></symbol>
+  <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/><path d="M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></symbol>
+  <symbol id="i-dna" viewBox="0 0 24 24"><path d="M7 3c0 5.5 10 7.5 10 13M17 3c0 5.5-10 7.5-10 13M7 21c0-1.5.2-2.8.6-4M17 21c0-1.5-.2-2.8-.6-4"/><path d="M8.5 8h7M8.5 16h7"/></symbol>
+  <symbol id="i-lifebuoy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6"/><path d="m6 6 3.4 3.4M18 6l-3.4 3.4M6 18l3.4-3.4M18 18l-3.4-3.4"/></symbol>
+  <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.5 3.5 9.8 14.2M20.5 3.5 14 20.5l-4.2-6.3L3.5 10 20.5 3.5Z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8L12 3.5Z"/><path d="M18.5 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 4.8 6v5.4c0 4.2 3 7.5 7.2 9.4 4.2-1.9 7.2-5.2 7.2-9.4V6L12 3.2Z"/><path d="m8.8 12 2.3 2.3 4.2-4.5"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="m9.2 14.8 5.6-5.6"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3.5 17.5 9 11.5l3.5 3.2 7.5-8.2"/><path d="M15.5 6.5H20v4.5"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16.5" rx="2.2"/><path d="M9 4.5V3.2h6v1.3"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4.5"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3.5h10V8"/><rect x="4" y="8" width="16" height="8.5" rx="2"/><path d="M7 14h10v6H7z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2h8.6L17.2 7"/><path d="M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+</svg>
+
 <a class="skip" href="#main">본문으로 바로 가기</a>
 
 <header class="appbar">
-  <span class="mark" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span>
-  <div class="titles">
-    <h1>콩케어</h1>
-    <p class="sub">신장장애인 생활지원 안내</p>
-  </div>
-  <div class="a11y">
-    <button id="fontBtn" class="font-btn" type="button" aria-label="글자 크기 바꾸기: 보통">가<small id="fontMark">+</small></button>
-    <button id="contrastBtn" type="button" aria-pressed="false" aria-label="고대비 화면 켜기">◐</button>
+  <div class="appbar-inner">
+    <a class="brand" href="?tab=home" data-goto="home" aria-label="콩케어 플러스 홈으로">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16.4 4.2c5.8-.6 10.9 3.5 11.4 9.4.6 7-5.2 13.6-12.4 13.9-6.2.3-10.9-4.1-11-10C4.3 10.7 9.5 4.9 16.4 4.2Z" fill="#c2412d"/>
+          <path d="M11.2 10.6c2.4 2.7 2.3 6.9-.2 10" fill="none" stroke="#fff4ef" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>콩케어 플러스</strong>
+        <small>내 손안의 투석·복지 비서</small>
+      </span>
+    </a>
+    <div class="appbar-actions">
+      <button id="araBtn" class="icon-btn ara-btn" type="button" aria-label="아라에게 물어보기" title="아라에게 물어보기">
+        <svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg>
+        <span class="ara-dot" aria-hidden="true"></span>
+      </button>
+      <button id="fontBtn" class="icon-btn font-btn" type="button" aria-label="글자 크기 바꾸기: 보통">
+        가<small id="fontMark">+</small>
+      </button>
+      <button id="contrastBtn" class="icon-btn" type="button" aria-pressed="false" aria-label="고대비 화면 켜기">
+        <svg class="ico" aria-hidden="true"><use href="#i-contrast"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
 <div class="updatebar" id="updateBar" role="status" aria-live="polite">
-  <p>새 버전이 준비되었습니다. 지금 적용하면 최신 내용으로 바뀝니다.</p>
-  <button type="button" id="updateApply">지금 적용</button>
+  <p>새 버전이 준비되었습니다. <span class="bar-timer" id="updateTimer">잠시 후 자동으로 적용됩니다</span></p>
+  <button type="button" id="updateApply"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg>지금 적용</button>
 </div>
 
 <div class="installbar" id="installBar" role="status" aria-live="polite">
-  <p>홈 화면에 콩케어를 설치하면 앱처럼 열립니다.</p>
-  <button type="button" id="installBarBtn">설치</button>
+  <p>홈 화면에 콩케어를 설치하면 앱처럼 열려요.</p>
+  <button type="button" id="installBarBtn"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-install"/></svg>설치</button>
   <button type="button" class="ghost" id="installBarClose" aria-label="설치 안내 닫기">닫기</button>
 </div>
 
@@ -416,54 +107,116 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
   <!-- ===== 홈 ===== -->
   <section class="page" id="page-home" data-active="1" role="tabpanel" aria-labelledby="tab-home">
     <div class="hero">
-      <h2>투석·이식 생활, 받을 수 있는 지원을 한 곳에</h2>
-      <p>병원비부터 전기·가스·교통비까지. 각 항목마다 <b>공식 안내를 확인한 날짜</b>와 <b>신청처 링크</b>를 함께 적었습니다.</p>
-      <span class="stamp" id="checkedStamp">확인 기준일 불러오는 중</span>
-    </div>
-
-    <div class="urgent" id="urgentBox" hidden>
-      <div class="u-top">🚨 신청 마감이 가깝습니다</div>
-      <h2 id="urgentTitle"></h2>
-      <p id="urgentDesc"></p>
-      <div class="u-act">
-        <a id="urgentLink" href="#" target="_blank" rel="noopener">자세히 보기</a>
-        <button type="button" id="urgentGo">목록에서 보기</button>
+      <p class="hero-kicker"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-drop"/></svg> 여수시·전라남도 · 신장장애인 생활지원</p>
+      <h2>투석·이식 생활,<br><em>받을 수 있는 지원</em>을 한 곳에</h2>
+      <p>병원비부터 전기·가스·교통비까지. 카드를 누르면 <b>아라</b>가 쉽게 설명해 드려요.</p>
+      <div class="hero-meta">
+        <span class="meta-pill" id="checkedStamp"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"/></svg> 확인 기준일 불러오는 중</span>
+        <span class="meta-pill"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 입력·전송 없음</span>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn-hero primary" data-goto="calc">
+          <svg class="ico" aria-hidden="true"><use href="#i-calc"/></svg> 내 지원금 계산
+        </button>
+        <button type="button" class="btn-hero ghost" data-act="open-ara">
+          <svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg> 아라에게 묻기
+        </button>
       </div>
     </div>
 
+    <div class="urgent" id="urgentBox" hidden>
+      <div class="u-ring" aria-hidden="true"><b id="urgentDday">D-0</b><span>마감</span></div>
+      <div class="u-body">
+        <div class="u-top"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-alert"/></svg> 신청 마감이 가깝습니다</div>
+        <h2 id="urgentTitle"></h2>
+        <p id="urgentDesc"></p>
+        <div class="u-act">
+          <a id="urgentLink" href="#" target="_blank" rel="noopener noreferrer">자세히 보기 ↗</a>
+          <button type="button" id="urgentGo">목록에서 보기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="feature-row">
+      <button type="button" class="feature-card calc" data-goto="calc" data-block-entry="welfare-calc">
+        <span class="fc-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-calc"/></svg></span>
+        <span class="fc-title">내 지원금 계산</span>
+        <span class="fc-desc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 기기 안에서만 · 외부 전송 0</span>
+      </button>
+      <button type="button" class="feature-card" data-act="open-ara" data-block-entry="ara-ai">
+        <span class="fc-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-chat"/></svg></span>
+        <span class="fc-title">아라에게 물어보기</span>
+        <span class="fc-desc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-spark"/></svg> 탭하면 툭 튀어나와 설명</span>
+      </button>
+      <button type="button" class="feature-card" data-goto="hospital" data-subtab="visit" data-block-entry="hospital-link">
+        <span class="fc-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-clipboard"/></svg></span>
+        <span class="fc-title">병원 1장 보여주기</span>
+        <span class="fc-desc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 진료실 제시 · 오프라인 QR·인쇄</span>
+      </button>
+      <button type="button" class="feature-card" data-goto="hospital" data-subtab="meds" data-block-entry="medication">
+        <span class="fc-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-pill"/></svg></span>
+        <span class="fc-title">복약·생활기록</span>
+        <span class="fc-desc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trend"/></svg> 직접 적고 추이만 보기</span>
+      </button>
+    </div>
+
+    <div class="speed-grid" id="speedGrid">
+      <a class="speed-tile" href="?tab=medical" data-cat="medical" data-goto="medical">
+        <span class="tile-ic" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-hospital"/></svg></span>
+        <span class="tile-txt"><span class="tile-name">의료비</span><span class="tile-desc">투석·이식 병원비</span></span>
+        <span class="tile-count" id="count-medical">-</span>
+      </a>
+      <a class="speed-tile" href="?tab=living" data-cat="living" data-goto="living">
+        <span class="tile-ic" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-bolt"/></svg></span>
+        <span class="tile-txt"><span class="tile-name">생활비</span><span class="tile-desc">전기·가스·수도·통신</span></span>
+        <span class="tile-count" id="count-living">-</span>
+      </a>
+      <a class="speed-tile" href="?tab=transport" data-cat="transport" data-goto="transport">
+        <span class="tile-ic" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-car"/></svg></span>
+        <span class="tile-txt"><span class="tile-name">교통·차량</span><span class="tile-desc">통행료·세금·이동지원</span></span>
+        <span class="tile-count" id="count-transport">-</span>
+      </a>
+      <a class="speed-tile" href="?tab=care" data-cat="care" data-goto="care">
+        <span class="tile-ic" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-heart"/></svg></span>
+        <span class="tile-txt"><span class="tile-name">돌봄·연금</span><span class="tile-desc">연금·활동지원·긴급복지</span></span>
+        <span class="tile-count" id="count-care">-</span>
+      </a>
+    </div>
+
     <div class="search">
-      <label for="q">무엇이 궁금하세요?</label>
-      <div class="search-row">
+      <label for="q"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> 무엇이 궁금하세요?</label>
+      <div class="search-box">
+        <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
         <input id="q" type="search" inputmode="search" placeholder="예: 투석비, 전기요금, 연금" autocomplete="off">
-        <button type="button" id="qClear" aria-label="검색어 지우기">지움</button>
+        <button type="button" class="clear-btn" id="qClear" aria-label="검색어 지우기">지움</button>
       </div>
       <p class="search-hint">찾는 말을 그대로 적어 보세요. 예: “투석”, “가스”, “기차”, “연금”</p>
     </div>
 
-    <div class="share-card">
-      <div>
-        <p class="sc-title">📲 이 앱을 다른 분께도 알려 주세요</p>
-        <p class="sc-desc">병원에 붙은 QR과 같은 주소입니다. 가족·지인 휴대폰에 바로 설치할 수 있습니다.</p>
-      </div>
-      <div class="sc-acts">
-        <button type="button" class="btn" data-act="install-sheet">설치 안내 열기</button>
-        <button type="button" class="btn ghost" data-goto="app">설치·공유 화면</button>
-      </div>
-    </div>
-
     <div id="homeBody">
+      <div class="sec-head"><h2>자주 쓰는 전화</h2><span class="sec-more">한 번에 연결</span></div>
       <div class="quick" id="quickCalls"></div>
 
-      <div class="sec-head"><h2>먼저 챙길 것</h2><span>금액이 큰 순서</span></div>
+      <div class="sec-head"><h2>먼저 챙길 것</h2><span class="sec-more">금액이 큰 순서</span></div>
       <div class="cards" id="homeHighlights"></div>
+
+      <div class="panel" style="margin-top:.95rem">
+        <h2><svg class="ico" aria-hidden="true"><use href="#i-install"/></svg> 설치 · 공유 · 앱 정보</h2>
+        <p>병원에 붙은 QR과 같은 주소입니다. 가족·지인 휴대폰에 바로 설치할 수 있고, 앱 버전·개인정보·기준표 출처도 여기서 확인해요.</p>
+        <div class="btn-row" style="grid-template-columns:1fr 1fr">
+          <button class="btn" type="button" data-act="install-sheet">설치 안내 열기</button>
+          <button class="btn ghost" type="button" data-goto="app">앱 정보 · 시작 설정</button>
+        </div>
+        <button class="btn ghost" type="button" data-act="senior-guide" style="width:100%;margin-top:.55rem">큰 글씨·소리로 설치·AI 안내 듣기</button>
+      </div>
     </div>
 
     <div id="searchResults" hidden>
-      <div class="sec-head"><h2>검색 결과</h2><span id="searchCount"></span></div>
+      <div class="sec-head"><h2>검색 결과</h2><span class="sec-more" id="searchCount"></span></div>
       <div class="cards" id="searchList"></div>
     </div>
 
-    <div class="sec-head"><h2>소식·바뀐 내용</h2><span id="newsUpdated"></span></div>
+    <div class="sec-head"><h2>소식·바뀐 내용</h2><span class="sec-more" id="newsUpdated"></span></div>
     <div id="changeLog" class="changelog" hidden>
       <h2>최근 바뀐 내용</h2>
       <ul id="changeList"></ul>
@@ -472,822 +225,438 @@ html[data-contrast="high"] .tabbar button[aria-selected="true"]{color:var(--bran
 
     <p class="tagline">
       콩케어는 광고·결제·회원가입·개인정보 수집이 없는 <b>비영리 공익 정보 안내</b>입니다.<br>
-      최종 적용 여부와 금액은 관할 기관이 정합니다.
+      의료 진단·처방이 아니며, 최종 적용 여부와 금액은 관할 기관이 정합니다.
     </p>
   </section>
 
   <!-- ===== 의료비 ===== -->
   <section class="page" id="page-medical" role="tabpanel" aria-labelledby="tab-medical">
-    <h2 class="page-title">의료비 · 투석·이식</h2>
-    <p class="page-desc">산정특례 → 여수시 신장장애인 의료비 순서로 보면 받을 수 있는 것이 가장 많습니다.</p>
+    <div class="page-head">
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-hospital"/></svg></span>
+      <div><h2>의료비 · 투석·이식</h2><p class="ph-sub">산정특례 → 여수시 신장장애인 의료비 순서로 챙겨보세요</p></div>
+    </div>
+    <p class="list-hint"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카드를 누르거나 길게 누르면 아라가 설명해 드려요</p>
     <div class="cards" id="list-medical"></div>
   </section>
 
   <!-- ===== 생활비 ===== -->
   <section class="page" id="page-living" role="tabpanel" aria-labelledby="tab-living">
-    <h2 class="page-title">생활비 · 요금 감면</h2>
-    <p class="page-desc">신청하지 않으면 그냥 나가는 돈입니다. 전기·가스·수도·통신·난방을 하나씩 챙기세요.</p>
+    <div class="page-head">
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-bolt"/></svg></span>
+      <div><h2>생활비 · 요금 감면</h2><p class="ph-sub">신청하지 않으면 그냥 나가는 돈이에요</p></div>
+    </div>
+    <p class="list-hint"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카드를 누르거나 길게 누르면 아라가 설명해 드려요</p>
     <div class="cards" id="list-living"></div>
   </section>
 
   <!-- ===== 교통 ===== -->
   <section class="page" id="page-transport" role="tabpanel" aria-labelledby="tab-transport">
-    <h2 class="page-title">교통 · 차량</h2>
-    <p class="page-desc">병원 가는 길과 차량 유지비. 여수 시내 이동 지원도 여기에 있습니다.</p>
+    <div class="page-head">
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-car"/></svg></span>
+      <div><h2>교통 · 차량</h2><p class="ph-sub">병원 가는 길과 차량 유지비, 여수 이동 지원</p></div>
+    </div>
+    <p class="list-hint"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카드를 누르거나 길게 누르면 아라가 설명해 드려요</p>
     <div class="cards" id="list-transport"></div>
   </section>
 
   <!-- ===== 돌봄 ===== -->
   <section class="page" id="page-care" role="tabpanel" aria-labelledby="tab-care">
-    <h2 class="page-title">돌봄 · 건강</h2>
-    <p class="page-desc">매일 챙기는 투석 생활 관리와, 매달 들어오는 연금·서비스입니다.</p>
+    <div class="page-head">
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-heart"/></svg></span>
+      <div><h2>돌봄 · 건강</h2><p class="ph-sub">매일 챙기는 투석 생활과 매달 들어오는 연금·서비스</p></div>
+    </div>
+    <p class="list-hint"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카드를 누르거나 길게 누르면 아라가 설명해 드려요</p>
     <div class="cards" id="list-health"></div>
-    <div class="sec-head"><h2>연금 · 서비스</h2><span>신청처가 다릅니다</span></div>
+    <div class="sec-head"><h2>연금 · 서비스</h2><span class="sec-more">신청처가 달라요</span></div>
     <div class="cards" id="list-care"></div>
+  </section>
+
+  <!-- ===== 병원 간편 연계 · 기록 ===== -->
+  <section class="page" id="page-hospital" role="tabpanel" aria-labelledby="tab-hospital">
+    <div class="page-head">
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-clipboard"/></svg></span>
+      <div><h2>병원 · 내 기록</h2><p class="ph-sub">진료실 제시용 1장 · 복약 기록 · 생활 추이 (기기 내 저장)</p></div>
+    </div>
+    <div class="segmented three sub-tabs" role="tablist" aria-label="병원 제시와 기록">
+      <button type="button" id="subtab-visit" data-subtab="visit" aria-pressed="true">진료실 1장</button>
+      <button type="button" id="subtab-meds" data-subtab="meds" data-block-entry="medication" aria-pressed="false">복약 기록</button>
+      <button type="button" id="subtab-trends" data-subtab="trends" data-block-entry="lifestyle-trends" aria-pressed="false">생활 추이</button>
+    </div>
+    <div class="subpage" id="subpage-visit" data-subpage="visit" data-active="1">
+      <div id="hospitalBlock"></div>
+    </div>
+    <div class="subpage" id="subpage-meds" data-subpage="meds">
+      <div id="medsBlock"></div>
+    </div>
+    <div class="subpage" id="subpage-trends" data-subpage="trends">
+      <div id="trendsBlock"></div>
+    </div>
+  </section>
+
+  <!-- ===== 자가계산기 ===== -->
+  <section class="page" id="page-calc" role="tabpanel" aria-labelledby="tab-calc">
+    <div class="page-head">
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-calc"/></svg></span>
+      <div><h2>내 지원금 자가계산</h2><p class="ph-sub">2026~2027 공개 기준 · 참고용 모의 계산</p></div>
+    </div>
+    <div class="calc-privacy">
+      <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
+      <div><b>이 기기 안에서만 계산해요.</b> 입력한 소득·재산은 저장하거나 어디에도 보내지 않아요.</div>
+    </div>
+
+    <form id="calcForm" novalidate autocomplete="off">
+      <div class="calc-card">
+        <h3><span class="step-num">1</span> 기준 연도와 가구</h3>
+        <div class="segmented" role="group" aria-label="기준 연도 선택">
+          <button type="button" id="year2026" data-calc-year="2026" aria-pressed="true">2026년 시행</button>
+          <button type="button" id="year2027" data-calc-year="2027" aria-pressed="false">2027년 1월 시행</button>
+        </div>
+        <p class="f-hint" id="yearNote">기준표를 불러오는 중…</p>
+        <div class="field-grid stack" style="margin-top:.75rem">
+          <div class="field">
+            <span class="f-label">가구원 수</span>
+            <div class="stepper">
+              <button type="button" id="hhMinus" aria-label="가구원 수 줄이기">−</button>
+              <div class="step-val" id="hhVal" aria-live="polite">1명</div>
+              <button type="button" id="hhPlus" aria-label="가구원 수 늘리기">+</button>
+            </div>
+            <span class="f-hint">8명 이상은 8명으로 계산해요</span>
+          </div>
+          <div class="field">
+            <label for="calcRegion">거주 지역</label>
+            <select id="calcRegion" class="select-input">
+              <option value="other" selected>여수 등 그 외 지역</option>
+              <option value="seoul">서울</option>
+              <option value="gyeonggi">경기</option>
+              <option value="metro">광역시·세종·창원</option>
+            </select>
+            <span class="f-hint">여수시는 ‘그 외 지역’(기본재산 5,300만 원) 기준이에요</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="calc-card">
+        <h3><span class="step-num">2</span> 소득과 재산</h3>
+        <div class="field-grid">
+          <div class="field full">
+            <label for="calcIncome">월 소득 (세전)</label>
+            <div class="input-wrap">
+              <input id="calcIncome" type="text" inputmode="numeric" placeholder="0" value="0" aria-describedby="incomeHint">
+              <span class="unit">만원</span>
+            </div>
+            <span class="f-hint" id="incomeHint">가구 전체의 한 달 소득. 근로소득공제 등은 넣지 않은 보수적 계산이에요.</span>
+          </div>
+          <div class="field">
+            <label for="calcHousing">주거용 재산</label>
+            <div class="input-wrap">
+              <input id="calcHousing" type="text" inputmode="numeric" placeholder="0" value="0">
+              <span class="unit">만원</span>
+            </div>
+            <span class="f-hint">내 집·전세·보증금</span>
+          </div>
+          <div class="field">
+            <label for="calcOther">기타 재산</label>
+            <div class="input-wrap">
+              <input id="calcOther" type="text" inputmode="numeric" placeholder="0" value="0">
+              <span class="unit">만원</span>
+            </div>
+            <span class="f-hint">그 외 부동산·토지</span>
+          </div>
+          <div class="field">
+            <label for="calcFinancial">금융재산</label>
+            <div class="input-wrap">
+              <input id="calcFinancial" type="text" inputmode="numeric" placeholder="0" value="0">
+              <span class="unit">만원</span>
+            </div>
+            <span class="f-hint">예금·적금·주식 등</span>
+          </div>
+          <div class="field">
+            <label for="calcDebt">부채</label>
+            <div class="input-wrap">
+              <input id="calcDebt" type="text" inputmode="numeric" placeholder="0" value="0">
+              <span class="unit">만원</span>
+            </div>
+            <span class="f-hint">대출·보증금 반환 등</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="calc-card">
+        <h3><span class="step-num">3</span> 장애 정도와 수급 여부</h3>
+        <div class="field">
+          <span class="f-label">장애 정도</span>
+          <div class="radio-cards" role="radiogroup" aria-label="장애 정도">
+            <label class="radio-card"><input type="radio" name="calcSeverity" value="severe" checked><span>중증<small>장애 정도 심함</small></span></label>
+            <label class="radio-card"><input type="radio" name="calcSeverity" value="mild"><span>경증<small>장애 정도 심하지 않음</small></span></label>
+            <label class="radio-card"><input type="radio" name="calcSeverity" value="none"><span>해당 없음<small>등록 장애 없음</small></span></label>
+          </div>
+          <span class="f-hint">투석 중인 신장장애인은 보통 ‘중증(장애 정도가 심한 장애인)’이에요.</span>
+        </div>
+
+        <div class="field" style="margin-top:.7rem">
+          <span class="f-label">배우자 유무 (장애인연금 기준)</span>
+          <div class="radio-cards two" role="radiogroup" aria-label="배우자 유무">
+            <label class="radio-card"><input type="radio" name="calcSpouse" value="no" checked><span>단독가구<small>배우자 없음</small></span></label>
+            <label class="radio-card"><input type="radio" name="calcSpouse" value="yes"><span>부부가구<small>배우자 있음</small></span></label>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:.7rem">
+          <span class="f-label">기초생활 급여 수급 여부</span>
+          <div class="radio-cards" role="radiogroup" aria-label="기초생활 급여 수급 여부">
+            <label class="radio-card"><input type="radio" name="calcOnBasic" value="unknown" checked><span>모름<small>확인 필요</small></span></label>
+            <label class="radio-card"><input type="radio" name="calcOnBasic" value="yes"><span>받고 있음<small>생계·의료 등</small></span></label>
+            <label class="radio-card"><input type="radio" name="calcOnBasic" value="no"><span>안 받음<small>수급 아님</small></span></label>
+          </div>
+        </div>
+
+        <label class="check-line" for="calcEarned">
+          <input id="calcEarned" type="checkbox">
+          <span>이 소득이 근로소득이에요 (장애인연금 계산에만 공제 반영)</span>
+        </label>
+      </div>
+
+      <div class="calc-run-row">
+        <button type="submit" class="btn" id="calcRun"><svg class="ico" aria-hidden="true"><use href="#i-calc"/></svg> 계산하기</button>
+        <button type="button" class="btn ghost" id="calcReset">입력 지우기</button>
+      </div>
+    </form>
+
+    <div id="calcPlaceholder" class="calc-empty">값을 넣고 <b>계산하기</b>를 누르면 지원별 충족·경계·초과와 다음 단계를 알려 드려요. 외부로 보내지 않아요.</div>
+
+    <section id="calcResult" hidden aria-live="polite">
+      <div class="calc-summary" id="calcSummary"></div>
+      <div class="result-list" id="calcResults"></div>
+      <div class="calc-disclaimer" id="calcDisclaimer"></div>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="calcAskAra"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg> 아라에게 더 물어보기</button>
+      </div>
+    </section>
   </section>
 
   <!-- ===== 설치·공유 ===== -->
   <section class="page" id="page-app" role="tabpanel" aria-labelledby="tab-app">
-    <button class="back-btn" type="button" data-goto="home">← 홈으로</button>
-    <h2 class="page-title">설치 · 공유</h2>
-    <p class="page-desc">병원에 붙은 QR과 같은 주소입니다. QR을 찍으면 바로 이 화면이 열립니다.</p>
+    <button class="back-btn" type="button" data-goto="home"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-back"/></svg> 홈으로</button>
+    <div class="page-head">
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-install"/></svg></span>
+      <div><h2>설치 · 공유 · 시작 설정</h2><p class="ph-sub">병원에 붙은 QR과 같은 주소입니다</p></div>
+    </div>
+    <p class="page-desc">QR을 찍으면 바로 이 화면이 열립니다. 설치하면 인터넷이 느리거나 끊겨도 저장된 내용을 볼 수 있어요.</p>
 
     <div class="panel">
-      <h2>홈 화면에 설치하기</h2>
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-install"/></svg> 홈 화면에 설치하기</h2>
       <p id="installState">아래 QR을 찍거나, 이 화면에서 바로 설치할 수 있습니다.</p>
       <div class="big-qr" id="installQr"></div>
       <div class="url-box" id="installUrlText">https://kongcare.vercel.app/?install=1</div>
+      <div class="btn-row">
+        <button class="btn ghost" type="button" id="seniorGuideOpen" data-act="senior-guide"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg> 큰 글씨·소리로 설치·AI 안내 보기</button>
+      </div>
       <div class="btn-row">
         <button class="btn" type="button" id="installNow">지금 설치하기</button>
         <button class="btn ghost" type="button" id="iosGuide">아이폰 설치 방법 보기</button>
         <button class="btn ghost" type="button" id="shareApp">링크 공유하기 (카톡 등)</button>
         <button class="btn ghost" type="button" id="printQr">QR 인쇄하기</button>
       </div>
-      <p class="dev-note">설치하면 인터넷이 느리거나 끊겨도 저장된 내용을 볼 수 있습니다.</p>
+      <p class="dev-note">설치 주소는 병원에 배포된 QR과 같은 <b>https://kongcare.vercel.app/?install=1</b> 입니다. 주소는 바뀌지 않아요.</p>
+    </div>
+
+    <div class="panel" id="aiConnectPanel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> 서류·자료 정리를 도울 AI를 함께 연결할까요?</h2>
+      <p class="small">선택은 자유이고 언제든 바꿀 수 있어요. 아무것도 고르지 않으면 <b>콩케어만 단독</b>으로 동작하며 외부 AI·서버로 보내는 데이터가 없어요. 앱을 대신 설치하거나 자동으로 연결하지 않습니다. 연결을 골라도 <b>공식 스토어/안내 링크만 보여 주고</b>, 실제 설치·연결은 사용자가 직접 합니다.</p>
+      <div class="ai-choices" role="radiogroup" aria-label="함께 연결할 AI 선택">
+        <label class="ai-choice" for="aiChoicePickle">
+          <input type="radio" name="aiChoice" id="aiChoicePickle" value="pickle">
+          <span class="ai-choice-body"><strong>① 피클(개인 비서)</strong><small>내 피클이 서류·자료 정리를 도와줘요. 피클 앱 안에서 내가 직접 동의할 때만 연결돼요.</small></span>
+        </label>
+        <label class="ai-choice" for="aiChoiceCarrier">
+          <input type="radio" name="aiChoice" id="aiChoiceCarrier" value="carrier">
+          <span class="ai-choice-body"><strong>② 폰 기본·통신사 AI (모두의 AI 등)</strong><small>폰에 이미 있는 음성 비서나 통신사 AI로 서류·자료 정리를 도와달라고 할 수 있어요.</small></span>
+        </label>
+        <label class="ai-choice" for="aiChoiceStandalone">
+          <input type="radio" name="aiChoice" id="aiChoiceStandalone" value="standalone" checked>
+          <span class="ai-choice-body"><strong>③ 없이 콩케어만 단독 사용</strong><small>외부 AI 연결 없음 · 모든 기록과 대화는 이 기기에만 있어요.</small></span>
+        </label>
+      </div>
+      <div id="aiChoiceDetail" class="ai-detail" aria-live="polite"></div>
+      <div id="aiChoiceLinks" class="ai-links"></div>
+      <p class="small" id="aiChoiceNote">선택한 내용은 이 기기에만 저장되고, 콩케어가 기록을 외부로 자동 전송하지 않아요.</p>
     </div>
 
     <div class="panel">
-      <h2>앱 정보</h2>
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> 아라와 계산기는 어떻게 동작하나요?</h2>
+      <p><b>아라(ARA-01)</b>는 <b>AI 보조 도우미</b>로, 이 앱 안에 들어 있는 규칙과 복지 사전지식으로만 답해요. 인터넷이나 외부 AI 서버로 질문을 보내지 않는 <b>100% 기기 내 로컬 동작</b>입니다. 앱에 없는 내용은 지어내지 않고 129·주민센터·의료진을 안내해요.</p>
+      <p><b>자격 자가계산기</b>도 기기 안에서만 계산하고, 입력한 소득·재산을 저장하거나 전송하지 않아요.</p>
+      <p class="small">앞으로 무료 AI를 선택적으로 붙이는 방법을 검토한다면: ① 기기 내 소형 모델(WebLLM)은 폰 성능·수백 MB 저장공간이 필요하고, ② 외부 무료 API는 질문이 밖으로 나가므로 개인정보를 넣지 않을 때만 동의 후 사용해야 해요. 현재 버전은 ①·② 모두 꺼 둔 로컬 전용입니다.</p>
+    </div>
+
+    <div class="panel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg> 의료·규제 경계 (AI 기본법 · 식약처 웰니스 기준)</h2>
+      <p><b>앱은 의료기기가 아닙니다.</b> 식약처 2026-02 웰니스(건강관리) 소프트웨어 판단기준과 한국 AI기본법 취지에 따라, 혈압·혈당·체중·수치를 <b>판정·위험 경고·약물 용량 조절</b>하는 기능을 일부러 넣지 않았어요.</p>
+      <p>제공하는 것은 ① 입력값의 <b>추이(그래프)</b>, ② 사용자가 적은 <b>생활·복약 기록 정리</b>, ③ <b>공식 복지제도 안내</b>, ④ <b>AI 생성·보조 고지</b>뿐입니다. 수치가 걱정되거나 몸 상태가 달라졌다고 느껴지면 담당 의료진에게 확인하세요.</p>
+      <p class="small">병원 간편 연계는 병원 서버·EMR 연동이 아니라, 내 폰에 저장된 기록을 진료실에서 1장 요약·오프라인 QR·인쇄 카드로 보여 주는 방식입니다.</p>
+    </div>
+
+    <div class="panel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg> Scope Lock — 도우미 범위</h2>
+      <p><b>콩케어 플러스(KongCare+)는 신장·투석·신장이식·장애·기초생활 복지·복약 기록·진료실 1장 요약 영역만 다뤄요.</b> 공장·산업·주식·날씨·일반 잡담처럼 무관한 주제는 화면과 아라가 다루지 않고, 범위 밖 질문에는 정중히 콩케어 영역으로 안내해요.</p>
+      <p class="small">이 코어와 CareBlock 블록 구조를 복제하고 도메인·기준표·지식만 바꾸면 제2·제3의 특화 케어블록 앱(예: 당뇨·뇌졸중·재활)을 만들 수 있어요.</p>
+    </div>
+
+    <div class="panel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> CareBlock — 블록(레고) 관리</h2>
+      <p class="small">콩케어 플러스(KongCare+)는 확장형 레고 블록 엔진 <b>CareBlock</b> 위에 기능 블록을 조립해 켜고 끌 수 있어요. 모든 블록은 이 기기 안에서만 동작하고 외부로 보내지 않아요.</p>
+      <div id="blockManager" class="block-list"></div>
+    </div>
+
+    <div class="panel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg> 앱 정보</h2>
       <ul class="meta-list">
         <li><b>앱 버전</b><span id="metaApp">-</span></li>
         <li><b>정보 버전</b><span id="metaData">-</span></li>
+        <li><b>기준표 버전</b><span id="metaRules">-</span></li>
         <li><b>확인 기준일</b><span id="metaChecked">-</span></li>
         <li><b>업데이트</b><span id="metaUpdate">새 버전을 자동으로 확인합니다</span></li>
       </ul>
       <div class="btn-row">
-        <button class="btn ghost" type="button" id="checkUpdate">업데이트 확인</button>
+        <button class="btn ghost" type="button" id="checkUpdate"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> 업데이트 확인</button>
       </div>
     </div>
 
     <div class="panel">
-      <h2>데이터·개인정보</h2>
-      <p>콩케어는 회원가입과 로그인이 없고, 이름·전화번호·주민등록번호·위치를 <b>수집하거나 저장하지 않습니다.</b> 글자 크기와 고대비 설정만 이 기기에 저장됩니다.</p>
-      <p>지원 정보는 공식 기관 안내를 정리한 것으로, 최종 적용 여부·금액은 관할 기관이 정합니다. 제도가 바뀌면 앱이 새 정보를 자동으로 받아옵니다.</p>
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg> 데이터·개인정보</h2>
+      <p>콩케어는 회원가입과 로그인이 없고, 이름·전화번호·주민등록번호·위치를 <b>수집하거나 저장하지 않습니다.</b> 글자 크기와 고대비 같은 화면 설정만 이 기기에 저장됩니다.</p>
+      <p>자가계산기에 입력한 소득·재산은 <b>화면을 닫으면 사라지며</b> 어디에도 저장·전송되지 않습니다.</p>
+      <p class="small">지원 정보와 기준표는 공식 기관 안내를 정리한 것으로, 최종 적용 여부·금액은 관할 기관이 정합니다. 제도가 바뀌면 앱이 새 정보를 자동으로 받아옵니다.</p>
+    </div>
+
+    <div class="panel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg> 기준표·공식 출처</h2>
+      <p class="small" id="ruleDisclaimer">2026~2027년 공개 기준에 따른 모의 계산(참고용)이며 최종 판정은 복지로·주민센터 확인이 필요합니다.</p>
+      <div id="ruleSources" class="dev-note"></div>
     </div>
   </section>
 </main>
 
 <nav class="tabbar" role="tablist" aria-label="주요 화면">
   <button type="button" role="tab" id="tab-home" data-tab="home" aria-selected="true" aria-controls="page-home">
-    <span class="ic" aria-hidden="true">🏠</span><span>홈</span>
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-home"/></svg></span><span>홈</span>
   </button>
   <button type="button" role="tab" id="tab-medical" data-tab="medical" aria-selected="false" aria-controls="page-medical">
-    <span class="ic" aria-hidden="true">🏥</span><span>의료비</span>
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-hospital"/></svg></span><span>의료비</span>
   </button>
   <button type="button" role="tab" id="tab-living" data-tab="living" aria-selected="false" aria-controls="page-living">
-    <span class="ic" aria-hidden="true">💡</span><span>생활비</span>
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-bolt"/></svg></span><span>생활비</span>
   </button>
   <button type="button" role="tab" id="tab-transport" data-tab="transport" aria-selected="false" aria-controls="page-transport">
-    <span class="ic" aria-hidden="true">🚗</span><span>교통</span>
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-car"/></svg></span><span>교통</span>
   </button>
   <button type="button" role="tab" id="tab-care" data-tab="care" aria-selected="false" aria-controls="page-care">
-    <span class="ic" aria-hidden="true">🤝</span><span>돌봄</span>
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-heart"/></svg></span><span>돌봄</span>
+  </button>
+  <button type="button" role="tab" id="tab-hospital" data-tab="hospital" aria-selected="false" aria-controls="page-hospital" data-block-entry="hospital-link">
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-clipboard"/></svg></span><span>병원</span>
+  </button>
+  <button type="button" role="tab" id="tab-calc" data-tab="calc" aria-selected="false" aria-controls="page-calc" data-block-entry="welfare-calc">
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-calc"/></svg></span><span>계산기</span>
   </button>
 </nav>
 
-<!-- 바텀시트 -->
-<div class="sheet-back" id="sheetBack">
+<!-- ===== 아라 바텀시트 ===== -->
+<div class="sheet-back" id="araBack" data-open="0" aria-hidden="true">
+  <div class="sheet ara-sheet" role="dialog" aria-modal="true" aria-labelledby="araTitle">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="ara-head">
+      <span class="ara-avatar" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-spark"/></svg></span>
+      <div class="ara-head-txt">
+        <h2 id="araTitle">아라 <span class="ara-code">ARA-01</span></h2>
+        <p><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 기기 내 로컬 · 외부 전송 0</p>
+      </div>
+      <button class="sheet-close" id="araClose" type="button" aria-label="아라 닫기">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="ara-log" id="araLog" aria-live="polite"></div>
+    <div class="ara-chips" id="araChips"></div>
+    <form class="ara-form" id="araForm" autocomplete="off">
+      <input id="araInput" type="text" placeholder="아라에게 물어보세요 (예: 서류 뭐 필요해?)" aria-label="아라에게 질문 입력">
+      <button type="submit" aria-label="질문 보내기"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></button>
+    </form>
+    <p class="ara-foot">아라는 신장·투석·장애·기초 복지·복약·진료 요약 영역의 AI 보조 도우미이며 의료 진단·처방·수치 판정이 아닙니다. 최종 판정은 복지로·주민센터(129)에서 확인하세요.</p>
+  </div>
+</div>
+
+<!-- ===== QR·설치 안내 바텀시트 ===== -->
+<div class="sheet-back" id="sheetBack" data-open="0" aria-hidden="true">
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-grip" aria-hidden="true"></div>
     <div class="sheet-head">
       <h2 id="sheetTitle">QR 코드</h2>
-      <button class="sheet-close" type="button" id="sheetClose" aria-label="닫기">✕</button>
+      <button class="sheet-close" type="button" id="sheetClose" aria-label="닫기">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
     </div>
     <div id="sheetBody"></div>
   </div>
 </div>
 
+<!-- ===== 어르신 친화 큰 글씨·고대비·소리 안내 (설치·AI 연결) ===== -->
+<div class="senior-back" id="seniorBack" data-open="0" aria-hidden="true">
+  <div class="senior-card" role="dialog" aria-modal="true" aria-labelledby="seniorTitle">
+    <div class="senior-top">
+      <span class="senior-badge">큰 글씨 · 고대비 안내</span>
+      <button type="button" class="senior-close" id="seniorClose" aria-label="큰 글씨 안내 닫기">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <h2 id="seniorTitle">콩케어 플러스, 홈 화면에 넣을까요?</h2>
+    <p class="senior-lead">폰 홈 화면에 넣으면 앱처럼 한 번에 열려요. 인터넷이 느려도 저장해 둔 내용을 볼 수 있어요.</p>
+    <p class="senior-note">웹 앱이라 자동으로 설치되지는 않아요. 아래 버튼을 누르면 설치 화면을 가장 크게 열어 드려요.</p>
+    <button type="button" class="senior-tts" id="seniorTtsInstall"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg> 소리로 듣기 — 설치 안내 읽어주기</button>
+    <p class="senior-speaking" id="seniorSpeaking" aria-live="polite"></p>
+    <button type="button" class="senior-btn primary" id="seniorInstallYes">예, 바로 설치 화면 열기</button>
+    <button type="button" class="senior-btn ghost" id="seniorSkip">직접 할게요 · 건너뛰기</button>
+
+    <hr class="senior-hr">
+    <h3 class="senior-subtitle">서류 정리를 도와주는 AI를 함께 쓸까요?</h3>
+    <p class="senior-lead">안 골라도 돼요. 아무것도 고르지 않으면 콩케어만 단독으로 써요.</p>
+    <button type="button" class="senior-tts" id="seniorTtsAi"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg> 소리로 듣기 — AI 연결 안내 읽어주기</button>
+    <label class="senior-choice" for="seniorAiPickle">
+      <input type="radio" name="aiChoiceSenior" id="seniorAiPickle" value="pickle">
+      <span><b>① 피클(개인 비서)</b><small>피클 앱에서 내가 직접 동의할 때만 연결돼요.</small></span>
+    </label>
+    <label class="senior-choice" for="seniorAiCarrier">
+      <input type="radio" name="aiChoiceSenior" id="seniorAiCarrier" value="carrier">
+      <span><b>② 폰 기본·통신사 AI (모두의 AI 등)</b><small>폰에 이미 있는 AI를 그대로 써도 돼요.</small></span>
+    </label>
+    <label class="senior-choice" for="seniorAiStandalone">
+      <input type="radio" name="aiChoiceSenior" id="seniorAiStandalone" value="standalone" checked>
+      <span><b>③ 없이 콩케어만 단독 사용</b><small>외부로 보내는 것이 없어요.</small></span>
+    </label>
+    <div id="seniorAiDetail" class="senior-ai-detail" aria-live="polite"></div>
+    <div id="seniorAiLinks" class="senior-ai-links"></div>
+    <p class="senior-note">웹 보안상 앱이 몰래 다른 앱을 설치할 수 없어요. 여기서는 공식 스토어로 가는 길만 크게 열어 드려요. 설치와 연결은 내가 직접 누를 때만 이뤄져요.</p>
+  </div>
+</div>
+
 <!-- 인쇄용 -->
 <div id="printArea">
-  <h1>콩케어 — 홈 화면에 추가</h1>
+  <h1>콩케어 플러스 (KongCare+) — 홈 화면에 추가</h1>
   <div id="printQrMount"></div>
   <p>https://kongcare.vercel.app/?install=1</p>
   <p class="small">휴대폰 카메라로 QR을 찍으면 설치 안내가 바로 열립니다.</p>
 </div>
+<div id="printVisitArea"></div>
+
+<div id="toast" role="status" aria-live="polite"></div>
 
 <noscript>
   <p style="padding:1rem">콩케어를 쓰려면 브라우저에서 자바스크립트를 허용해 주세요. 급하면 보건복지상담센터 129로 전화하세요.</p>
 </noscript>
 
 <script src="vendor/qrcode.js"></script>
-<script>
-(function(){
-  'use strict';
-
-  /* =========================================================
-     설정 — INSTALL_URL은 병원에 배포된 기존 QR과 같은 주소입니다.
-     QR을 새로 인쇄하더라도 이 주소는 절대 바꾸지 마세요.
-     ========================================================= */
-  var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
-  var DATA_INFO   = 'data/info.json';
-  var DATA_NEWS   = 'data/news.json';
-  var VERSION_URL = 'version.json';
-  var APP_VERSION = '2.0.1';
-  var LS = {
-    font:'kc.font', contrast:'kc.contrast', info:'kc.info', news:'kc.news',
-    infoVer:'kc.infoVer', installClosed:'kc.installBarClosed', tab:'kc.tab'
-  };
-
-  var CAT_PAGES = { medical:'list-medical', living:'list-living', transport:'list-transport', care:'list-care', health:'list-health' };
-  var TAB_ORDER = ['home','medical','living','transport','care','app'];
-  var TAB_BUTTONS = ['home','medical','living','transport','care'];
-
-  var state = { info:null, news:null, deferredPrompt:null, qrUrl:'', qrLabel:'', activeTab:'home', sheetMode:null };
-
-  function $(sel, root){ return (root || document).querySelector(sel); }
-  function $all(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
-
-  function esc(s){
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
-      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
-    });
-  }
-  function store(key, value){
-    try{
-      if(value === undefined) return localStorage.getItem(key);
-      if(value === null) { localStorage.removeItem(key); return null; }
-      localStorage.setItem(key, value); return value;
-    }catch(e){ return null; }
-  }
-  function toast(msg){
-    var el = $('#metaUpdate');
-    if(el){ el.textContent = msg; }
-  }
-
-  /* ===== 1. 글자 크기 · 고대비 ===== */
-  var FONTS = [
-    { id:'normal', label:'보통', mark:'+',  text:'글자 크기 바꾸기: 보통 (누르면 크게)' },
-    { id:'large',  label:'크게', mark:'++', text:'글자 크기: 크게 (누르면 아주 크게)' },
-    { id:'xlarge', label:'아주 크게', mark:'+++', text:'글자 크기: 아주 크게 (누르면 보통으로)' }
-  ];
-  function applyFont(id){
-    var f = FONTS.filter(function(x){ return x.id === id; })[0] || FONTS[0];
-    document.documentElement.setAttribute('data-font', f.id);
-    var btn = $('#fontBtn');
-    if(btn){ btn.setAttribute('aria-label', f.text); btn.setAttribute('title', f.text); }
-    var mark = $('#fontMark');
-    if(mark) mark.textContent = f.mark;
-    store(LS.font, f.id);
-  }
-  function cycleFont(){
-    var cur = document.documentElement.getAttribute('data-font') || 'normal';
-    var i = FONTS.map(function(f){ return f.id; }).indexOf(cur);
-    applyFont(FONTS[(i + 1) % FONTS.length].id);
-  }
-  function applyContrast(on){
-    document.documentElement.setAttribute('data-contrast', on ? 'high' : 'normal');
-    var btn = $('#contrastBtn');
-    if(btn){
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      btn.setAttribute('aria-label', on ? '고대비 화면 끄기' : '고대비 화면 켜기');
-      btn.setAttribute('title', on ? '고대비 화면 끄기' : '고대비 화면 켜기');
-    }
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if(meta) meta.setAttribute('content', on ? '#000000' : '#0f3d6e');
-    store(LS.contrast, on ? 'high' : 'normal');
-  }
-
-  /* ===== 2. 탭 이동 ===== */
-  function setTab(id, opts){
-    if(TAB_ORDER.indexOf(id) < 0) id = 'home';
-    state.activeTab = id;
-    $all('.page').forEach(function(p){ p.removeAttribute('data-active'); });
-    var page = $('#page-' + id);
-    if(page) page.setAttribute('data-active', '1');
-    $all('.tabbar button[role="tab"]').forEach(function(b){
-      b.setAttribute('aria-selected', b.getAttribute('data-tab') === id ? 'true' : 'false');
-    });
-    document.querySelectorAll('.page').forEach(function(sec){
-      sec.setAttribute('aria-hidden', sec.getAttribute('data-active') === '1' ? 'false' : 'true');
-    });
-    store(LS.tab, id);
-    if(!opts || !opts.silent){
-      try{ history.replaceState(null, '', id === 'home' ? location.pathname : '?tab=' + id); }catch(e){}
-      window.scrollTo({ top:0, behavior: (opts && opts.instant) ? 'auto' : 'smooth' });
-    }
-  }
-
-  /* ===== 3. QR ===== */
-  function qrSvg(text){
-    if(typeof qrcode !== 'function') return '<p class="qr-cap">QR을 만들지 못했습니다. 주소를 직접 입력해 주세요.</p>';
-    try{
-      var qr = qrcode(0, 'M');
-      qr.addData(text);
-      qr.make();
-      return qr.createSvgTag({ cellSize: 4, margin: 6, scalable: true });
-    }catch(e){
-      return '<p class="qr-cap">QR을 만들지 못했습니다. 주소를 직접 입력해 주세요.</p>';
-    }
-  }
-
-  function openSheet(title, html, mode){
-    state.sheetMode = mode || null;
-    $('#sheetTitle').textContent = title;
-    $('#sheetBody').innerHTML = html;
-    $('#sheetBack').setAttribute('data-open', '1');
-    document.body.style.overflow = 'hidden';
-    var close = $('#sheetClose');
-    if(close) close.focus();
-  }
-  function closeSheet(){
-    $('#sheetBack').removeAttribute('data-open');
-    document.body.style.overflow = '';
-    state.sheetMode = null;
-  }
-  function isSheetOpen(){ return $('#sheetBack').getAttribute('data-open') === '1'; }
-
-  function openQR(url, label){
-    state.qrUrl = url; state.qrLabel = label || '';
-    openSheet('QR 코드로 열기', [
-      '<div class="qr-wrap">' + qrSvg(url) + '</div>',
-      '<p class="qr-cap">' + esc(label || '') + '</p>',
-      '<div class="url-box">' + esc(url) + '</div>',
-      '<div class="btn-row">',
-      '  <a class="link" href="' + esc(url) + '" target="_blank" rel="noopener"><span>링크로 바로 열기</span><span class="go">↗</span></a>',
-      '  <button class="btn ghost" type="button" data-act="copy-qr">주소 복사하기</button>',
-      '  <button class="btn ghost" type="button" data-act="print-qr">QR 인쇄하기</button>',
-      '  <button class="btn ghost" type="button" data-act="share-qr">다른 사람에게 보내기</button>',
-      '</div>',
-      '<p class="dev-note">휴대폰 카메라나 QR 앱으로 찍으면 이 링크가 열립니다.</p>'
-    ].join(''));
-  }
-
-  function printQR(url, label){
-    var mount = $('#printQrMount');
-    if(mount) mount.innerHTML = qrSvg(url);
-    var h = $('#printArea h1');
-    if(h) h.textContent = '콩케어 — ' + (label || '설치');
-    var u = $('#printArea p');
-    if(u) u.textContent = url;
-    window.print();
-  }
-
-  function copyText(text, okMsg){
-    function fallback(){
-      var ta = document.createElement('textarea');
-      ta.value = text; ta.setAttribute('readonly','');
-      ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try{ document.execCommand('copy'); toast(okMsg || '복사했습니다.'); }
-      catch(e){ window.prompt('아래 주소를 복사해 주세요', text); }
-      document.body.removeChild(ta);
-    }
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(function(){ toast(okMsg || '복사했습니다.'); }, fallback);
-    }else{ fallback(); }
-  }
-
-  function shareLink(url, text){
-    if(navigator.share){
-      navigator.share({ title:'콩케어', text: text || '콩케어 — 신장장애인 생활지원 안내', url:url })
-        .catch(function(){ copyText(url, '주소를 복사했습니다. 카톡에 붙여넣으세요.'); });
-    }else{
-      copyText(url, '주소를 복사했습니다. 카톡에 붙여넣으세요.');
-    }
-  }
-
-  /* ===== 4. 설치 ===== */
-  function isStandalone(){
-    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-      window.navigator.standalone === true;
-  }
-  function isIOS(){
-    var ua = navigator.userAgent || '';
-    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  }
-  function isAndroid(){
-    return /Android/.test(navigator.userAgent || '');
-  }
-
-  function installStepsHTML(){
-    if(isIOS()){
-      return [
-        '<p class="dev-note" style="font-size:.92rem;color:var(--text)">아이폰(사파리)에서는 아래 두 단계면 끝납니다.</p>',
-        '<div class="step"><span class="num">1</span><div class="body">화면 <b>아래쪽 가운데의 공유 버튼</b>(□에 화살표 ↑)을 누릅니다.</div></div>',
-        '<div class="step"><span class="num">2</span><div class="body">목록을 조금 내려 <b>“홈 화면에 추가”</b>를 누릅니다.</div></div>',
-        '<div class="step"><span class="num">3</span><div class="body">오른쪽 위 <b>“추가”</b>를 누르면 홈 화면에 콩케어 아이콘이 생깁니다.</div></div>',
-        '<p class="dev-note">카카오톡 안에서 열렸다면 오른쪽 위 ⋯ → “다른 브라우저로 열기”로 사파리에서 연 뒤 위 순서대로 하세요.</p>'
-      ].join('');
-    }
-    if(isAndroid()){
-      return [
-        '<p class="dev-note" style="font-size:.92rem;color:var(--text)">안드로이드(크롬)에서는 아래 순서로 설치합니다.</p>',
-        '<div class="step"><span class="num">1</span><div class="body">아래 <b>“지금 설치하기”</b> 버튼을 누릅니다. (버튼이 안 보이면) 크롬 오른쪽 위 <b>⋮</b>를 누릅니다.</div></div>',
-        '<div class="step"><span class="num">2</span><div class="body"><b>“앱 설치”</b> 또는 <b>“홈 화면에 추가”</b>를 누릅니다.</div></div>',
-        '<div class="step"><span class="num">3</span><div class="body"><b>“설치”</b>를 누르면 홈 화면에 콩케어가 생깁니다.</div></div>',
-        '<p class="dev-note">설치 후에는 주소창 없이 앱처럼 열립니다.</p>'
-      ].join('');
-    }
-    return [
-      '<div class="step"><span class="num">1</span><div class="body">휴대폰 카메라로 위 QR을 찍습니다.</div></div>',
-      '<div class="step"><span class="num">2</span><div class="body">열린 화면에서 <b>설치 안내</b>를 따라 홈 화면에 추가합니다.</div></div>',
-      '<p class="dev-note">지금 쓰는 기기에서는 브라우저 메뉴의 “홈 화면에 추가”로 설치할 수 있습니다.</p>'
-    ].join('');
-  }
-
-  function showInstallSheet(reason){
-    var canPrompt = !!state.deferredPrompt;
-    var installed = isStandalone();
-    var head = installed
-      ? '이미 설치되어 있습니다'
-      : (reason === 'qr' ? 'QR로 들어오셨습니다 — 설치 안내' : '콩케어 설치하기');
-    var body = [];
-    body.push('<div class="qr-wrap">' + qrSvg(INSTALL_URL) + '</div>');
-    body.push('<div class="url-box">' + esc(INSTALL_URL) + '</div>');
-    if(installed){
-      body.push('<p class="qr-cap">홈 화면의 콩케어 아이콘으로 열면 됩니다. 다른 분께는 아래 QR을 보여 주세요.</p>');
-    }else{
-      if(canPrompt){
-        body.push('<div class="btn-row"><button class="btn" type="button" data-act="install-prompt">지금 설치하기</button></div>');
-      }else{
-        body.push('<p class="dev-note" style="font-size:.9rem;color:var(--text)">설치 버튼이 곧 나타납니다. 잠시 뒤에도 안 보이면 아래 순서대로 해 주세요.</p>');
-      }
-      body.push(installStepsHTML());
-    }
-    body.push('<div class="btn-row">',
-      '<button class="btn ghost" type="button" data-act="copy-install">설치 주소 복사</button>',
-      '<button class="btn ghost" type="button" data-act="share-install">다른 사람에게 보내기</button>',
-      '</div>');
-    openSheet(head, body.join(''), reason || 'menu');
-  }
-
-  async function doInstallPrompt(){
-    if(!state.deferredPrompt){
-      showInstallSheet('menu');
-      return;
-    }
-    var ev = state.deferredPrompt;
-    state.deferredPrompt = null;
-    try{
-      ev.prompt();
-      var choice = await ev.userChoice;
-      if(choice && choice.outcome === 'accepted'){
-        toast('설치를 시작했습니다');
-        hideInstallBar();
-      }else{
-        toast('설치를 취소했습니다. 나중에 다시 설치할 수 있습니다.');
-      }
-    }catch(e){
-      toast('설치 창을 열지 못했습니다. 브라우저 메뉴에서 “앱 설치”를 눌러 주세요.');
-    }
-  }
-
-  function hideInstallBar(){
-    var bar = $('#installBar');
-    if(bar) bar.removeAttribute('data-show');
-    store(LS.installClosed, String(Date.now() + 3*24*60*60*1000));
-  }
-  function showInstallBarOnce(){
-    if(isStandalone()) return;
-    var until = Number(store(LS.installClosed) || 0);
-    if(until && Date.now() < until) return;
-    var bar = $('#installBar');
-    if(bar) bar.setAttribute('data-show', '1');
-  }
-
-  /* ===== 5. 앱 자동 업데이트 ===== */
-  var swReg = null, reloading = false;
-  function showUpdateBar(){ var b = $('#updateBar'); if(b) b.setAttribute('data-show','1'); }
-  function hideUpdateBar(){ var b = $('#updateBar'); if(b) b.removeAttribute('data-show'); }
-
-  function registerSW(){
-    if(!('serviceWorker' in navigator)) return;
-    if(location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
-    navigator.serviceWorker.register('sw.js', { scope: './' }).then(function(reg){
-      swReg = reg;
-      if(reg.waiting && navigator.serviceWorker.controller) showUpdateBar();
-      reg.addEventListener('updatefound', function(){
-        var nw = reg.installing;
-        if(!nw) return;
-        nw.addEventListener('statechange', function(){
-          if(nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar();
-        });
-      });
-      reg.update().catch(function(){});
-    }).catch(function(){ /* 등록 실패해도 앱은 그대로 동작합니다 */ });
-
-    navigator.serviceWorker.addEventListener('controllerchange', function(){
-      if(reloading) return;
-      reloading = true;
-      location.reload();
-    });
-  }
-
-  function applyUpdate(){
-    if(swReg && swReg.waiting){
-      swReg.waiting.postMessage({ type:'SKIP_WAITING' });
-      setTimeout(function(){ if(!reloading){ reloading = true; location.reload(); } }, 2500);
-      hideUpdateBar();
-      toast('새 버전을 적용하는 중입니다…');
-    }else{
-      location.reload();
-    }
-  }
-
-  async function checkUpdateNow(){
-    toast('업데이트를 확인하는 중…');
-    try{
-      if(swReg) await swReg.update();
-      var res = await fetch(VERSION_URL + '?t=' + Date.now(), { cache:'no-store' });
-      if(res.ok){
-        var v = await res.json();
-        var changed = String(v.dataVersion) !== String(store(LS.infoVer) || '');
-        await loadNews(true);
-        if(changed) await loadInfo(true);
-        toast(changed ? '새 정보를 받아왔습니다 (' + v.dataVersion + ')' : '이미 최신입니다 (' + (v.dataVersion || '-') + ')');
-        if(swReg && swReg.waiting) showUpdateBar();
-      }else{
-        toast('업데이트를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
-      }
-    }catch(e){
-      toast('오프라인 상태입니다. 연결되면 자동으로 확인합니다.');
-    }
-  }
-
-  /* ===== 6. 데이터 그리기 ===== */
-  function deadlineText(iso){
-    if(!iso) return '신청 시기는 기관에 확인하세요.';
-    var parts = String(iso).split('-');
-    if(parts.length !== 3) return '신청 시기는 기관에 확인하세요.';
-    var today = new Date();
-    var t0 = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-    var t1 = Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    if(isNaN(t1)) return '신청 시기는 기관에 확인하세요.';
-    var days = Math.round((t1 - t0) / 86400000);
-    if(days < 0) return '신청 기간이 지났습니다. 다음 공고를 확인하세요.';
-    if(days === 0) return '오늘까지 신청해야 합니다!';
-    return '마감까지 ' + days + '일 남았습니다(마감일 ' + iso + ').';
-  }
-
-  function badgeClass(b){
-    if(!b) return '';
-    if(b.indexOf('🚨') >= 0) return 'urgent';
-    if(b.indexOf('💰') >= 0) return 'money';
-    return '';
-  }
-
-  function itemHTML(it){
-    var h = [];
-    h.push('<article class="card" id="item-' + esc(it.id) + '">');
-    h.push('<div class="card-head"><h3 class="card-title">' + esc(it.title) + '</h3>');
-    if(it.badge) h.push('<span class="badge ' + badgeClass(it.badge) + '">' + esc(it.badge) + '</span>');
-    h.push('</div>');
-    if(it.summary) h.push('<p class="card-sum">' + esc(it.summary) + '</p>');
-    if(it.money) h.push('<div class="money"><span class="m-label">받는 금액</span><strong>' + esc(it.money) + '</strong></div>');
-    if(it.where) h.push('<div class="where"><span class="w-label">어디서</span><span>' + esc(it.where) + '</span></div>');
-    if(it.checklist && it.checklist.length){
-      h.push('<ul class="checklist">' + it.checklist.map(function(c){ return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>');
-    }
-    if(it.links && it.links.length){
-      h.push('<div class="links">');
-      it.links.forEach(function(l){
-        h.push('<div class="link-row">');
-        h.push('<a class="link" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">');
-        h.push('<span>' + esc(l.label) + '</span><span class="go" aria-hidden="true">↗</span></a>');
-        h.push('<button class="qr-btn" type="button" data-qr="' + esc(l.url) + '" data-qr-label="' + esc(l.label) +
-               '" aria-label="' + esc(l.label) + ' QR 코드 보기">QR</button>');
-        h.push('</div>');
-      });
-      h.push('</div>');
-    }
-    h.push('<div class="src">확인 기준일 ' + esc(it.checkedAt || '-') + ' · ' + esc(it.source || '') + '</div>');
-    if(it.caution) h.push('<p class="caution">⚠ ' + esc(it.caution) + '</p>');
-    h.push('</article>');
-    return h.join('');
-  }
-
-  function renderItems(){
-    var info = state.info;
-    if(!info || !info.items) return;
-    var byCat = {};
-    info.items.forEach(function(it){ (byCat[it.cat] = byCat[it.cat] || []).push(it); });
-    Object.keys(CAT_PAGES).forEach(function(cat){
-      var el = document.getElementById(CAT_PAGES[cat]);
-      if(!el) return;
-      var list = byCat[cat] || [];
-      el.innerHTML = list.map(itemHTML).join('');
-    });
-
-    // 홈: 금액이 큰 핵심 3개
-    var picks = ['special-case','yeosu-kidney','pension','energy-voucher']
-      .map(function(id){ return info.items.filter(function(i){ return i.id === id; })[0]; })
-      .filter(Boolean);
-    var hl = $('#homeHighlights');
-    if(hl) hl.innerHTML = picks.map(itemHTML).join('');
-
-    // 확인 기준일
-    var stamp = $('#checkedStamp');
-    if(stamp) stamp.textContent = '공식 안내 확인 기준일 ' + (info.meta && info.meta.checkedAt ? info.meta.checkedAt : '-') +
-      (info.meta && info.meta.region ? ' · ' + info.meta.region : '');
-
-    // 마감 임박 안내
-    var urgent = info.items.filter(function(i){ return i.id === 'energy-voucher'; })[0];
-    if(urgent){
-      $('#urgentTitle').textContent = urgent.title;
-      $('#urgentDesc').textContent = urgent.money + ' — ' + deadlineText(urgent.deadline);
-      var link = $('#urgentLink');
-      link.href = urgent.links && urgent.links[0] ? urgent.links[0].url : '#';
-      var go = $('#urgentGo');
-      go.setAttribute('data-target', urgent.id);
-      $('#urgentBox').hidden = false;
-    }
-    var mData = $('#metaData');
-    if(mData) mData.textContent = (info.meta && info.meta.dataVersion ? info.meta.dataVersion : '-');
-    var mChecked = $('#metaChecked');
-    if(mChecked) mChecked.textContent = (info.meta && info.meta.checkedAt ? info.meta.checkedAt : '-');
-  }
-
-  function renderQuick(){
-    var info = state.info;
-    var quick = (info && info.quick) ? info.quick : [];
-    var el = $('#quickCalls');
-    if(!el) return;
-    el.innerHTML = quick.map(function(q){
-      var href = q.tel ? 'tel:' + q.tel.replace(/[^0-9+]/g, '') : (q.url || '#');
-      return '<a href="' + esc(href) + '"><span class="q-label">' + esc(q.label) + '</span>' +
-             '<span class="q-tel">' + esc(q.tel || '') + '</span>' +
-             '<span class="q-desc">' + esc(q.desc || '') + '</span></a>';
-    }).join('');
-  }
-
-  function renderNews(){
-    var news = state.news;
-    var list = $('#newsList');
-    if(!list || !news) return;
-    var items = news.news || [];
-    list.innerHTML = items.map(function(n){
-      return '<article class="news">' +
-        '<div class="n-top"><span class="n-src">' + esc(n.source || '') + '</span><span>' + esc(n.date || '') + '</span></div>' +
-        '<h3>' + esc(n.title || '') + '</h3>' +
-        (n.money ? '<p>' + esc(n.money) + '</p>' : '') +
-        '<div class="n-act">' +
-          '<a href="' + esc(n.url) + '" target="_blank" rel="noopener noreferrer">자세히 보기 ↗</a>' +
-          '<button type="button" data-qr="' + esc(n.url) + '" data-qr-label="' + esc(n.title || '') + '">QR</button>' +
-        '</div></article>';
-    }).join('');
-    var up = $('#newsUpdated');
-    if(up && news.updatedAt){
-      var d = new Date(news.updatedAt);
-      up.textContent = isNaN(d.getTime()) ? '' : (d.getMonth() + 1) + '월 ' + d.getDate() + '일 기준';
-    }
-    var log = $('#changeLog'), ul = $('#changeList');
-    if(log && ul && news.changeLog && news.changeLog.length){
-      ul.innerHTML = news.changeLog.map(function(c){ return '<li>' + esc(c) + '</li>'; }).join('');
-      log.hidden = false;
-    }
-  }
-
-  /* ===== 7. 검색 ===== */
-  function search(term){
-    var q = (term || '').trim().toLowerCase();
-    var results = $('#searchResults'), home = $('#homeBody'), count = $('#searchCount'), list = $('#searchList');
-    if(!q){
-      if(results) results.hidden = true;
-      if(home) home.hidden = false;
-      return;
-    }
-    var info = state.info;
-    var items = (info && info.items) ? info.items.filter(function(it){
-      var hay = [it.title, it.summary, it.where, it.money, it.source, (it.tags || []).join(' '), (it.checklist || []).join(' ')]
-        .join(' ').toLowerCase();
-      return hay.indexOf(q) >= 0;
-    }) : [];
-    if(home) home.hidden = true;
-    if(results) results.hidden = false;
-    if(count) count.textContent = items.length + '개 찾음';
-    if(list) list.innerHTML = items.length ? items.map(itemHTML).join('') :
-      '<div class="card"><p class="card-sum">“' + esc(term) + '”에 해당하는 항목을 찾지 못했습니다. 보건복지상담센터 <a href="tel:129">129</a>로 물어보셔도 됩니다.</p></div>';
-  }
-
-  /* ===== 8. 데이터 불러오기 ===== */
-  async function fetchJSON(url){
-    var res = await fetch(url + '?t=' + Date.now(), { cache:'no-store' });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    return await res.json();
-  }
-
-  async function loadInfo(force){
-    if(state.info && !force) return state.info;
-    try{
-      var data = await fetchJSON(DATA_INFO);
-      state.info = data;
-      store(LS.info, JSON.stringify(data));
-      if(data.meta && data.meta.dataVersion) store(LS.infoVer, String(data.meta.dataVersion));
-    }catch(e){
-      var cached = store(LS.info);
-      if(cached){
-        try{ state.info = JSON.parse(cached); }catch(err){ state.info = null; }
-      }
-    }
-    if(!state.info){
-      state.info = { meta:{ checkedAt:'-', dataVersion:'-' }, categories:[], quick:[
-        { label:'보건복지상담 129', tel:'129', desc:'복지·의료비 상담' },
-        { label:'응급 119', tel:'119', desc:'응급 상황' }
-      ], items:[] };
-      var stamp = $('#checkedStamp');
-      if(stamp) stamp.textContent = '정보를 불러오지 못했습니다. 연결 후 다시 열어 주세요.';
-    }
-    renderQuick();
-    renderItems();
-    return state.info;
-  }
-
-  async function loadNews(force){
-    if(state.news && !force) return state.news;
-    try{
-      var data = await fetchJSON(DATA_NEWS);
-      state.news = data;
-      store(LS.news, JSON.stringify(data));
-    }catch(e){
-      var cached = store(LS.news);
-      if(cached){ try{ state.news = JSON.parse(cached); }catch(err){ state.news = null; } }
-    }
-    renderNews();
-    return state.news;
-  }
-
-  /* ===== 9. 이벤트 ===== */
-  function bind(){
-    $('#fontBtn').addEventListener('click', cycleFont);
-    $('#contrastBtn').addEventListener('click', function(){
-      applyContrast(document.documentElement.getAttribute('data-contrast') !== 'high');
-    });
-
-    $all('.tabbar button[role="tab"]').forEach(function(btn){
-      btn.addEventListener('click', function(){ setTab(btn.getAttribute('data-tab')); });
-    });
-
-    $('#sheetClose').addEventListener('click', closeSheet);
-    $('#sheetBack').addEventListener('click', function(e){ if(e.target === $('#sheetBack')) closeSheet(); });
-    document.addEventListener('keydown', function(e){
-      if(e.key === 'Escape') closeSheet();
-    });
-
-    // QR 버튼(위임)
-    document.addEventListener('click', function(e){
-      var qb = e.target.closest && e.target.closest('[data-qr]');
-      if(qb){
-        openQR(qb.getAttribute('data-qr'), qb.getAttribute('data-qr-label'));
-        return;
-      }
-      var act = e.target.closest && e.target.closest('[data-act]');
-      if(act){
-        var a = act.getAttribute('data-act');
-        if(a === 'copy-qr') copyText(state.qrUrl, '주소를 복사했습니다.');
-        if(a === 'print-qr') printQR(state.qrUrl || INSTALL_URL, state.qrLabel);
-        if(a === 'share-qr') shareLink(state.qrUrl, state.qrLabel);
-        if(a === 'install-prompt') doInstallPrompt();
-        if(a === 'copy-install') copyText(INSTALL_URL, '설치 주소를 복사했습니다.');
-        if(a === 'share-install') shareLink(INSTALL_URL, '콩케어 설치 링크');
-        if(a === 'install-sheet') showInstallSheet('home-card');
-        if(a === 'goto-tab') setTab(act.getAttribute('data-target'));
-      }
-      var goto = e.target.closest && e.target.closest('[data-goto]');
-      if(goto){
-        var target = goto.getAttribute('data-goto');
-        if(target === 'app'){
-          setTab('app');
-        }else{
-          setTab(target);
-        }
-        if(target === 'app'){
-          var st2 = $('#installState');
-          if(st2 && isStandalone()) st2.textContent = '이미 홈 화면에 설치되어 있습니다. 다른 분께는 아래 QR을 보여 주세요.';
-        }
-      }
-    });
-
-    $('#updateApply').addEventListener('click', applyUpdate);
-    $('#installBarBtn').addEventListener('click', function(){ showInstallSheet('banner'); });
-    $('#installBarClose').addEventListener('click', hideInstallBar);
-
-    $('#installNow').addEventListener('click', function(){
-      if(state.deferredPrompt) doInstallPrompt();
-      else if(isIOS()) openSheet('아이폰 설치 안내', installStepsHTML());
-      else showInstallSheet('menu');
-    });
-    $('#iosGuide').addEventListener('click', function(){ openSheet('설치 방법', installStepsHTML()); });
-    $('#shareApp').addEventListener('click', function(){ shareLink(INSTALL_URL, '콩케어 — 신장장애인 생활지원 안내'); });
-    $('#printQr').addEventListener('click', function(){ printQR(INSTALL_URL, '설치'); });
-    $('#checkUpdate').addEventListener('click', checkUpdateNow);
-
-    var q = $('#q');
-    var timer = null;
-    q.addEventListener('input', function(){
-      clearTimeout(timer);
-      timer = setTimeout(function(){ search(q.value); }, 160);
-    });
-    q.addEventListener('keydown', function(e){ if(e.key === 'Return'){ e.preventDefault(); search(q.value); } });
-    $('#qClear').addEventListener('click', function(){ q.value = ''; search(''); q.focus(); });
-
-    $('#urgentGo').addEventListener('click', function(){
-      var id = this.getAttribute('data-target');
-      setTab('living');
-      setTimeout(function(){
-        var el = document.getElementById('item-' + id);
-        if(el) el.scrollIntoView({ behavior:'smooth', block:'center' });
-      }, 120);
-    });
-
-    window.addEventListener('beforeinstallprompt', function(e){
-      e.preventDefault();
-      state.deferredPrompt = e;
-      var st = $('#installState');
-      if(st) st.textContent = '설치 버튼을 누르면 바로 홈 화면에 추가할 수 있습니다.';
-      // 설치 안내가 이미 떠 있는데 설치 버튼이 없었다면, 이제 버튼이 생기도록 다시 그립니다.
-      if(isSheetOpen() && state.sheetMode){
-        var keepScroll = $('#sheet') ? $('#sheet').scrollTop : 0;
-        showInstallSheet(state.sheetMode);
-        if($('#sheet')) $('#sheet').scrollTop = keepScroll;
-      }
-      showInstallBarOnce();
-    });
-    window.addEventListener('appinstalled', function(){
-      hideInstallBar();
-      closeSheet();
-      var st = $('#installState');
-      if(st) st.textContent = '설치가 끝났습니다. 홈 화면의 콩케어 아이콘으로 열어 주세요.';
-    });
-
-    document.addEventListener('visibilitychange', function(){
-      if(document.visibilityState === 'visible' && swReg){
-        swReg.update().catch(function(){});
-      }
-    });
-  }
-
-  /* ===== 10. 시작 ===== */
-  async function boot(){
-    applyFont(store(LS.font) || 'normal');
-    applyContrast(store(LS.contrast) === 'high');
-    bind();
-
-    var params = new URLSearchParams(location.search);
-    var isInstallEntry = params.get('install') === '1';
-    var tabParam = params.get('tab');
-    var savedTab = store(LS.tab);
-    setTab(isInstallEntry ? 'home' : (tabParam || savedTab || 'home'), { silent:true, instant:true });
-
-    $('#installQr').innerHTML = qrSvg(INSTALL_URL);
-    $('#installUrlText').textContent = INSTALL_URL;
-
-    registerSW();
-    await Promise.all([loadInfo(), loadNews()]);
-
-    var appEl = $('#metaApp');
-    if(appEl) appEl.textContent = APP_VERSION + ' (최신)';
-
-    if(isStandalone()){
-      var st = $('#installState');
-      if(st) st.textContent = '이미 홈 화면에 설치되어 있습니다. 다른 분께는 아래 QR을 보여 주세요.';
-      $('#installNow').textContent = '설치된 앱 정보 보기';
-    }
-
-    // 병원 QR로 들어온 경우: 바로 설치 안내
-    if(params.get('install') === '1'){
-      showInstallSheet('qr');
-    }else if(!isStandalone()){
-      setTimeout(showInstallBarOnce, 1500);
-    }
-
-    // 정보 버전 확인(자동 업데이트)
-    if(navigator.onLine){
-      fetch(VERSION_URL + '?t=' + Date.now(), { cache:'no-store' })
-        .then(function(r){ return r.ok ? r.json() : null; })
-        .then(function(v){
-          if(!v) return;
-          var prev = String(store(LS.infoVer) || '');
-          if(prev && String(v.dataVersion) !== prev){
-            loadInfo(true).then(function(){
-              toast('새 정보를 반영했습니다 (' + v.dataVersion + ')');
-            });
-          }
-        })
-        .catch(function(){});
-    }
-  }
-
-  document.addEventListener('DOMContentLoaded', boot);
-})();
-</script>
+<script src="js/core.js"></script>
+<script src="js/calculator.js"></script>
+<script src="js/ara.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
