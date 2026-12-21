@@ -30,6 +30,7 @@ RECEIPT_PATH = os.path.join(ROOT, "tests", "receipts", "v34_test_receipt_2026122
 SHOT_DIR = os.path.join(ROOT, "docs", "v3", "screenshots")
 SHOT_DIR34 = os.path.join(ROOT, "docs", "v34_shots")
 SHOT_DIR35 = os.path.join(ROOT, "docs", "v35_shots")
+SHOT_DIR351 = os.path.join(ROOT, "docs", "v351_shots")
 
 # 테스트 환경에 미리 받아 둔 Chromium 공유 라이브러리가 있으면 사용
 _CHROMEDEPS = "/workspace/chromedeps/root/usr/lib/x86_64-linux-gnu"
@@ -1232,12 +1233,12 @@ V33_SUITE_JS = r"""
     ok(document.getElementById('callTextBtn').hidden, 'callTextBtn hidden by default');
     return true;
   });
-  T('V331-05 앱 버전 3.5.0·블록 매니페스트 버전 3.5.0', () => {
-    eq(document.body.getAttribute('data-version'), '3.5.0');
+  T('V331-05 앱 버전 3.5.1·블록 매니페스트 버전 3.5.1', () => {
+    eq(document.body.getAttribute('data-version'), '3.5.1');
     const man = KongCareCore.getManifest();
-    eq(man && man.core && man.core.version, '3.5.0', 'manifest core version');
+    eq(man && man.core && man.core.version, '3.5.1', 'manifest core version');
     const araBlk = (man.blocks || []).filter(function (b) { return b.id === 'ara-ai'; })[0];
-    eq(araBlk && araBlk.version, '3.5.0', 'ara-ai block version');
+    eq(araBlk && araBlk.version, '3.5.1', 'ara-ai block version');
     return true;
   });
   T('RED-27 (v3.3.1): 아리야를 fallback 으로 떨구면 잡힌다', () => {
@@ -1595,7 +1596,7 @@ V34_SUITE_JS = r"""
 
 
 # ---------------------------------------------------------------------------
-# v3.5.0 단위 시험 — 짧은 되묻기 티키타카(≤90자·1~2문장·응/그래 이어 말하기) · 집 PC 브리지 폴백
+# v3.5.1 단위 시험 — 짧은 되묻기 티키타카(≤90자·1~2문장·응/그래 이어 말하기) · 집 PC 브리지 폴백
 # ---------------------------------------------------------------------------
 V35_SUITE_JS = r"""
 async (args) => {
@@ -1839,6 +1840,7 @@ def run_browser(checks, port, info, rules, knowledge):
     os.makedirs(SHOT_DIR, exist_ok=True)
     os.makedirs(SHOT_DIR34, exist_ok=True)
     os.makedirs(SHOT_DIR35, exist_ok=True)
+    os.makedirs(SHOT_DIR351, exist_ok=True)
     os.makedirs(os.path.dirname(RECEIPT_PATH), exist_ok=True)
     console_errors = []
     external_requests = []
@@ -1875,6 +1877,19 @@ def run_browser(checks, port, info, rules, knowledge):
         except Exception:
             pass
         path = os.path.join(SHOT_DIR35, name)
+        page.screenshot(path=path, full_page=full_page)
+        rel = os.path.relpath(path, ROOT)
+        shots.append(rel)
+        return rel
+
+    def shot351(page, name, full_page=False):
+        """v3.5.1 대표 스크린샷 — docs/v351_shots/"""
+        try:
+            page.evaluate("var t=document.getElementById('toast'); if(t) t.removeAttribute('data-show');")
+            page.wait_for_timeout(140)
+        except Exception:
+            pass
+        path = os.path.join(SHOT_DIR351, name)
         page.screenshot(path=path, full_page=full_page)
         rel = os.path.relpath(path, ROOT)
         shots.append(rel)
@@ -2365,7 +2380,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
         def sw_cleanup_contract(sw_code, app_code):
             need_sw = [
-                "const VERSION = '3.5.0'", "const CACHE = 'kongcare-v3.5.0'", "await self.skipWaiting()",
+                "const VERSION = '3.5.1'", "const CACHE = 'kongcare-v3.5.1'", "await self.skipWaiting()",
                 "k !== CACHE && k.indexOf('kongcare-') === 0", "caches.delete(k)",
                 "await self.clients.claim()", "type: 'KC_SW_UPDATED'"
             ]
@@ -2402,9 +2417,9 @@ def run_browser(checks, port, info, rules, knowledge):
         psw.evaluate("navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'KC_SW_UPDATED', version: '3.4.1' } }))")
         psw.wait_for_timeout(420)
         sw_first = psw.evaluate("({alive: window.__firstAlive === 'yes', keys: null})")
-        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.5.0') >= 0 ? await caches.open('kongcare-v3.5.0') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
-        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.5.0 프리캐시 유지",
-                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.5.0" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
+        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.5.1') >= 0 ? await caches.open('kongcare-v3.5.1') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
+        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.5.1 프리캐시 유지",
+                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.5.1" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
                      f"seeded={seeded_keys} after={sw_caches}")
         checks.check("v341-sw-cleanup", "첫 설치(controllerchange·알림)에는 자동 새로고침하지 않음(새 방문자 화면 깜빡임 0)", sw_first["alive"], str(sw_first))
 
@@ -4403,6 +4418,159 @@ def run_browser(checks, port, info, rules, knowledge):
                      news_jobs_ok(_news) and (not news_jobs_ok(mut_drop)) and (not news_jobs_ok(mut_urg)) and (not news_jobs_ok(mut_link)) and (not news_jobs_ok(mut_banner)),
                      "뮤턴트가 통과했습니다")
 
+
+        # ---------- H-4) v3.5.1 여수시 장애인 일자리 안내·카드 클릭 안내/전화 연결·18px+ ----------
+        ctx_j = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_j.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        pj = ctx_j.new_page()
+        j_errs = []
+        pj.on("pageerror", lambda e: j_errs.append(str(e)))
+        pj.on("console", lambda m: j_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pj.goto(base_url, wait_until="networkidle")
+        pj.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pj.wait_for_timeout(350)
+        j0 = pj.evaluate("""(()=>{ var s=document.getElementById('todayJobsStrip'); return { visible: !!(s && s.offsetHeight>=44), text: s?s.innerText:'', href:s?s.getAttribute('href'):'', go:s?s.getAttribute('data-goto'):'', focus:s?s.getAttribute('data-focus'):'' }; })()""")
+        checks.check("v351-jobs-news", "오늘 탭 — 여수 공식 창구·2027 일자리 1줄 띠(44px↑)·돈·복지 탭 data-goto 이동 설정",
+                     j0["visible"] and "여수시 장애인 일자리" in j0["text"] and "공식 창구" in j0["text"] and j0["href"] == "#page-money" and j0["go"] == "money" and j0["focus"] == "yeosuJobsCard", str(j0))
+        pj.click("#todayNewsStrip")
+        pj.wait_for_timeout(420)
+        tab1 = pj.evaluate("({money: document.getElementById('page-money').getAttribute('data-active'), home: document.getElementById('page-home').getAttribute('data-active'), tabSel: document.getElementById('tab-money').getAttribute('aria-selected')})")
+        checks.check("v351-jobs-news", "오늘 탭 1줄 띠 클릭 → 실제로 돈·복지 탭 전환(기존 앵커만 있던 이동 수정)",
+                     tab1["money"] == "1" and tab1["home"] is None and tab1["tabSel"] == "true", str(tab1))
+        pj.evaluate("document.getElementById('yeosuJobsCard').scrollIntoView({block:'start'});")
+        pj.wait_for_timeout(260)
+        j1 = pj.evaluate("""(()=>{
+          var card=document.getElementById('yeosuJobsCard');
+          var open=Array.from(document.querySelectorAll('#jobsOpenList .yj-open-item'));
+          var types=Array.from(document.querySelectorAll('#jobsTypeList .yj-type'));
+          var offices=Array.from(document.querySelectorAll('#jobsOfficeList .yj-office'));
+          var fac=Array.from(document.querySelectorAll('#jobsFacilityList .yj-office'));
+          var tips=document.querySelectorAll('#jobsTipsList .yj-list li').length;
+          return { visible: !!(card && card.offsetHeight>0), cardText: card.innerText, openN: open.length,
+            openText: open.map(e=>e.innerText).join(' | '),
+            openTel: Array.from(document.querySelectorAll('#jobsOpenList a[href^="tel:"]')).map(a=>a.getAttribute('href')),
+            typeN: types.length, typeText: types.map(e=>e.innerText).join(' | '),
+            officeN: offices.length,
+            officeTels: Array.from(document.querySelectorAll('#jobsOfficeList a[href^="tel:"]')).map(a=>a.getAttribute('href')),
+            facN: fac.length, tips: tips, inputs: card.querySelectorAll('input,textarea,select').length,
+            updated: document.getElementById('jobsUpdated').textContent };
+        })()""")
+        checks.check("v351-jobs-news", "돈·복지 '여수시 장애인 일자리' 카드 — 지금 접수 2건(12.22·12.24, 최중증·인턴제) + 전화 걸기(tel:) 2개",
+                     j1["visible"] and "여수시 장애인 일자리" in j1["cardText"] and j1["openN"] == 2 and "12.22" in j1["openText"] and "12.24" in j1["openText"] and "최중증" in j1["openText"] and "인턴제" in j1["openText"]
+                     and "tel:0616439452" in j1["openTel"] and "tel:0616525005" in j1["openTel"], str(j1)[:500])
+        checks.check("v351-jobs-news", "2027 일자리 종류 5가지(전일제·시간제·복지일자리·특화형·최중증) + 공식 창구 6곳 전화(tel:) 6개 + 직업재활시설 4곳 + 팁·제한",
+                     j1["typeN"] == 5 and all(x in j1["typeText"] for x in ("일반형 전일제", "일반형 시간제", "복지일자리(참여형)", "특화형", "최중증장애인 공공일자리"))
+                     and j1["officeN"] == 6 and all(("tel:" + x.replace("-", "")) in j1["officeTels"] for x in ("061-659-3729", "061-659-1582", "061-652-5005", "061-643-9452", "061-983-1800", "061-655-5353"))
+                     and j1["facN"] == 4 and j1["tips"] >= 10 and j1["inputs"] == 0 and "확인" in j1["cardText"], str(j1)[:500])
+        fonts = pj.evaluate("""(()=>{
+          function fs(sel){var e=document.querySelector(sel); if(!e) return -1; return parseFloat(getComputedStyle(e).fontSize);}
+          return { strip: fs('#todayNewsStrip .ns-text'), jobsStrip: fs('#todayJobsStrip .ns-text'), urgentTitle: fs('#urgentJobList .tu-title'), urgentOrg: fs('#urgentJobList .tu-org'),
+            newsTitle: fs('#moneyNewsList .news h3'), newsSum: fs('#moneyNewsList .news .n-summary'), newsP: fs('#moneyNewsList .news p'),
+            yjTitle: fs('#jobsOpenList .yj-open-title'), yjLine: fs('#jobsOpenList .yj-line'), yjNote: fs('#jobsOpenList .yj-note'), yjType: fs('#jobsTypeList .yj-type-line') };
+        })()""")
+        checks.check("v351-jobs-news", "시니어 18px+ — 복지뉴스·띠·마감 공고·일자리 카드 제목·본문이 전부 18px 이상",
+                     all(v >= 18 for v in fonts.values()), str(fonts))
+        shot351(pj, "v351-jobs-news.png")
+        # 공고 카드 → 안내·전화 시트
+        pj.click("#jobsOpenList .yj-more-btn")
+        pj.wait_for_selector("#sheetBack[data-open='1']", timeout=3000)
+        pj.wait_for_timeout(220)
+        sheet1 = pj.evaluate("""(()=>{var b=document.getElementById('sheetBody'); return { title: document.getElementById('sheetTitle').textContent, text: b.innerText,
+          tels: Array.from(b.querySelectorAll('a[href^="tel:"]')).map(a=>a.getAttribute('href')),
+          links: Array.from(b.querySelectorAll('a[target="_blank"]')).map(a=>a.getAttribute('href')) };})()""")
+        checks.check("v351-jobs-news", "일자리 공고 '안내 보기' → 안내 시트(월 845,300원·전화 걸기 tel:0616439452·원문 보기·QR)",
+                     "일자리 공고 안내" in sheet1["title"] and "845,300" in sheet1["text"] and "tel:0616439452" in sheet1["tels"] and any("yeosu.go.kr" in h for h in sheet1["links"]), str(sheet1)[:420])
+        shot351(pj, "v351-job-sheet.png")
+        pj.click("#sheetClose")
+        pj.wait_for_timeout(220)
+        # 공고 카드 제목 클릭도 같은 시트
+        pj.click("#jobsOpenList .yj-open-item .yj-open-title")
+        pj.wait_for_selector("#sheetBack[data-open='1']", timeout=3000)
+        pj.wait_for_timeout(160)
+        checks.check("v351-jobs-news", "일자리 공고 카드 본문 클릭도 안내 시트(전화 연결) 열림",
+                     "845,300" in pj.evaluate("document.getElementById('sheetBody').innerText"), "")
+        pj.click("#sheetClose")
+        pj.wait_for_timeout(200)
+        # 일자리 종류 카드 → 안내 시트
+        pj.click("#jobsTypeList .yj-type:nth-child(5)")
+        pj.wait_for_selector("#sheetBack[data-open='1']", timeout=3000)
+        pj.wait_for_timeout(180)
+        sheet2 = pj.evaluate("""(()=>{var b=document.getElementById('sheetBody'); return { title: document.getElementById('sheetTitle').textContent, text: b.innerText,
+          tels: Array.from(b.querySelectorAll('a[href^="tel:"]')).map(a=>a.getAttribute('href')) };})()""")
+        checks.check("v351-jobs-news", "일자리 종류 카드(최중증) → 안내 시트(근무시간·급여·대상·전화 tel:0616439452)",
+                     "일자리 종류 안내" in sheet2["title"] and "845,300" in sheet2["text"] and "주 15시간" in sheet2["text"] and "tel:0616439452" in sheet2["tels"], str(sheet2)[:300])
+        pj.click("#sheetClose")
+        pj.wait_for_timeout(200)
+        # 복지뉴스 카드 '안내·전화' → 시트(전화번호 추출·원문)
+        pj.click("#moneyNewsList .news button[data-news-act='guide']")
+        pj.wait_for_selector("#sheetBack[data-open='1']", timeout=3000)
+        pj.wait_for_timeout(200)
+        sheet3 = pj.evaluate("""(()=>{var b=document.getElementById('sheetBody'); return { title: document.getElementById('sheetTitle').textContent, text: b.innerText,
+          tels: Array.from(b.querySelectorAll('a[href^="tel:"]')).map(a=>a.getAttribute('href')),
+          links: Array.from(b.querySelectorAll('a[target="_blank"]')).map(a=>a.getAttribute('href')) };})()""")
+        checks.check("v351-jobs-news", "복지뉴스 카드 '안내·전화' → 안내 시트(여수 일자리 공고·전화 걸기 tel:0616439452·원문 링크)",
+                     "안내" in sheet3["title"] and "최중증" in sheet3["text"] and "tel:0616439452" in sheet3["tels"] and any("yeosu.go.kr" in h for h in sheet3["links"]), str(sheet3)[:420])
+        shot351(pj, "v351-news-sheet.png")
+        pj.click("#sheetClose")
+        pj.wait_for_timeout(200)
+        # 마감 임박 공고(긴급) 클릭 → 페이지 이동 대신 안내 시트
+        pj.evaluate("document.getElementById('urgentJobList').scrollIntoView({block:'center'});")
+        pj.wait_for_timeout(200)
+        pj.click("#urgentJobList .tn-urgent-item")
+        pj.wait_for_selector("#sheetBack[data-open='1']", timeout=3000)
+        pj.wait_for_timeout(200)
+        urgent_sheet = pj.evaluate("""(()=>{var b=document.getElementById('sheetBody'); return { url: location.href, text: b.innerText,
+          tels: Array.from(b.querySelectorAll('a[href^="tel:"]')).map(a=>a.getAttribute('href')) };})()""")
+        checks.check("v351-jobs-news", "마감 임박 공고 클릭 → 외부로 나가지 않고 안내 시트(전화 번호 추출: 061-652-5005)",
+                     "061-652-5005" in urgent_sheet["text"] and "tel:0616525005" in urgent_sheet["tels"] and "tab=money" in urgent_sheet["url"], str(urgent_sheet)[:300])
+        pj.click("#sheetClose")
+        pj.wait_for_timeout(180)
+        # 한국어 100% — 복지뉴스·일자리 표시 문구에 깨진 값·영문 UI 없음
+        ko = pj.evaluate("""(()=>{ var t=(document.getElementById('yeosuJobsCard').innerText+' '+document.getElementById('todayNewsCard').innerText);
+          var bad=/(undefined|null|NaN)/.test(t); var hangul=/[가-힣]/.test(t); var t2=t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/g,'').replace(/https?:\/\/\S+/g,''); var latin=(t2.match(/[a-z]{2,}/g)||[]).filter(function(w){return ['qr'].indexOf(w)<0;}); return {bad:bad, hangul:hangul, latin:latin.slice(0,5)}; })()""")
+        checks.check("v351-jobs-news", "한국어 100% — 깨진 값(undefined/null/NaN) 0·한글 표시·영문 UI 잔재 0(QR 제외)",
+                     (not ko["bad"]) and ko["hangul"] and len(ko["latin"]) == 0, str(ko))
+        checks.check("v351-jobs-news", "여수 일자리·복지뉴스 안내·전화 흐름 브라우저 오류 0건", len(j_errs) == 0, str(j_errs[:3]))
+        ctx_j.close()
+
+        # RED-39: 여수시 장애인 일자리 정본 결함주입 — 전화·종류·공식 출처가 빠지면 잡힌다
+        def jobs_ok(j):
+            if not j:
+                return False
+            op = j.get("open") or []
+            if len(op) != 2 or {x.get("deadline") for x in op} != {"2026-12-22", "2026-12-24"}:
+                return False
+            if {x.get("tel") for x in op} != {"061-643-9452", "061-652-5005"}:
+                return False
+            for x in op:
+                host = (x.get("url") or "").split("//")[-1].split("/")[0]
+                if host not in ("www.yeosu.go.kr", "www.yssupport.or.kr"):
+                    return False
+            if len(j.get("types") or []) != 5:
+                return False
+            offs = j.get("offices") or []
+            if len(offs) != 6:
+                return False
+            need_tels = {"061-659-3729", "061-659-1582", "061-652-5005", "061-643-9452", "061-983-1800", "061-655-5353"}
+            if {o.get("tel") for o in offs} != need_tels:
+                return False
+            if len(j.get("facilities") or []) != 4:
+                return False
+            for s in j.get("sources") or []:
+                host = (s.get("url") or "").split("//")[-1].split("/")[0]
+                if host not in ("www.yeosu.go.kr", "www.yssupport.or.kr", "yeosu.go.kr", "www.kead.or.kr"):
+                    return False
+            return True
+        _jobs = load_json("data/yeosu_jobs.json")
+        mut_tel = copy.deepcopy(_jobs); mut_tel["offices"][0]["tel"] = "061-000-0000"
+        mut_type = copy.deepcopy(_jobs); mut_type["types"] = mut_type["types"][:4]
+        mut_src = copy.deepcopy(_jobs); mut_src["sources"][0]["url"] = "https://example.com/not-official"
+        mut_open = copy.deepcopy(_jobs); mut_open["open"] = mut_open["open"][:1]
+        mut_fac = copy.deepcopy(_jobs); mut_fac["facilities"] = mut_fac["facilities"][:3]
+        checks.check("RED-39 (v3.5.1 여수 일자리 정본)", "RED-39: 결함주입 — 창구 전화 변경·일자리 종류 4개·비공식 출처·접수 공고 1건·시설 3곳 중 하나만 바꿔도 잡힌다",
+                     jobs_ok(_jobs) and (not jobs_ok(mut_tel)) and (not jobs_ok(mut_type)) and (not jobs_ok(mut_src)) and (not jobs_ok(mut_open)) and (not jobs_ok(mut_fac)),
+                     "뮤턴트가 통과했습니다")
+
         ctx.close()
         browser.close()
 
@@ -4476,7 +4644,7 @@ def main():
         "blocks/manifest.json", "blocks/welfare-calc/block.js", "blocks/ara-ai/block.js",
         "blocks/hospital-link/block.js", "blocks/medication/block.js", "blocks/lifestyle-trends/block.js",
         "blocks/taxi-link/block.js", "blocks/dialysis-taxi/block.js", "blocks/transplant-schedule/block.js", "blocks/town-contacts/block.js",
-        "data/info.json", "data/welfare_rules.json", "data/ara_knowledge.json", "data/news.json", "data/hospitals.json",
+        "data/info.json", "data/welfare_rules.json", "data/ara_knowledge.json", "data/news.json", "data/yeosu_jobs.json", "data/hospitals.json",
         "data/taxi_link.json", "data/town_contacts.json",
         "sw.js", "version.json", "manifest.webmanifest", "scripts/verify.py",
     ]
@@ -4501,7 +4669,7 @@ def main():
     os.makedirs(os.path.dirname(RECEIPT_PATH), exist_ok=True)
     with open(RECEIPT_PATH, "w", encoding="utf-8") as f:
         json.dump(receipt, f, ensure_ascii=False, indent=2)
-    for alias in ("v35_test_receipt_20261222.json", "v34_test_receipt_20261221.json", "v33_test_receipt_20261221.json", "v32_test_receipt_20261221.json"):
+    for alias in ("v351_test_receipt_20261222.json", "v35_test_receipt_20261222.json", "v34_test_receipt_20261221.json", "v33_test_receipt_20261221.json", "v32_test_receipt_20261221.json"):
         with open(os.path.join(ROOT, "tests", "receipts", alias), "w", encoding="utf-8") as f:
             json.dump(receipt, f, ensure_ascii=False, indent=2)
 
