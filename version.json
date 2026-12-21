@@ -1,9 +1,9 @@
 {
-  "appVersion": "3.4.1",
+  "appVersion": "3.5.0",
   "dataVersion": "2026.12.22.1",
   "checkedAt": "2026-12-22",
-  "builtAt": "2026-12-22T01:00:00+09:00",
+  "builtAt": "2026-12-22T01:40:00+09:00",
   "installUrl": "https://kongcare.vercel.app/?install=1",
-  "swVersion": "kongcare-v3.4.1",
-  "notes": "v3.4.1 핫픽스 — ① 홈 화면 PWA 구버전 캐시 잔존 수리: sw.js v3.4.1(skipWaiting·activate에서 구 kongcare-* 캐시 삭제·clients.claim·KC_SW_UPDATED 알림), 앱은 controllerchange/알림 시 sessionStorage 1회 가드로 자동 새로고침해 홈 화면 앱과 브라우저 화면 통일. ② 일상 인사·수다·티키타카(smalltalk) 의도 추가 — 티키타카·티키톡·대화하자·수다·안녕·잘 지냈어·고마워·심심해·목소리 좋네·이름이 뭐야·넌 누구야·오늘 기분 어때·뭐해에 따뜻한 구어체 1~2문장+이어가는 질문. ③ 말하기 창(#voiceFull) 연속 티키타카 — 답변 speak() onend/무음 1.5s failsafe 뒤 250ms 자동 재듣기, [말하기 멈추기]/[닫기]까지 이어짐."
+  "swVersion": "kongcare-v3.5.0",
+  "notes": "v3.5.0 — ① 말하기·통화 짧은 되묻기 티키타카: 카드 본문을 줄줄 읽지 않고 1~2문장(≤90자)만 따뜻하게 말한 뒤 \"더 자세히 들려드릴까요?\"·\"번호 바로 눌러 드릴까요?\"로 되묻고, \"응/그래\" 하면 다음 1~2문장을 이어 말해요. ② 내 설정에 \"아라 사람 목소리·AI 브리지(선택·기본 OFF)\" 추가 — 집 PC Supertonic 3 사람 목소리·공감 AI(1.5초 데드라인), 동의 게이트·HTTPS 혼합콘텐츠 경고, 실패·타임아웃·오프라인 시 즉시 로컬 75KB 아라 복귀. ③ 여수시 장애인 일자리·일일 복지뉴스 공식 20건(data/news.json) + 오늘 1줄 띠·돈·복지 \"오늘의 복지·일자리 소식\" 카드(12.22·12.24 마감 공고, 공식 출처 링크, 개인정보 수집 0)."
 }

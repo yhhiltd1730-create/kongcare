@@ -1997,3 +1997,36 @@ html[data-contrast="high"] .inapp-bar-close{ border-color:#ffd400; color:#ffd400
   font-size:1.05rem; font-weight:900;
 }
 .call-text-btn[hidden]{ display:none; }
+
+/* ===== v3.5: 오늘의 복지·일자리 소식 (오늘 1줄 띠 + 돈·복지 상세 카드) ===== */
+.news-strip{ display:flex; align-items:center; gap:.5rem; min-height:3rem; margin:.7rem 0 .2rem; padding:.55rem .8rem; border-radius:14px; background:var(--surface); border:1.5px solid var(--line-strong); text-decoration:none; color:var(--ink); box-shadow:var(--shadow-sm); }
+.news-strip .ns-badge{ flex:0 0 auto; background:var(--brand); color:var(--brand-ink); font-weight:900; font-size:.78rem; padding:.2rem .5rem; border-radius:999px; }
+.news-strip .ns-text{ flex:1 1 auto; font-weight:800; font-size:.9rem; line-height:1.35; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.news-strip .ns-dday{ flex:0 0 auto; background:#b3261e; color:#fff; font-weight:900; font-size:.78rem; border-radius:999px; padding:.15rem .5rem; }
+.news-strip .ns-dday[hidden]{ display:none; }
+.news-strip .ns-go{ flex:0 0 auto; font-weight:900; font-size:.8rem; color:var(--brand-2); }
+.today-news{ margin:.2rem 0 .9rem; }
+.today-news .tn-head{ display:flex; align-items:baseline; gap:.5rem; flex-wrap:wrap; }
+.today-news .tn-head h2{ margin:0; font-size:1.05rem; font-weight:900; display:inline-flex; align-items:center; gap:.3rem; }
+.today-news .tn-urgent{ display:grid; gap:.5rem; margin:.5rem 0 .7rem; }
+.tn-urgent-item{ display:block; padding:.65rem .8rem; border-radius:14px; border:2px solid #b3261e; background:#fff6f5; color:var(--ink); text-decoration:none; }
+.tn-urgent-item .tu-top{ display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; font-size:.78rem; font-weight:900; color:#8c1d18; }
+.tn-urgent-item .tu-dday{ background:#b3261e; color:#fff; border-radius:999px; padding:.1rem .5rem; }
+.tn-urgent-item .tu-title{ display:block; margin:.2rem 0 .15rem; font-size:.94rem; font-weight:900; line-height:1.4; }
+.tn-urgent-item .tu-org{ display:block; font-size:.8rem; font-weight:700; color:var(--muted); }
+.tn-badges{ display:inline-flex; gap:.3rem; margin-right:.35rem; flex-wrap:wrap; }
+.tn-badge{ display:inline-block; border-radius:999px; padding:.05rem .45rem; font-size:.7rem; font-weight:900; border:1.5px solid var(--line-strong); background:var(--surface-2); color:var(--brand-2); }
+.tn-badge.deadline{ border-color:#b3261e; color:#8c1d18; background:#fff6f5; }
+.news .n-summary{ margin-top:.25rem; font-size:.8rem; font-weight:600; color:var(--muted); }
+html[data-contrast="high"] .news-strip, html[data-contrast="high"] .tn-urgent-item{ background:#000; color:#ffd400; border-color:#ffd400; }
+html[data-contrast="high"] .tn-urgent-item .tu-top, html[data-contrast="high"] .tn-urgent-item .tu-org, html[data-contrast="high"] .news-strip .ns-go{ color:#ffd400; }
+html[data-contrast="high"] .tn-badge{ background:#000; color:#ffd400; border-color:#ffd400; }
+
+/* ===== v3.5: 아라 사람 목소리·AI 브리지 (선택 · 기본 OFF) ===== */
+.bridge-box{ margin-top:.9rem; padding-top:.7rem; border-top:1.5px dashed var(--line-strong); }
+.bridge-box h3{ margin:0 0 .3rem; font-size:.98rem; font-weight:900; display:flex; align-items:center; gap:.3rem; }
+.bridge-box .field-grid{ margin-top:.45rem; }
+.bridge-warn{ margin:.45rem 0 0; padding:.5rem .65rem; border-radius:12px; border:1.5px solid #b3261e; background:#fff6f5; color:#8c1d18; font-size:.82rem; font-weight:800; line-height:1.45; }
+.bridge-warn[hidden]{ display:none; }
+.vf-res-bridge{ margin-top:.45rem; font-size:1rem; font-weight:900; line-height:1.45; color:#e6c77a; }
+.vf-res-say{ margin:.5rem 0 .15rem; font-size:1.02rem; font-weight:900; line-height:1.45; color:#e6c77a; }

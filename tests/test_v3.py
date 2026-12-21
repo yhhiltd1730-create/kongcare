@@ -29,6 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RECEIPT_PATH = os.path.join(ROOT, "tests", "receipts", "v34_test_receipt_20261221.json")
 SHOT_DIR = os.path.join(ROOT, "docs", "v3", "screenshots")
 SHOT_DIR34 = os.path.join(ROOT, "docs", "v34_shots")
+SHOT_DIR35 = os.path.join(ROOT, "docs", "v35_shots")
 
 # 테스트 환경에 미리 받아 둔 Chromium 공유 라이브러리가 있으면 사용
 _CHROMEDEPS = "/workspace/chromedeps/root/usr/lib/x86_64-linux-gnu"
@@ -1231,12 +1232,12 @@ V33_SUITE_JS = r"""
     ok(document.getElementById('callTextBtn').hidden, 'callTextBtn hidden by default');
     return true;
   });
-  T('V331-05 앱 버전 3.4.1·블록 매니페스트 버전 3.4.1', () => {
-    eq(document.body.getAttribute('data-version'), '3.4.1');
+  T('V331-05 앱 버전 3.5.0·블록 매니페스트 버전 3.5.0', () => {
+    eq(document.body.getAttribute('data-version'), '3.5.0');
     const man = KongCareCore.getManifest();
-    eq(man && man.core && man.core.version, '3.4.1', 'manifest core version');
+    eq(man && man.core && man.core.version, '3.5.0', 'manifest core version');
     const araBlk = (man.blocks || []).filter(function (b) { return b.id === 'ara-ai'; })[0];
-    eq(araBlk && araBlk.version, '3.4.1', 'ara-ai block version');
+    eq(araBlk && araBlk.version, '3.5.0', 'ara-ai block version');
     return true;
   });
   T('RED-27 (v3.3.1): 아리야를 fallback 으로 떨구면 잡힌다', () => {
@@ -1594,12 +1595,250 @@ V34_SUITE_JS = r"""
 
 
 # ---------------------------------------------------------------------------
+# v3.5.0 단위 시험 — 짧은 되묻기 티키타카(≤90자·1~2문장·응/그래 이어 말하기) · 집 PC 브리지 폴백
+# ---------------------------------------------------------------------------
+V35_SUITE_JS = r"""
+async (args) => {
+  const { knowledge, info } = args;
+  const out = [];
+  function T(name, fn) { try { const r = fn(); out.push({ name, ok: r === true, detail: r === true ? '' : String(r) }); } catch (e) { out.push({ name, ok: false, detail: e.message }); } }
+  async function TAsync(name, fn) { try { const r = await fn(); out.push({ name, ok: r === true, detail: r === true ? '' : String(r) }); } catch (e) { out.push({ name, ok: false, detail: e.message }); } }
+  function ok(c, m) { if (!c) throw new Error(m || 'ok failed'); return true; }
+  function eq(a, b, m) { if (a !== b) throw new Error((m || '') + ' expected ' + JSON.stringify(b) + ' got ' + JSON.stringify(a)); return true; }
+  function has(s, sub, m) { if (String(s).indexOf(sub) < 0) throw new Error((m || '') + ' missing ' + sub + ' in ' + String(s)); return true; }
+  function sentenceCount(s) {
+    var t = String(s || '').replace(/\s+/g, ' ').trim();
+    if (!t) return 0;
+    var n = 0;
+    for (var i = 0; i < t.length; i++) {
+      if (/[.!?。]/.test(t.charAt(i))) {
+        var prev = t.charAt(i - 1), next = t.charAt(i + 1);
+        if (t.charAt(i) === '.' && /\d/.test(prev) && /\d/.test(next)) continue;
+        n += 1;
+      }
+    }
+    if (!/[.!?。]$/.test(t)) n += 1;
+    return n;
+  }
+  function engNew() { return KongCareAra.createEngine(knowledge, info, { today: '2026-12-22T09:00:00+09:00' }); }
+  function isShortAskBack(t) {
+    t = String(t || '').trim();
+    return t.length > 0 && t.length <= 90 && sentenceCount(t) <= 2 && /\?$/.test(t);
+  }
+  var ASK_RE = /(더 자세히 들려드릴까요\?|번호 바로 눌러 드릴까요\?|또 궁금한 거 있으세요\?|무엇이 궁금하세요\?|중 뭐가 궁금하세요\?|들려드릴까요\?)$/;
+
+  T('v35-short-tikitaka 모든 복지 항목·의도에서 말하기 응답이 1~2문장(≤90자)이고 되묻기 질문으로 끝난다', () => {
+    const e = engNew();
+    const ids = e.items.map(function (x) { return x.id; });
+    eq(ids.length, 21);
+    const bad = [];
+    ids.forEach(function (id) {
+      ['summary', 'docs', 'where', 'money', 'eligibility', 'deadline', 'caution', 'contact'].forEach(function (itn) {
+        const ctx = { lastItemId: id };
+        let r = itn === 'summary' ? e.openForItem(id) : e.ask({ docs: '서류 뭐 필요해?', where: '어디서 신청해?', money: '얼마 받아?', eligibility: '자격 조건이 뭐야?', deadline: '마감이 언제야?', caution: '주의할 점 있어?', contact: '전화번호 알려줘' }[itn], ctx);
+        const cr = r.callReply || '';
+        if (!(cr.length > 0 && cr.length <= 90 && sentenceCount(cr) <= 2 && /\?$/.test(cr))) bad.push(id + '/' + itn + ' [' + cr.length + '/' + sentenceCount(cr) + '] ' + cr);
+      });
+    });
+    if (bad.length) throw new Error(bad.slice(0, 3).join(' || '));
+    return true;
+  });
+
+  T('v35-short-tikitaka "투석이 뭔가요?" → 짧은 핵심 + 더 자세히 들려드릴까요? → "응" 하면 다음 1~2문장 이어서', () => {
+    const e = engNew(); const ctx = {};
+    const r1 = e.ask('투석이 뭔가요?', ctx);
+    ok(r1.callReply.length <= 90, 'r1 len ' + r1.callReply.length);
+    has(r1.callReply, '더 자세히 들려드릴까요?');
+    eq(sentenceCount(r1.callReply), 2, 'r1 sentences');
+    const fullCard = [r1.title].concat(r1.paragraphs || [], r1.bullets || []).join(' ');
+    ok(fullCard.length > 90, 'card body should be longer than the short spoken reply');
+    ok(r1.callReply !== fullCard.replace(/\s+/g, ' '), 'short reply must not be the whole card');
+    eq(KongCareAra.callReply(r1), r1.callReply);
+    const short = KongCareAra.shortReply(r1);
+    ok(short && short.text === r1.callReply && Array.isArray(short.rest) && short.rest.length >= 2, 'shortReply contract');
+    const r2 = e.ask('응', ctx);
+    eq(r2.intent, 'followup-detail');
+    ok(r2.callReply !== r1.callReply, 'continuation differs');
+    ok(r2.callReply.length <= 90 && sentenceCount(r2.callReply) <= 2, 'continuation short: ' + r2.callReply);
+    ok(/(더 들려드릴까요\?|또 궁금한 거 있으세요\?)$/.test(r2.callReply), 'continuation ask-back: ' + r2.callReply);
+    let last = r2; let guard = 0;
+    while (last.callReply.indexOf('또 궁금한 거 있으세요?') < 0 && guard < 12) {
+      last = e.ask('그래', ctx); guard += 1;
+      ok(last.callReply.length <= 90, 'chunk too long: ' + last.callReply);
+      ok(sentenceCount(last.callReply) <= 2, 'chunk >2 sentences: ' + last.callReply);
+    }
+    has(last.callReply, '또 궁금한 거 있으세요?');
+    const done = e.ask('응', ctx);
+    has(done.callReply, '다 말씀드렸어요');
+    return true;
+  });
+
+  T('v35-short-tikitaka 전화번호 되묻기 — 번호 바로 눌러 드릴까요? → "응" 하면 번호 안내 + 전화 칩', () => {
+    const e = engNew(); const ctx = {};
+    const r1 = e.ask('상담 전화번호 알려줘', ctx);
+    has(r1.callReply, '번호 바로 눌러 드릴까요?');
+    ok(r1.callReply.length <= 90, 'len ' + r1.callReply.length);
+    const r2 = e.ask('응', ctx);
+    eq(r2.intent, 'followup-tel');
+    has(r2.callReply, '129');
+    ok((r2.chips || []).some(function (c) { return c && c.tel === '129'; }), 'tel chip 129');
+    const e2 = engNew(); const c2 = {};
+    const t1 = e2.ask('콜택시 알려줘', c2);
+    has(t1.callReply, '1588-0199'); has(t1.callReply, '더 자세히 들려드릴까요?');
+    const t2 = e2.ask('응', c2);
+    ok(t2.callReply.length <= 90 && t2.callReply !== t1.callReply, 'taxi continuation');
+    return true;
+  });
+
+  T('v35-short-tikitaka 후속·수다·거절 — 거기 전화해줘/티키타카/고마워/아니', () => {
+    const e = engNew(); const ctx = {};
+    e.ask('콜택시 알려줘', ctx);
+    const a = e.ask('거기 전화해 줘', ctx);
+    has(a.callReply, '1588-0199'); has(a.callReply, '바로 걸어 드릴까요');
+    ok(a.callReply.length <= 90, 'len ' + a.callReply.length);
+    const t1 = e.ask('티키타카 하자', {});
+    has(t1.callReply, '오늘 컨디션은 어떠세요?');
+    ok(t1.callReply.length <= 90, 'smalltalk len');
+    const t2 = e.ask('고마워', {});
+    has(t2.callReply, '별말씀을요');
+    const e3 = engNew(); const c3 = {};
+    e3.ask('투석이 뭔가요?', c3);
+    const no = e3.ask('아니', c3);
+    eq(no.intent, 'followup-stop');
+    eq(c3.pendingDetail, null, 'pending cleared');
+    ok(no.callReply.length <= 90, 'stop len');
+    return true;
+  });
+
+  T('RED-36 (v3.5 짧은 되묻기): 되묻기 없는 긴 옛 응답(120자·질문 없음)을 넣으면 잡힌다', () => {
+    const e = engNew();
+    const real = e.ask('투석이 뭔가요?', {}).callReply;
+    const oldLong = '만성신장병으로 투석을 받거나 신장이식 뒤 면역억제제를 먹을 때, 병원비 본인부담을 10%로 줄여 주는 제도예요. 확진 뒤 30일 안에 신청하면 확진일부터 5년간 적용되고, 계속 치료하면 재등록할 수 있어요.';
+    ok(isShortAskBack(real) && ASK_RE.test(real), 'real short reply should pass');
+    if (isShortAskBack(oldLong) && ASK_RE.test(oldLong)) return 'mutant(old long, no ask-back) passed';
+    if (isShortAskBack('짧은 답이에요.') && ASK_RE.test('짧은 답이에요.')) return 'mutant(no question) passed';
+    return true;
+  });
+
+  /* ===== 집 PC 사람 목소리(Supertonic 3)·AI 브리지 클라이언트 단위 시험 (가짜 fetch — 실제 네트워크 0) ===== */
+  var realFetch = window.fetch;
+  var calls = [];
+  function mkFetch(mode) {
+    return function (url, init) {
+      calls.push({ url: String(url), method: (init && init.method) || 'GET', body: init && init.body ? String(init.body) : '', headers: (init && init.headers) || {} });
+      if (mode === 'ok') {
+        return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve(JSON.stringify({ ok: true, id: 't1', reply_text: '브릿지 공감 응답이에요. 오늘 컨디션은 어떠세요?', voice: 'F1', format: 'ogg', audio: { format: 'ogg', mime: 'audio/ogg', bytes: 5, duration_sec: 0.3, url: '/audio/t1.ogg', base64: 'AAECAwQ=' }, timings_ms: { total: 12 }, engines: { brain: 'local-empathy', tts: 'supertonic3' } })); } });
+      }
+      if (mode === '503') return Promise.resolve({ ok: false, status: 503, text: function () { return Promise.resolve('{"ok":false}'); } });
+      if (mode === 'badjson') return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve('not json'); } });
+      if (mode === 'hang') return new Promise(function (resolve, reject) { if (init && init.signal) { init.signal.addEventListener('abort', function () { var e = new Error('aborted'); e.name = 'AbortError'; reject(e); }); } });
+      return Promise.reject(new Error('net down'));
+    };
+  }
+  function hooks(log) {
+    return {
+      localFallback: function (t) { log.fb = t; return '로컬 아라 응답이에요. 더 자세히 들려드릴까요?'; },
+      speakFallback: function (r) { log.spoken = r; },
+      history: []
+    };
+  }
+
+  await TAsync('v35-bridge-fallback 기본 OFF·오프라인·512자 초과는 서버 호출 0으로 즉시 로컬', async () => {
+    window.fetch = mkFetch('ok'); calls = [];
+    var bg = KongCareVoiceBridge.create({ baseUrl: 'http://bridge.test', enabled: false });
+    var log = {}; var r1 = await bg.talk('에너지바우처', hooks(log));
+    eq(r1.source, 'local'); eq(r1.reason, 'disabled'); eq(calls.length, 0); ok(!!log.spoken && log.spoken.indexOf('로컬 아라') >= 0, 'local spoken');
+    var bg2 = KongCareVoiceBridge.create({ baseUrl: 'http://bridge.test', enabled: true });
+    try { Object.defineProperty(navigator, 'onLine', { configurable: true, get: function () { return false; } }); } catch (e) { /* ignore */ }
+    window.fetch = mkFetch('ok'); calls = [];
+    var log2 = {}; var r2 = await bg2.talk('에너지바우처', hooks(log2));
+    try { delete navigator.onLine; } catch (e2) { /* ignore */ }
+    eq(r2.source, 'local'); eq(r2.reason, 'offline'); eq(calls.length, 0);
+    var bg3 = KongCareVoiceBridge.create({ baseUrl: 'http://bridge.test', enabled: true });
+    var log3 = {}; var r3 = await bg3.talk(new Array(601).join('가'), hooks(log3));
+    eq(r3.source, 'local'); eq(r3.reason, 'too_long'); eq(calls.length, 0);
+    return true;
+  });
+
+  await TAsync('v35-bridge-fallback 성공(≤1.5초) → 브리지 응답·오디오(blob) + 전송은 text·history(≤4·≤512)만', async () => {
+    window.fetch = mkFetch('ok'); calls = [];
+    var bg = KongCareVoiceBridge.create({ baseUrl: 'http://bridge.test', enabled: true, timeoutMs: 1500, includeBase64: true });
+    var log = {}; var h = hooks(log);
+    h.history = [{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }, { role: 'user', content: 'c' }, { role: 'assistant', content: 'd' }, { role: 'user', content: new Array(701).join('e') }, { role: 'assistant', content: 'f' }];
+    var r = await bg.talk('에너지바우처 마감 언제야?', h);
+    eq(r.source, 'bridge'); has(r.replyText, '브릿지 공감 응답'); ok(String(r.audioBlobUrl).indexOf('blob:') === 0, 'audio blob url');
+    eq(calls.length, 1); eq(calls[0].url, 'http://bridge.test/talk'); eq(calls[0].method, 'POST');
+    var body = JSON.parse(calls[0].body);
+    var allowed = ['text', 'voice', 'format', 'want', 'include_base64', 'budget_ms', 'history'];
+    Object.keys(body).forEach(function (k) { ok(allowed.indexOf(k) >= 0, 'unexpected field sent: ' + k); });
+    eq(body.text, '에너지바우처 마감 언제야?');
+    ok(body.history.length <= 4, 'history >4'); body.history.forEach(function (x) { ok(x.content.length <= 512, 'history item >512'); });
+    ok(calls[0].body.length <= 8192, 'body > 8192');
+    ok(!('phone' in body) && !('name' in body) && !('userId' in body), 'no private fields');
+    eq(log.spoken, undefined, 'speakFallback should not run on bridge success');
+    return true;
+  });
+
+  await TAsync('v35-bridge-fallback 타임아웃(1500ms)·HTTP 503·깨진 JSON → 절대 reject 없이 즉시 로컬 폴백 발화', async () => {
+    window.fetch = mkFetch('hang');
+    var bg = KongCareVoiceBridge.create({ baseUrl: 'http://bridge.test', enabled: true, timeoutMs: 150 });
+    var log = {}; var t0 = Date.now(); var r = await bg.talk('느린 질문', hooks(log)); var dt = Date.now() - t0;
+    eq(r.source, 'local'); eq(r.reason, 'timeout'); ok(dt >= 120 && dt < 800, 'timeout elapsed ' + dt);
+    ok(!!log.spoken && log.spoken.indexOf('로컬 아라') >= 0, 'spoke local on timeout');
+    window.fetch = mkFetch('503');
+    var bg2 = KongCareVoiceBridge.create({ baseUrl: 'http://bridge.test', enabled: true, timeoutMs: 500 });
+    var log2 = {}; var r2 = await bg2.talk('질문', hooks(log2));
+    eq(r2.source, 'local'); eq(r2.reason, 'http_503'); ok(!!log2.spoken, 'spoke on 503');
+    window.fetch = mkFetch('badjson');
+    var bg3 = KongCareVoiceBridge.create({ baseUrl: 'http://bridge.test', enabled: true, timeoutMs: 500 });
+    var log3 = {}; var r3 = await bg3.talk('질문', hooks(log3));
+    eq(r3.source, 'local'); eq(r3.reason, 'bad_json');
+    return true;
+  });
+
+  await TAsync('v35-bridge-fallback 연속 실패 → 서킷 열림(즉시 로컬·네트워크 시도 0) → reset 후 복구', async () => {
+    window.fetch = mkFetch('503'); calls = [];
+    var bg = KongCareVoiceBridge.create({ baseUrl: 'http://bridge.test', enabled: true, timeoutMs: 300, failThreshold: 2, cooldownMs: 60000 });
+    var log = {};
+    await bg.talk('1', hooks(log)); await bg.talk('2', hooks(log));
+    eq(calls.length, 2);
+    var t0 = Date.now(); var log2 = {}; var r = await bg.talk('3', hooks(log2)); var dt = Date.now() - t0;
+    eq(r.source, 'local'); eq(r.reason, 'circuit_open'); ok(dt < 60, 'circuit_open delay ' + dt); eq(calls.length, 2);
+    ok(!!log2.spoken, 'spoke local while circuit open');
+    bg.reset(); window.fetch = mkFetch('ok'); var r2 = await bg.talk('4', hooks({}));
+    eq(r2.source, 'bridge');
+    return true;
+  });
+
+  await TAsync('RED-37 (v3.5 브리지): 1.5초 데드라인·3회 서킷·512자 상한 계약이 바뀌면 잡힌다', async () => {
+    var D = KongCareVoiceBridge.DEFAULTS;
+    function contract(c) { return c.timeoutMs === 1500 && c.failThreshold === 3 && c.cooldownMs === 60000 && c.maxChars === 512 && c.historyTurns === 4; }
+    ok(contract(D), 'defaults drifted: ' + JSON.stringify(D));
+    if (contract(Object.assign({}, D, { timeoutMs: 30000 }))) return 'mutant(timeout 30s) passed';
+    if (contract(Object.assign({}, D, { failThreshold: 99 }))) return 'mutant(circuit removed) passed';
+    if (contract(Object.assign({}, D, { maxChars: 99999 }))) return 'mutant(512 cap removed) passed';
+    window.fetch = mkFetch('hang');
+    var bg = KongCareVoiceBridge.create({ baseUrl: 'http://bridge.test', enabled: true, timeoutMs: 60 });
+    var rejected = false; var res = null;
+    try { res = await bg.talk('q', hooks({})); } catch (e) { rejected = true; }
+    ok(!rejected && res && res.source === 'local', 'talk must never reject');
+    window.fetch = realFetch;
+    return true;
+  });
+
+  return out;
+}
+"""
+
+
+# ---------------------------------------------------------------------------
 # UI E2E + PWA + XSS + 업데이트 + 스크린샷
 # ---------------------------------------------------------------------------
 def run_browser(checks, port, info, rules, knowledge):
     base_url = f"http://127.0.0.1:{port}/"
     os.makedirs(SHOT_DIR, exist_ok=True)
     os.makedirs(SHOT_DIR34, exist_ok=True)
+    os.makedirs(SHOT_DIR35, exist_ok=True)
     os.makedirs(os.path.dirname(RECEIPT_PATH), exist_ok=True)
     console_errors = []
     external_requests = []
@@ -1623,6 +1862,19 @@ def run_browser(checks, port, info, rules, knowledge):
         except Exception:
             pass
         path = os.path.join(SHOT_DIR34, name)
+        page.screenshot(path=path, full_page=full_page)
+        rel = os.path.relpath(path, ROOT)
+        shots.append(rel)
+        return rel
+
+    def shot35(page, name, full_page=False):
+        """v3.5 대표 스크린샷 — docs/v35_shots/"""
+        try:
+            page.evaluate("var t=document.getElementById('toast'); if(t) t.removeAttribute('data-show');")
+            page.wait_for_timeout(140)
+        except Exception:
+            pass
+        path = os.path.join(SHOT_DIR35, name)
         page.screenshot(path=path, full_page=full_page)
         rel = os.path.relpath(path, ROOT)
         shots.append(rel)
@@ -2113,7 +2365,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
         def sw_cleanup_contract(sw_code, app_code):
             need_sw = [
-                "const VERSION = '3.4.1'", "const CACHE = 'kongcare-v3.4.1'", "await self.skipWaiting()",
+                "const VERSION = '3.5.0'", "const CACHE = 'kongcare-v3.5.0'", "await self.skipWaiting()",
                 "k !== CACHE && k.indexOf('kongcare-') === 0", "caches.delete(k)",
                 "await self.clients.claim()", "type: 'KC_SW_UPDATED'"
             ]
@@ -2150,9 +2402,9 @@ def run_browser(checks, port, info, rules, knowledge):
         psw.evaluate("navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'KC_SW_UPDATED', version: '3.4.1' } }))")
         psw.wait_for_timeout(420)
         sw_first = psw.evaluate("({alive: window.__firstAlive === 'yes', keys: null})")
-        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.4.1') >= 0 ? await caches.open('kongcare-v3.4.1') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
-        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.4.1 프리캐시 유지",
-                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.4.1" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
+        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.5.0') >= 0 ? await caches.open('kongcare-v3.5.0') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
+        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.5.0 프리캐시 유지",
+                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.5.0" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
                      f"seeded={seeded_keys} after={sw_caches}")
         checks.check("v341-sw-cleanup", "첫 설치(controllerchange·알림)에는 자동 새로고침하지 않음(새 방문자 화면 깜빡임 0)", sw_first["alive"], str(sw_first))
 
@@ -3844,6 +4096,313 @@ def run_browser(checks, port, info, rules, knowledge):
                      f"delta={delta32} starts={len(starts32)} a={red32['bigCls']} b={red32b} errs={r3_errs[:2]}")
         ctx_r3.close()
 
+        # =====================================================================
+        # H) v3.5 — ① 짧은 되묻기 티키타카 ② 집 PC 사람 목소리 브리지 ③ 여수 복지·일자리 뉴스
+        # =====================================================================
+        V35_AUDIO_INIT = r"""(function(){ window.__audioPlayed = [];
+  window.Audio = function(url){ var self=this; this.src=String(url||''); this.onended=null; this.onerror=null; this.paused=true;
+    this.play=function(){ window.__audioPlayed.push({ src: self.src, at: Date.now() }); self.paused=false; setTimeout(function(){ if (self.onended) { try { self.onended(); } catch(e){} } }, 30); return Promise.resolve(); };
+    this.pause=function(){ self.paused=true; };
+  };
+})();"""
+
+        def short90_ok(chunk):
+            """v3.5 짧은 되묻기: 1~2문장(≤90자) + 물음표로 끝나는 되묻기 질문."""
+            c = str(chunk or '').strip()
+            enders = c.count('.') + c.count('?') + c.count('!')
+            return bool(c) and len(c) <= 90 and 1 <= enders <= 2 and c.endswith('?')
+
+        # ---------- H-1) 말하기 창(#voiceFull)·통화(#callScreen) 짧은 되묻기 티키타카 ----------
+        ctx_s35 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_s35.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        ctx_s35.add_init_script(V331_SPEECH_INIT)
+        ctx_s35.add_init_script(V34_MO_INIT)
+        ps35 = ctx_s35.new_page()
+        s35_errs = []
+        ps35.on("pageerror", lambda e: s35_errs.append(str(e)))
+        ps35.on("console", lambda m: s35_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        ps35.goto(base_url, wait_until="networkidle")
+        ps35.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        ps35.wait_for_timeout(300)
+        ps35.click("#araDockVoice")
+        ps35.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
+        ps35.wait_for_timeout(200)
+        ps35.click("#vfToggle")
+        ps35.wait_for_timeout(200)
+        ps35.evaluate("window.__spoken=''; window.__vfStates.length = 0; window.__vfStates.push('listening'); window.__speech.emit('투석이 뭔가요?')")
+        ps35.wait_for_timeout(900)
+        s1 = ps35.evaluate("({result: document.getElementById('vfResult').innerText, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), status: document.getElementById('vfStatus').textContent, open: document.getElementById('voiceFull').getAttribute('data-open')})")
+        s1_chunk = last_spoken_chunk(s1["spoken"])
+        checks.check("v35-short-tikitaka", "말하기 창 '투석이 뭔가요?' → 결과 카드(vfResult)는 전체 안내지만 읽어주기는 1~2문장(≤90자) 핵심 + '더 자세히 들려드릴까요?'만 말함(책 읽기 0)",
+                     "더 자세히 들려드릴까요?" in s1_chunk and short90_ok(s1_chunk) and "더 자세히 들려드릴까요?" in s1["result"] and len(s1["result"]) > 110 and s1["state"] == "listening" and s1["cont"] and s1["crit"] == "listening" and s1["open"] == "1",
+                     f"chunk={s1_chunk!r} res_len={len(s1['result'])} state={s1['state']} crit={s1['crit']}")
+        shot35(ps35, "v35-short-tikitaka.png")
+        ps35.evaluate("window.__spoken=''; window.__speech.emit('응')")
+        ps35.wait_for_timeout(900)
+        s2 = ps35.evaluate("({result: document.getElementById('vfResult').innerText, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVfState()})")
+        s2_chunk = last_spoken_chunk(s2["spoken"])
+        checks.check("v35-short-tikitaka", "말하기 창 '응' → 남은 본문을 다음 1~2문장(≤90자)으로 이어 말하고 다시 되묻기 → 자동 재듣기(listening)",
+                     short90_ok(s2_chunk) and s2_chunk != s1_chunk and ("더 들려드릴까요?" in s2_chunk or "또 궁금한 거 있으세요?" in s2_chunk) and "이어서 말씀드릴게요" in s2["result"] and s2["state"] == "listening",
+                     f"chunk={s2_chunk!r} state={s2['state']}")
+        ps35.click("#vfDone")
+        ps35.wait_for_timeout(200)
+        # 통화(#callScreen) — 같은 짧은 되묻기 + 문맥 유지
+        ps35.click("#araDockCall")
+        ps35.wait_for_selector("#callScreen[data-open='1']", timeout=3000)
+        ps35.wait_for_timeout(520)
+        ps35.evaluate("window.__spoken=''; window.__speech.emit('콜택시 알려줘')")
+        ps35.wait_for_timeout(760)
+        s3 = ps35.evaluate("({spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVoiceState(), ctx: KongCareCore.getController('ara-ai').getCallContext()})")
+        s3_chunk = last_spoken_chunk(s3["spoken"])
+        checks.check("v35-short-tikitaka", "통화 '콜택시 알려줘' → 1~2문장(≤90자)·'더 자세히 들려드릴까요?'·문맥 lastTopic=taxi 유지·연속 재듣기",
+                     short90_ok(s3_chunk) and "1588-0199" in s3_chunk and "더 자세히 들려드릴까요?" in s3_chunk and s3["state"] == "listening" and s3["ctx"]["lastTopic"] == "taxi",
+                     f"chunk={s3_chunk!r} state={s3['state']} ctx={s3['ctx']}")
+        ps35.evaluate("window.__spoken=''; window.__speech.emit('응')")
+        ps35.wait_for_timeout(760)
+        s4 = ps35.evaluate("({spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVoiceState(), ctx: KongCareCore.getController('ara-ai').getCallContext()})")
+        s4_chunk = last_spoken_chunk(s4["spoken"])
+        checks.check("v35-short-tikitaka", "통화 '응' → 다음 1~2문장 이어 말하기(≤90자)·통화 유지(listening)·문맥 유지",
+                     short90_ok(s4_chunk) and s4_chunk != s3_chunk and s4["state"] == "listening" and s4["ctx"]["lastTopic"] == "taxi",
+                     f"chunk={s4_chunk!r} state={s4['state']}")
+        ps35.click("#callEnd")
+        ps35.wait_for_timeout(150)
+        checks.check("v35-short-tikitaka", "말하기·통화 짧은 되묻기 흐름 브라우저 오류 0건", len(s35_errs) == 0, str(s35_errs[:3]))
+        ctx_s35.close()
+
+        # ---------- H-2) 집 PC 사람 목소리 브리지 — 스텁 서버(127.0.0.1:랜덤)로 성공·타임아웃·실패·서킷·끄기 ----------
+        BRIDGE_STATE = {"mode": "ok", "posts": []}
+        TINY_AUDIO = b"OggS" + b"\x00" * 60
+
+        class _BridgeHandler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, fmt, *args):
+                pass
+            def _send(self, code, obj):
+                body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                try:
+                    self.wfile.write(body)
+                except Exception:
+                    pass
+            def do_OPTIONS(self):
+                self.send_response(204)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+                self.end_headers()
+            def do_GET(self):
+                if self.path.startswith("/health"):
+                    self._send(200, {"ok": True, "service": "kongcare-voice-bridge", "tts": {"backend": "supertonic3", "default_voice": "F1", "voices": ["F1", "F2"]}, "brain": {"ollama_available": False, "fallback": "local-empathy"}, "budget_ms": 1400, "client_fallback_timeout_ms": 1500})
+                else:
+                    self._send(404, {"ok": False})
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(n).decode("utf-8", "replace") if n else ""
+                try:
+                    req = json.loads(raw)
+                except Exception:
+                    req = None
+                BRIDGE_STATE["posts"].append({"path": self.path, "raw": raw, "req": req, "auth": self.headers.get("Authorization") or ""})
+                mode = BRIDGE_STATE["mode"]
+                if mode == "slow":
+                    time.sleep(2.4)
+                    mode = "ok"
+                if mode == "503":
+                    self._send(503, {"ok": False, "error": {"code": "tts_failed"}})
+                    return
+                if mode == "500":
+                    self._send(500, {"ok": False, "error": {"code": "brain_failed"}})
+                    return
+                self._send(200, {"ok": True, "id": "t1", "reply_text": "집 PC 아라가 따뜻하게 말해요. 오늘 컨디션은 어떠세요?", "voice": "F1", "format": "ogg", "audio": {"format": "ogg", "mime": "audio/ogg", "bytes": len(TINY_AUDIO), "duration_sec": 0.2, "url": "/audio/t1.ogg", "base64": base64.b64encode(TINY_AUDIO).decode("ascii")}, "sample_rate": 44100, "timings_ms": {"brain": 0.0, "tts": 12.0, "encode": 0.0, "total": 12.0}, "engines": {"brain": "local-empathy", "tts": "supertonic3"}, "within_budget": True})
+
+        bsrv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _BridgeHandler)
+        bport = bsrv.server_address[1]
+        threading.Thread(target=bsrv.serve_forever, daemon=True).start()
+        bridge_url = f"http://127.0.0.1:{bport}"
+
+        ctx_br = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_br.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        ctx_br.add_init_script(V331_SPEECH_INIT)
+        ctx_br.add_init_script(V35_AUDIO_INIT)
+        pbr = ctx_br.new_page()
+        br_errs = []
+        pbr.on("pageerror", lambda e: br_errs.append(str(e)))
+        pbr.on("console", lambda m: br_errs.append(f"console.{m.type}: {m.text}") if (m.type == "error" and "Failed to load resource" not in m.text) else None)
+        pbr.goto(base_url, wait_until="networkidle")
+        pbr.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pbr.wait_for_timeout(300)
+        pbr.click("#tab-settings")
+        pbr.wait_for_timeout(220)
+        settings_details(pbr, True)
+        br0 = pbr.evaluate("({checked: document.getElementById('bridgeToggle').checked, url: document.getElementById('setBridgeUrl').value, stored: localStorage.getItem('kc.voiceBridge'), consent: localStorage.getItem('kc.bridgeConsent'), title: document.querySelector('#setBridge h3').textContent, hasTest: !!document.getElementById('bridgeTestBtn'), hasSave: !!document.getElementById('bridgeSaveBtn'), hasWarn: !!document.getElementById('bridgeWarn'), ctlActive: KongCareCore.getController('ara-ai').getBridgeState().active})")
+        checks.check("v35-bridge-fallback", "내 설정 '아라 사람 목소리·AI 브리지 (선택)' 칸 — 기본 OFF·주소 비어 있음·저장값/동의 없음·컨트롤러 비활성",
+                     (not br0["checked"]) and br0["url"] == "" and br0["stored"] is None and br0["consent"] is None and "아라 사람 목소리·AI 브리지 (선택)" in br0["title"] and br0["hasTest"] and br0["hasSave"] and br0["hasWarn"] and (not br0["ctlActive"]), str(br0))
+        pbr.fill("#setBridgeUrl", bridge_url)
+        pbr.click("#bridgeToggle")
+        pbr.wait_for_timeout(240)
+        br1 = pbr.evaluate("({sheet: document.getElementById('sheetBack').getAttribute('data-open') === '1' && !!document.getElementById('bridgeConsentAllow'), sheetText: document.body.innerText.indexOf('집 PC로 질문을 보내도 될까요?') >= 0, checked: document.getElementById('bridgeToggle').checked, stored: localStorage.getItem('kc.voiceBridge'), consent: localStorage.getItem('kc.bridgeConsent'), active: KongCareCore.getController('ara-ai').getBridgeState().active, url: document.getElementById('setBridgeUrl').value})")
+        checks.check("v35-bridge-fallback", "처음 켤 때 외부 전송 동의 게이트 — '집 PC로 질문을 보내도 될까요?' 동의 창이 먼저 뜨고 켜짐·저장은 보류",
+                     br1["sheet"] and br1["sheetText"] and (not br1["checked"]) and (br1["stored"] is None or '"enabled":false' in br1["stored"]) and br1["consent"] is None and (not br1["active"]) and br1["url"] == bridge_url, str(br1))
+        pbr.click("#bridgeConsentDeny")
+        pbr.wait_for_timeout(220)
+        br2 = pbr.evaluate("({sheet: document.getElementById('sheetBack').getAttribute('data-open') === '1', checked: document.getElementById('bridgeToggle').checked, consent: localStorage.getItem('kc.bridgeConsent'), msg: document.getElementById('bridgeMsg').textContent, active: KongCareCore.getController('ara-ai').getBridgeState().active, url: document.getElementById('setBridgeUrl').value})")
+        checks.check("v35-bridge-fallback", "동의 거절 → 꺼짐 유지·동의 저장 없음·입력한 주소 유지·로컬 아라만 사용 안내",
+                     (not br2["sheet"]) and (not br2["checked"]) and br2["consent"] is None and "괜찮아요" in br2["msg"] and (not br2["active"]) and br2["url"] == bridge_url, str(br2))
+        pbr.click("#bridgeToggle")
+        pbr.wait_for_timeout(220)
+        pbr.click("#bridgeConsentAllow")
+        pbr.wait_for_timeout(280)
+        br3 = pbr.evaluate("({checked: document.getElementById('bridgeToggle').checked, cfg: JSON.parse(localStorage.getItem('kc.voiceBridge')||'null'), consent: JSON.parse(localStorage.getItem('kc.bridgeConsent')||'null'), msg: document.getElementById('bridgeMsg').textContent, active: KongCareCore.getController('ara-ai').getBridgeState().active})")
+        checks.check("v35-bridge-fallback", "동의 허락 → 브리지 켜짐 저장(enabled·url·동의) + 컨트롤러 활성",
+                     br3["checked"] and br3["cfg"] and br3["cfg"]["enabled"] and br3["cfg"]["url"] == bridge_url and br3["consent"] and br3["consent"]["granted"] is True and br3["active"] and "켰어요" in br3["msg"], str(br3))
+        pbr.click("#bridgeTestBtn")
+        pbr.wait_for_timeout(650)
+        br4 = pbr.evaluate("({msg: document.getElementById('bridgeMsg').textContent})")
+        checks.check("v35-bridge-fallback", "[연결 테스트] → /health 응답 확인(Supertonic 3·F1·로컬 공감 규칙)",
+                     "연결됐어요" in br4["msg"] and "supertonic3" in br4["msg"] and "F1" in br4["msg"], str(br4))
+
+        BRIDGE_STATE["mode"] = "ok"
+        BRIDGE_STATE["posts"].clear()
+        pbr.click("#tab-home")
+        pbr.wait_for_timeout(140)
+        pbr.click("#araDockVoice")
+        pbr.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
+        pbr.wait_for_timeout(220)
+        pbr.click("#vfToggle")
+        pbr.wait_for_timeout(220)
+        pbr.evaluate("window.__spoken=''; window.__audioPlayed.length=0; window.__speech.emit('에너지바우처 마감 언제야?')")
+        pbr.wait_for_timeout(1300)
+        brv = pbr.evaluate("({bridge: KongCareCore.getController('ara-ai').getBridgeState(), audio: window.__audioPlayed.slice(), spoken: window.__spoken, result: document.getElementById('vfResult').innerText, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous()})")
+        checks.check("v35-bridge-fallback", "브리지 ON 말하기 → ≤1.5초 성공 시 Supertonic 3 오디오(blob) 재생 + 브리지 공감 응답 사용(로컬 TTS 0)·재생 뒤 자동 재듣기",
+                     brv["bridge"]["last"]["source"] == "bridge" and brv["bridge"]["last"]["reason"] == "" and len(brv["audio"]) >= 1 and str(brv["audio"][0]["src"]).startswith("blob:") and brv["spoken"] == "" and "집 PC 아라" in brv["result"] and "집 PC 아라가 따뜻하게 말해요" in brv["result"] and brv["state"] == "listening" and brv["cont"],
+                     str(brv)[:500])
+        _preq = (BRIDGE_STATE["posts"][0]["req"] or {}) if BRIDGE_STATE["posts"] else {}
+        _allowed_keys = {"text", "voice", "format", "want", "include_base64", "budget_ms", "history"}
+        checks.check("v35-bridge-fallback", "브리지로 보낸 본문은 질문 텍스트와 최근 대화뿐(허용 키만·≤1KB·전화번호/이름 없음)",
+                     len(BRIDGE_STATE["posts"]) == 1 and _preq.get("text") == "에너지바우처 마감 언제야?" and set(_preq.keys()) <= _allowed_keys and len(BRIDGE_STATE["posts"][0]["raw"].encode("utf-8")) <= 1024,
+                     str(BRIDGE_STATE["posts"])[:300])
+
+        # 타임아웃(서버 2.4초 지연) → 1.5초 데드라인 → 즉시 로컬 75KB 아라 폴백 발화
+        BRIDGE_STATE["mode"] = "slow"
+        pbr.evaluate("KongCareCore.getController('ara-ai').resetBridge(); window.__spoken=''; window.__calls=[]; window.__audioPlayed.length=0; window.__t0=Date.now(); window.__speech.emit('에너지바우처 마감 언제야?')")
+        pbr.wait_for_timeout(2100)
+        brt = pbr.evaluate("({bridge: KongCareCore.getController('ara-ai').getBridgeState(), spoken: window.__spoken, calls: window.__calls.filter(function(c){return c.fn==='speak';}), t0: window.__t0, result: document.getElementById('vfResult').innerText, audio: window.__audioPlayed.slice(), state: KongCareCore.getController('ara-ai').getVfState()})")
+        sp_calls = [c for c in brt["calls"] if "12월 31일" in (c.get("text") or "")]
+        delta_t = (sp_calls[0]["t"] - brt["t0"]) if sp_calls else -1
+        checks.check("v35-bridge-fallback", "브리지 타임아웃(1.5초) → 즉시 로컬 75KB 아라로 복귀·짧은 되묻기 발화(≤90자)·다시 듣기(listening)",
+                     brt["bridge"]["last"]["source"] == "local" and brt["bridge"]["last"]["reason"] == "timeout" and "12월 31일" in brt["spoken"] and 1400 <= delta_t <= 2300 and brt["state"] == "listening" and "집 PC 아라" not in brt["result"] and len(brt["audio"]) == 0,
+                     f"last={brt['bridge']['last']} delta={delta_t} spoken={brt['spoken'][:120]!r} state={brt['state']} audio={len(brt['audio'])}")
+        # HTTP 500 연속 실패 3회 → 서킷 열림 → 다음 턴은 네트워크 시도 0·즉시 로컬
+        BRIDGE_STATE["mode"] = "500"
+        pbr.evaluate("KongCareCore.getController('ara-ai').resetBridge()")
+        deltas = []
+        for _k in range(3):
+            pbr.evaluate("window.__calls=[]; window.__t0=Date.now(); window.__speech.emit('에너지바우처 마감 언제야?')")
+            pbr.wait_for_timeout(540)
+            _rk = pbr.evaluate("({calls: window.__calls.filter(function(c){return c.fn==='speak';}), t0: window.__t0})")
+            _sp = [c for c in _rk["calls"] if "12월 31일" in (c.get("text") or "")]
+            deltas.append((_sp[0]["t"] - _rk["t0"]) if _sp else -1)
+        BRIDGE_STATE["posts"].clear()
+        pbr.evaluate("window.__calls=[]; window.__t0=Date.now(); window.__speech.emit('에너지바우처 마감 언제야?')")
+        pbr.wait_for_timeout(460)
+        brc = pbr.evaluate("({bridge: KongCareCore.getController('ara-ai').getBridgeState(), calls: window.__calls.filter(function(c){return c.fn==='speak';}), t0: window.__t0, state: KongCareCore.getController('ara-ai').getVfState()})")
+        sp_c = [c for c in brc["calls"] if "12월 31일" in (c.get("text") or "")]
+        delta_c = (sp_c[0]["t"] - brc["t0"]) if sp_c else -1
+        checks.check("v35-bridge-fallback", "브리지 HTTP 500 연속 실패 → 3회째 서킷 열림 → 다음 턴은 네트워크 시도 0·즉시(<300ms) 로컬 아라 발화",
+                     brc["bridge"]["last"]["source"] == "local" and brc["bridge"]["last"]["reason"] == "circuit_open" and brc["bridge"]["circuit"] == "open" and len(BRIDGE_STATE["posts"]) == 0 and 0 <= delta_c < 300 and brc["state"] == "listening",
+                     f"last={brc['bridge']['last']} circuit={brc['bridge']['circuit']} posts={len(BRIDGE_STATE['posts'])} delta={delta_c} deltas={deltas}")
+
+        # 브리지 끄기 → 즉시 로컬(서버 호출 0)
+        pbr.evaluate("var b=document.getElementById('vfDone'); if (b && document.getElementById('voiceFull').getAttribute('data-open')==='1') b.click();")
+        pbr.wait_for_timeout(160)
+        pbr.click("#tab-settings")
+        pbr.wait_for_timeout(220)
+        settings_details(pbr, True)
+        pbr.click("#bridgeToggle")
+        pbr.wait_for_timeout(220)
+        broff = pbr.evaluate("({checked: document.getElementById('bridgeToggle').checked, cfg: JSON.parse(localStorage.getItem('kc.voiceBridge')||'null'), active: KongCareCore.getController('ara-ai').getBridgeState().active, msg: document.getElementById('bridgeMsg').textContent})")
+        checks.check("v35-bridge-fallback", "설정에서 브리지 끄기 → 저장 enabled=false·컨트롤러 비활성·로컬 아라 안내",
+                     (not broff["checked"]) and broff["cfg"] and (not broff["cfg"]["enabled"]) and (not broff["active"]) and "껐어요" in broff["msg"], str(broff))
+        BRIDGE_STATE["posts"].clear()
+        pbr.click("#tab-home")
+        pbr.wait_for_timeout(140)
+        pbr.click("#araDockVoice")
+        pbr.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
+        pbr.wait_for_timeout(200)
+        pbr.click("#vfToggle")
+        pbr.wait_for_timeout(220)
+        pbr.evaluate("window.__spoken=''; window.__calls=[]; window.__t0=Date.now(); window.__speech.emit('에너지바우처 마감 언제야?')")
+        pbr.wait_for_timeout(420)
+        brd = pbr.evaluate("({bridge: KongCareCore.getController('ara-ai').getBridgeState(), spoken: window.__spoken})")
+        checks.check("v35-bridge-fallback", "브리지 OFF(기본) → 서버 호출 0·즉시 로컬 아라 발화(reason=disabled)",
+                     brd["bridge"]["last"]["source"] == "local" and brd["bridge"]["last"]["reason"] == "disabled" and "12월 31일" in brd["spoken"] and len(BRIDGE_STATE["posts"]) == 0,
+                     str(brd["bridge"]["last"]))
+        checks.check("v35-bridge-fallback", "브리지 설정·동의·성공·타임아웃·실패·서킷·끄기 흐름 브라우저 오류 0건", len(br_errs) == 0, str(br_errs[:3]))
+        ctx_br.close()
+        bsrv.shutdown()
+
+        # ---------- H-3) 여수시 장애인 일자리·일일 복지뉴스 (오늘 1줄 띠 + 돈·복지 카드) ----------
+        ctx_nw = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_nw.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        pnw = ctx_nw.new_page()
+        nw_errs = []
+        pnw.on("pageerror", lambda e: nw_errs.append(str(e)))
+        pnw.on("console", lambda m: nw_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pnw.goto(base_url, wait_until="networkidle")
+        pnw.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pnw.wait_for_timeout(350)
+        nw0 = pnw.evaluate("({strip: document.getElementById('todayNewsStrip').offsetHeight, text: document.getElementById('todayNewsText').textContent, dday: document.getElementById('todayNewsDday').textContent, ddayHidden: document.getElementById('todayNewsDday').hidden, homeNews: document.querySelectorAll('#newsList .news').length, href: document.getElementById('todayNewsStrip').getAttribute('href')})")
+        checks.check("v35-news-jobs", "오늘 탭 — 복지·일자리 1줄 띠(44px↑ 터치 영역)·12.24 마감 문구·D-day 배지·돈·복지 탭 링크·홈 소식 8건",
+                     nw0["strip"] >= 44 and "12.24" in nw0["text"] and "최중증" in nw0["text"] and (not nw0["ddayHidden"]) and (nw0["dday"].startswith("D-") or "마감" in nw0["dday"]) and nw0["homeNews"] == 8 and nw0["href"] == "#page-money", str(nw0))
+        pnw.click("#tab-money")
+        pnw.wait_for_timeout(320)
+        nw1 = pnw.evaluate("""(()=>{
+          var card=document.getElementById('todayNewsCard');
+          var urg=Array.from(document.querySelectorAll('#urgentJobList .tn-urgent-item'));
+          var list=Array.from(document.querySelectorAll('#moneyNewsList .news'));
+          return { cardVisible: !!(card && card.offsetHeight > 0), cardTitle: (card.querySelector('h2')||{}).textContent || '',
+            urgentN: urg.length, urgentText: urg.map(function(a){return a.innerText;}).join(' | '), urgentHref: urg.map(function(a){return a.getAttribute('href');}),
+            newsN: list.length, first: (list[0]||{innerText:''}).innerText, linksN: list.filter(function(a){return !!a.querySelector('a[target="_blank"][rel*="noopener"]');}).length,
+            inputsInCard: card ? card.querySelectorAll('input,textarea,select').length : -1,
+            updated: document.getElementById('todayNewsUpdated').textContent };
+        })()""")
+        checks.check("v35-news-jobs", "돈·복지 '오늘의 복지·일자리 소식' 카드 — 12.22(인턴제)·12.24(최중증 공공일자리) 마감 임박 공고 2건 + 공식 출처 링크",
+                     nw1["cardVisible"] and "오늘의 복지·일자리 소식" in nw1["cardTitle"] and nw1["urgentN"] == 2 and "12.22" in nw1["urgentText"] and "12.24" in nw1["urgentText"] and "여수장애인자립생활센터" in nw1["urgentText"] and "중증장애인 취업연계 인턴제" in nw1["urgentText"] and any("yeosu.go.kr" in h for h in nw1["urgentHref"]) and any("yssupport.or.kr" in h for h in nw1["urgentHref"]), str(nw1)[:520])
+        checks.check("v35-news-jobs", "공식 뉴스 20건 정본 — 분류·지역·마감 배지·원문 링크(새 창+noopener)·QR·개인정보 입력칸 0",
+                     nw1["newsN"] == 20 and "최중증" in nw1["first"] and nw1["linksN"] == 20 and nw1["inputsInCard"] == 0 and ("마감" in nw1["first"] or "D-" in nw1["first"]), str(nw1)[:300])
+        pnw.evaluate("document.getElementById('todayNewsCard').scrollIntoView({block:'start'});")
+        pnw.wait_for_timeout(260)
+        shot35(pnw, "v35-news-jobs.png")
+        checks.check("v35-news-jobs", "복지·일자리 뉴스 카드 흐름 브라우저 오류 0건", len(nw_errs) == 0, str(nw_errs[:3]))
+        ctx_nw.close()
+
+        # RED-38: 뉴스·일자리 정본 결함주입 — 20건·12.22/12.24·공식 출처가 빠지면 잡힌다
+        def news_jobs_ok(n):
+            nl = (n or {}).get("news") or []
+            if len(nl) != 20:
+                return False
+            if not any(x.get("deadline") == "2026-12-24" for x in nl):
+                return False
+            hosts = {(x.get("url") or "").split("//")[-1].split("/")[0] for x in nl}
+            if not hosts <= {"www.yeosu.go.kr", "www.mohw.go.kr"}:
+                return False
+            dl = {u.get("deadline") for u in ((n or {}).get("urgent") or [])}
+            if "2026-12-22" not in dl or "2026-12-24" not in dl:
+                return False
+            if "12.24" not in (((n or {}).get("banner") or {}).get("text") or ""):
+                return False
+            return True
+        _news = load_json("data/news.json")
+        mut_drop = copy.deepcopy(_news); mut_drop["news"] = mut_drop["news"][:19]
+        mut_urg = copy.deepcopy(_news); mut_urg["urgent"] = [u for u in mut_urg["urgent"] if u.get("deadline") != "2026-12-22"]
+        mut_link = copy.deepcopy(_news); mut_link["news"][0]["url"] = "https://example.com/not-official"
+        mut_banner = copy.deepcopy(_news); mut_banner["banner"]["text"] = "여수 복지 소식"
+        checks.check("RED-38 (v3.5 뉴스·일자리 정본)", "RED-38: 결함주입 — 뉴스 19건·12.22 마감 누락·비공식 링크·12.24 배너 누락 중 하나만 바꿔도 잡힌다",
+                     news_jobs_ok(_news) and (not news_jobs_ok(mut_drop)) and (not news_jobs_ok(mut_urg)) and (not news_jobs_ok(mut_link)) and (not news_jobs_ok(mut_banner)),
+                     "뮤턴트가 통과했습니다")
+
         ctx.close()
         browser.close()
 
@@ -3891,6 +4450,9 @@ def main():
             v34_results = page.evaluate(V34_SUITE_JS, {"knowledge": knowledge, "info": info})
             for item in v34_results:
                 checks.add("v34-unit", item["name"], item["ok"], item["detail"])
+            v35_results = page.evaluate(V35_SUITE_JS, {"knowledge": knowledge, "info": info})
+            for item in v35_results:
+                checks.add("v35-unit", item["name"], item["ok"], item["detail"])
             browser.close()
 
         browser_summary = run_browser(checks, port, info, rules, knowledge)
@@ -3910,7 +4472,7 @@ def main():
         g["passed" if x["ok"] else "failed"] += 1
 
     key_files = [
-        "index.html", "assets/styles.css", "js/core.js", "js/family.js", "js/app.js", "js/ara.js", "js/calculator.js",
+        "index.html", "assets/styles.css", "js/core.js", "js/family.js", "js/app.js", "js/ara.js", "js/voice-bridge.js", "js/calculator.js",
         "blocks/manifest.json", "blocks/welfare-calc/block.js", "blocks/ara-ai/block.js",
         "blocks/hospital-link/block.js", "blocks/medication/block.js", "blocks/lifestyle-trends/block.js",
         "blocks/taxi-link/block.js", "blocks/dialysis-taxi/block.js", "blocks/transplant-schedule/block.js", "blocks/town-contacts/block.js",
@@ -3939,7 +4501,7 @@ def main():
     os.makedirs(os.path.dirname(RECEIPT_PATH), exist_ok=True)
     with open(RECEIPT_PATH, "w", encoding="utf-8") as f:
         json.dump(receipt, f, ensure_ascii=False, indent=2)
-    for alias in ("v34_test_receipt_20261221.json", "v33_test_receipt_20261221.json", "v32_test_receipt_20261221.json"):
+    for alias in ("v35_test_receipt_20261222.json", "v34_test_receipt_20261221.json", "v33_test_receipt_20261221.json", "v32_test_receipt_20261221.json"):
         with open(os.path.join(ROOT, "tests", "receipts", alias), "w", encoding="utf-8") as f:
             json.dump(receipt, f, ensure_ascii=False, indent=2)
 

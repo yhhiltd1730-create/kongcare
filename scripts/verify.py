@@ -29,7 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALL_URL = "https://kongcare.vercel.app/?install=1"
 
 # TLS를 제공하지 않는 지역 언론사는 http 링크만 열립니다(링크로 여는 것이라 문제 없음).
-ALLOW_HTTP_HOSTS = {"www.yeosutimes.com", "news.yeosu.go.kr"}
+ALLOW_HTTP_HOSTS = {"www.yeosutimes.com", "news.yeosu.go.kr", "www.yssupport.or.kr"}
 
 errors = []
 warnings = []
@@ -135,6 +135,13 @@ def check_news():
             if not n.get(key):
                 fail(f"data/news.json: 소식 항목에 {key} 가 없습니다 — {n.get('title')}")
         check_url(n.get("url", ""), "data/news.json")
+    for u in news.get("urgent", []) or []:
+        for key in ("deadline", "source", "title", "url"):
+            if not u.get(key):
+                fail(f"data/news.json: 마감 임박(urgent) 항목에 {key} 가 없습니다 — {u.get('title')}")
+        check_url(u.get("url", ""), "data/news.json")
+    if news.get("banner"):
+        check_url((news.get("banner") or {}).get("url", ""), "data/news.json banner")
     return news
 
 
@@ -877,8 +884,8 @@ def check_v33(info, rules, knowledge):
     if "휴대폰 기본 음성 기능" not in ln or "서버 전송 0" not in ln:
         fail("data/ara_knowledge.json: localNote 가 정직 표기(휴대폰 안에만 저장/음성은 기본 기능)가 아닙니다")
     ver = load_json("version.json") or {}
-    if ver.get("appVersion") != "3.4.1":
-        fail("version.json: appVersion 이 3.4.1 이 아닙니다")
+    if ver.get("appVersion") != "3.5.0":
+        fail("version.json: appVersion 이 3.5.0 이 아닙니다")
 
 
 def check_v331(info, rules, knowledge):
@@ -961,8 +968,8 @@ def check_v331(info, rules, knowledge):
         fail("index.html: v3.3.1 #callTextBtn(글로 물어보기 버튼)이 없습니다")
 
     # 4) 서비스워커 캐시 버전
-    if "const CACHE = 'kongcare-v3.4.1'" not in sw:
-        fail("sw.js: CACHE 가 kongcare-v3.4.1 이 아닙니다")
+    if "const CACHE = 'kongcare-v3.5.0'" not in sw:
+        fail("sw.js: CACHE 가 kongcare-v3.5.0 이 아닙니다")
     if "isCodePath" not in sw:
         fail("sw.js: JS·CSS 네트워크 우선(isCodePath) 처리가 없습니다")
 
@@ -1024,19 +1031,19 @@ def check_v34(info, rules, knowledge):
     man = load_json("blocks/manifest.json") or {}
 
     # 1) 버전
-    if ver.get("appVersion") != "3.4.1":
-        fail(f"version.json: appVersion 이 3.4.1 이 아닙니다 — {ver.get('appVersion')}")
-    if ver.get("swVersion") != "kongcare-v3.4.1":
-        fail(f"version.json: swVersion 이 kongcare-v3.4.1 이 아닙니다 — {ver.get('swVersion')}")
-    if "const CACHE = 'kongcare-v3.4.1'" not in sw or "const VERSION = '3.4.1'" not in sw:
-        fail("sw.js: VERSION/CACHE 가 3.4.1 이 아닙니다")
-    if (man.get("core") or {}).get("version") != "3.4.1":
-        fail("blocks/manifest.json: core.version 이 3.4.1 이 아닙니다")
+    if ver.get("appVersion") != "3.5.0":
+        fail(f"version.json: appVersion 이 3.5.0 이 아닙니다 — {ver.get('appVersion')}")
+    if ver.get("swVersion") != "kongcare-v3.5.0":
+        fail(f"version.json: swVersion 이 kongcare-v3.5.0 이 아닙니다 — {ver.get('swVersion')}")
+    if "const CACHE = 'kongcare-v3.5.0'" not in sw or "const VERSION = '3.5.0'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.5.0 이 아닙니다")
+    if (man.get("core") or {}).get("version") != "3.5.0":
+        fail("blocks/manifest.json: core.version 이 3.5.0 이 아닙니다")
     ara_blk = next((b for b in man.get("blocks", []) if b.get("id") == "ara-ai"), {})
-    if ara_blk.get("version") != "3.4.1":
-        fail("blocks/manifest.json: ara-ai 블록 version 이 3.4.1 이 아닙니다")
-    if 'data-version="3.4.1"' not in html or "var APP_VERSION = '3.4.1'" not in app:
-        fail("index.html/js/app.js: 버전 표기가 3.4.1 이 아닙니다")
+    if ara_blk.get("version") != "3.5.0":
+        fail("blocks/manifest.json: ara-ai 블록 version 이 3.5.0 이 아닙니다")
+    if 'data-version="3.5.0"' not in html or "var APP_VERSION = '3.5.0'" not in app:
+        fail("index.html/js/app.js: 버전 표기가 3.5.0 이 아닙니다")
 
     # 2) 0회전 계약서 · 실기기 스모크
     contract = read_text("docs/V34_CONTRACT.md") or ""
@@ -1256,19 +1263,19 @@ def check_v341(info, rules, knowledge):
     kr = load_json("data/ara_knowledge.json") or {}
     tests = read_text("tests/test_v3.py") or ""
 
-    # 1) 버전 3.4.1
-    if ver.get("appVersion") != "3.4.1":
-        fail(f"version.json: appVersion 이 3.4.1 이 아닙니다 — {ver.get('appVersion')}")
-    if ver.get("swVersion") != "kongcare-v3.4.1":
-        fail(f"version.json: swVersion 이 kongcare-v3.4.1 이 아닙니다 — {ver.get('swVersion')}")
-    if "const VERSION = '3.4.1'" not in sw or "const CACHE = 'kongcare-v3.4.1'" not in sw:
-        fail("sw.js: VERSION/CACHE 가 3.4.1 이 아닙니다")
-    if (man.get("core") or {}).get("version") != "3.4.1":
-        fail("blocks/manifest.json: core.version 이 3.4.1 이 아닙니다")
-    if 'data-version="3.4.1"' not in html or "var APP_VERSION = '3.4.1'" not in app:
-        fail("index.html/js/app.js: 버전 표기가 3.4.1 이 아닙니다")
-    if "var VERSION = '3.4.1'" not in ara:
-        fail("js/ara.js: VERSION 이 3.4.1 이 아닙니다")
+    # 1) 버전 3.5.0
+    if ver.get("appVersion") != "3.5.0":
+        fail(f"version.json: appVersion 이 3.5.0 이 아닙니다 — {ver.get('appVersion')}")
+    if ver.get("swVersion") != "kongcare-v3.5.0":
+        fail(f"version.json: swVersion 이 kongcare-v3.5.0 이 아닙니다 — {ver.get('swVersion')}")
+    if "const VERSION = '3.5.0'" not in sw or "const CACHE = 'kongcare-v3.5.0'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.5.0 이 아닙니다")
+    if (man.get("core") or {}).get("version") != "3.5.0":
+        fail("blocks/manifest.json: core.version 이 3.5.0 이 아닙니다")
+    if 'data-version="3.5.0"' not in html or "var APP_VERSION = '3.5.0'" not in app:
+        fail("index.html/js/app.js: 버전 표기가 3.5.0 이 아닙니다")
+    if "var VERSION = '3.5.0'" not in ara:
+        fail("js/ara.js: VERSION 이 3.5.0 이 아닙니다")
 
     # 2) Service Worker v3.4.1 — 구버전 캐시 통일
     for need, label in (
@@ -1354,6 +1361,169 @@ def check_v341(info, rules, knowledge):
             fail(f"tests/test_v3.py: v3.4.1 시험 항목 '{need}' 가 없습니다")
 
 
+def check_v35(info, rules, knowledge):
+    """v3.5.0 — ① 말하기·통화 짧은 되묻기 티키타카(≤90자·1~2문장·응/그래 이어 말하기)
+    ② 집 PC AI 두뇌+사람 목소리 브리지(선택·기본 OFF·동의 게이트·HTTPS 혼합콘텐츠 경고·1.5초 실패 시 즉시 로컬)
+    ③ 여수시 장애인 일자리·일일 복지뉴스 20건 + 오늘 1줄 띠·돈·복지 '오늘의 복지·일자리 소식' 카드."""
+    html = read_text("index.html") or ""
+    app = read_text("js/app.js") or ""
+    ara = read_text("js/ara.js") or ""
+    blk = read_text("blocks/ara-ai/block.js") or ""
+    bridge_js = read_text("js/voice-bridge.js") or ""
+    sw = read_text("sw.js") or ""
+    css = read_text("assets/styles.css") or ""
+    tests = read_text("tests/test_v3.py") or ""
+    news = load_json("data/news.json") or {}
+    ver = load_json("version.json") or {}
+
+    # 1) 버전 3.5.0
+    if ver.get("appVersion") != "3.5.0" or ver.get("swVersion") != "kongcare-v3.5.0":
+        fail("version.json: 3.5.0 / kongcare-v3.5.0 이 아닙니다")
+    if "const VERSION = '3.5.0'" not in sw or "const CACHE = 'kongcare-v3.5.0'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.5.0 이 아닙니다")
+    if "var VERSION = '3.5.0'" not in ara:
+        fail("js/ara.js: VERSION 이 3.5.0 이 아닙니다")
+    if "var APP_VERSION = '3.5.0'" not in app or 'data-version="3.5.0"' not in html:
+        fail("js/app.js·index.html: 버전 표기가 3.5.0 이 아닙니다")
+
+    # 2) 짧은 되묻기 티키타카 (js/ara.js)
+    for need, label in (
+        ("var SHORT_MAX = 90", "말하기·통화 응답 상한 90자"),
+        ("var ASK_MORE = '더 자세히 들려드릴까요?'", "더 자세히 되묻기 문구"),
+        ("var ASK_TEL = '번호 바로 눌러 드릴까요?'", "번호 되묻기 문구"),
+        ("var AFFIRM_RE =", "응/그래 긍정 패턴"),
+        ("var DENY_RE =", "아니요 거절 패턴"),
+        ("function buildVoiceReply", "짧은 되묻기 응답 생성"),
+        ("function affirmativeContinuation", "응/그래 이어 말하기"),
+        ("function packDetailChunks", "남은 본문 1~2문장 덩어리 묶기"),
+        ("function cleanSpeech", "말하기용 정리(괄호·기호 제거)"),
+        ("resp.pendingDetail = ", "이어 말할 본문 문맥 저장"),
+        ("var contResp = affirmativeContinuation(q, context)", "ask() 이어 말하기 분기"),
+        ("shortReply: function (resp) { return buildVoiceReply(resp); }", "KongCareAra.shortReply 노출"),
+    ):
+        if need not in ara:
+            fail(f"js/ara.js: v3.5 {label}('{need}')가 없습니다")
+    if ara.find("var contResp = affirmativeContinuation(q, context)") > ara.find("for (var st = 0; st < smalltalkPatterns.length; st++)"):
+        fail("js/ara.js: '응/그래' 이어 말하기 분기가 smalltalk 보다 뒤에 있습니다")
+    if ara.find("function buildVoiceReply") > ara.find("function buildCallReply"):
+        fail("js/ara.js: buildCallReply 가 buildVoiceReply 보다 먼저 정의되어 있습니다")
+    if "firstSentences(text, 2, 120)" in ara.split("function buildVoiceReply")[1].split("function buildCallReply")[0]:
+        fail("js/ara.js: buildVoiceReply 가 옛 120자 읽기 규칙을 쓰고 있습니다")
+
+    # 3) 말하기 창(#voiceFull)은 카드 본문 전체를 읽지 않습니다
+    if "voiceTurn(q, resp, 'vf', vfAfterSpeech)" not in blk:
+        fail("blocks/ara-ai/block.js: 말하기 창이 짧은 되묻기 voiceTurn(q, resp, 'vf')으로 말하지 않습니다")
+    if "[resp.title].concat(resp.paragraphs || []).filter(Boolean).join(' ')" in blk:
+        fail("blocks/ara-ai/block.js: 말하기 창이 아직 카드 본문 전체를 읽습니다")
+
+    # 4) 집 PC 사람 목소리·AI 브리지 (선택 · 기본 OFF)
+    for need, label in (
+        ("id=\"setBridge\"", "브리지 설정 칸"),
+        ("id=\"bridgeToggle\"", "브리지 토글"),
+        ("id=\"setBridgeUrl\"", "브리지 주소 입력"),
+        ("id=\"setBridgeToken\"", "브리지 토큰 입력(선택)"),
+        ("id=\"bridgeTestBtn\"", "연결 테스트 버튼"),
+        ("id=\"bridgeSaveBtn\"", "브리지 설정 저장 버튼"),
+        ("id=\"bridgeWarn\"", "혼합콘텐츠 경고 칸"),
+        ("아라 사람 목소리·AI 브리지 (선택)", "설정 칸 제목(선택 표기)"),
+        ("<script src=\"js/voice-bridge.js\"></script>", "브리지 클라이언트 스크립트"),
+    ):
+        if need not in html:
+            fail(f"index.html: v3.5 {label}('{need}')가 없습니다")
+    if '<input type="checkbox" id="bridgeToggle">' not in html:
+        fail("index.html: 브리지 토글이 기본 꺼짐(checked 없음)이 아닙니다")
+    if html.find('js/voice-bridge.js') > html.find('js/app.js'):
+        fail("index.html: js/voice-bridge.js 가 js/app.js 보다 뒤에 있습니다")
+    if "'js/voice-bridge.js'" not in sw:
+        fail("sw.js: js/voice-bridge.js 가 프리캐시 목록에 없습니다")
+    if "KongCareVoiceBridge" not in bridge_js or "timeoutMs: 1500" not in bridge_js or "failThreshold: 3" not in bridge_js:
+        fail("js/voice-bridge.js: 브리지 클라이언트 계약(KongCareVoiceBridge·1500ms·3회 서킷)이 없습니다")
+    for need, label in (
+        ("function renderBridgeSettings", "브리지 설정 렌더"),
+        ("function onBridgeToggle", "토글 처리"),
+        ("function onBridgeSave", "저장 처리"),
+        ("function onBridgeTest", "연결 테스트"),
+        ("function hasBridgeConsent", "외부 전송 동의 게이트"),
+        ("'집 PC로 질문을 보내도 될까요?'", "첫 켤 때 동의 창"),
+        ("function isMixedContentBlocked", "HTTPS 혼합콘텐츠 판별"),
+        ("HTTPS 화면에서는 http:// 집 PC 주소를 브라우저가 막아요", "HTTPS 혼합콘텐츠 경고 문구"),
+        ("voiceBridge: 'kc.voiceBridge'", "브리지 설정 저장 키"),
+        ("bridgeConsent: 'kc.bridgeConsent'", "동의 저장 키"),
+    ):
+        if need not in app:
+            fail(f"js/app.js: v3.5 {label}('{need}')가 없습니다")
+    for need, label in (
+        ("function voiceTurn", "브리지·로컬 1턴 처리"),
+        ("function bridgeActive", "브리지 켜짐 판정(기본 OFF)"),
+        ("BRIDGE_CONSENT_KEY", "동의 키 확인"),
+        ("function playBridgeAudio", "Supertonic 3 오디오 재생"),
+        ("function stopBridgeAudio", "브리지 오디오 정리"),
+        ("voicebridge:changed", "설정 변경 이벤트 구독"),
+        ("getBridgeState: function", "브리지 상태 노출"),
+        ("localFallback: function () { return localShort; }", "실패 시 로컬 아라 폴백"),
+        ("speakFallback: speakFallback", "타임아웃·실패 시 즉시 로컬 발화"),
+    ):
+        if need not in blk:
+            fail(f"blocks/ara-ai/block.js: v3.5 {label}('{need}')가 없습니다")
+    if "kc.voiceBridge" not in blk:
+        fail("blocks/ara-ai/block.js: 저장된 브리지 설정(kc.voiceBridge)을 읽지 않습니다")
+
+    # 5) 여수시 장애인 일자리·일일 복지뉴스 (data/news.json + 카드)
+    nl = news.get("news") or []
+    if len(nl) != 20:
+        fail(f"data/news.json: 초기 정본 20건이 아닙니다 — {len(nl)}건")
+    for n in nl:
+        host = (n.get("url") or "").split("//")[-1].split("/")[0]
+        if host not in ("www.yeosu.go.kr", "www.mohw.go.kr"):
+            fail(f"data/news.json: 공식 출처가 아닌 링크 — {n.get('url')}")
+        if n.get("deadline") and not re.match(r"^\d{4}-\d{2}-\d{2}$", str(n.get("deadline"))):
+            fail(f"data/news.json: deadline 형식 오류 — {n.get('deadline')}")
+    if not any(n.get("deadline") == "2026-12-24" for n in nl):
+        fail("data/news.json: 12.24 마감 공고가 없습니다")
+    urgent = news.get("urgent") or []
+    deadlines = {u.get("deadline") for u in urgent}
+    if "2026-12-22" not in deadlines or "2026-12-24" not in deadlines:
+        fail(f"data/news.json: 마감 임박(12.22·12.24) 공고가 urgent 에 없습니다 — {sorted(deadlines)}")
+    for u in urgent:
+        host = (u.get("url") or "").split("//")[-1].split("/")[0]
+        if host not in ("www.yeosu.go.kr", "www.yssupport.or.kr"):
+            fail(f"data/news.json urgent: 공식 출처 링크가 아닙니다 — {u.get('url')}")
+    banner = news.get("banner") or {}
+    if "12.24" not in (banner.get("text") or "") or banner.get("deadline") != "2026-12-24":
+        fail("data/news.json: banner 가 12.24 마감 공고를 가리키지 않습니다")
+    for bad in ("주민등록번호", "residentNo", "password", "계좌번호"):
+        if bad in json.dumps(news, ensure_ascii=False):
+            fail(f"data/news.json: 개인정보성 항목({bad})이 들어 있습니다")
+
+    for need, label in (
+        ("id=\"todayNewsStrip\"", "오늘 탭 1줄 띠"),
+        ("id=\"todayNewsText\"", "띠 문구"),
+        ("id=\"todayNewsDday\"", "띠 D-day 배지"),
+        ("id=\"todayNewsCard\"", "돈·복지 '오늘의 복지·일자리 소식' 카드"),
+        ("id=\"urgentJobList\"", "12.22·12.24 마감 임박 공고 목록"),
+        ("id=\"moneyNewsList\"", "공식 뉴스 20건 목록"),
+        ("오늘의 복지·일자리 소식", "카드 제목"),
+    ):
+        if need not in html:
+            fail(f"index.html: v3.5 {label}('{need}')가 없습니다")
+    for need, label in (
+        ("function renderTodayNewsStrip", "오늘 1줄 띠 렌더"),
+        ("function newsCardNode", "뉴스 카드(분류·지역·마감 배지·원문 링크·QR)"),
+        ("function ddayUntil", "D-day 계산"),
+        ("('#urgentJobList')", "마감 임박 공고 렌더"),
+        ("noopener noreferrer", "외부 원문 링크 새 창 + 보안 속성"),
+    ):
+        if need not in app:
+            fail(f"js/app.js: v3.5 {label}('{need}')가 없습니다")
+    if ".news-strip" not in css or ".tn-urgent-item" not in css or ".bridge-box" not in css:
+        fail("assets/styles.css: v3.5 스타일(뉴스 띠·마감 임박 카드·브리지 설정)이 없습니다")
+
+    # 6) 시험 항목 존재
+    for need in ("v35-short-tikitaka", "v35-bridge-fallback", "v35-news-jobs", "RED-36", "RED-37", "RED-38"):
+        if need not in tests:
+            fail(f"tests/test_v3.py: v3.5 시험 항목 '{need}' 가 없습니다")
+
+
 def main():
     with_links = "--links" in sys.argv
     info = check_info()
@@ -1372,6 +1542,7 @@ def main():
     check_v331(info, rules, knowledge)
     check_v34(info, rules, knowledge)
     check_v341(info, rules, knowledge)
+    check_v35(info, rules, knowledge)
     if with_links:
         check_links(info, news)
 
