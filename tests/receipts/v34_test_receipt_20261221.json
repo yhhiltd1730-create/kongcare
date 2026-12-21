@@ -1,11 +1,11 @@
 {
   "receipt": "KONGCARE-V3-SELFTEST",
-  "generatedAt": "2026-12-22T01:50:59.740375+09:00",
-  "durationSeconds": 240.34,
+  "generatedAt": "2026-12-22T04:01:04.908724+09:00",
+  "durationSeconds": 248.8,
   "result": "PASS",
   "summary": {
-    "total": 429,
-    "passed": 429,
+    "total": 442,
+    "passed": 442,
     "failed": 0
   },
   "groups": {
@@ -297,6 +297,14 @@
       "passed": 1,
       "failed": 0
     },
+    "v351-jobs-news": {
+      "passed": 12,
+      "failed": 0
+    },
+    "RED-39 (v3.5.1 여수 일자리 정본)": {
+      "passed": 1,
+      "failed": 0
+    },
     "network": {
       "passed": 1,
       "failed": 0
@@ -306,10 +314,10 @@
       "failed": 0
     }
   },
-  "redMutationsKilled": "40/40",
+  "redMutationsKilled": "41/41",
   "staticVerify": {
     "returncode": 0,
-    "stdout": "· 항목 21개, 카테고리 5개, 계산 프로그램 9개, 아라 지식 21개, 블록 9개\n· 대비 실측(WCAG, 기준 7:1): 본문 청록먹 on 카드면 14.45:1, 본문 청록먹 on 배경 13.87:1, 보조 글자 on 카드면 10.58:1, 뮤트 글자 on 카드면 7.38:1, 뮤트 글자 on 배경 7.08:1, 링크 on 카드면 7.31:1, 말하기 상태 글자 on 짙은 청록 12.17:1, 말하기 본문 on 짙은 청록 13.49:1, 말하기 절제 골드 on 짙은 청록 8.64:1, 확정 버튼 글자 on 절제 골드 10.06:1\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yssupport.or.kr/bbs/board.php?bo_table=notice&wr_id=2136\n검증 통과 ✅",
+    "stdout": "· 항목 21개, 카테고리 5개, 계산 프로그램 9개, 아라 지식 21개, 블록 9개\n· 대비 실측(WCAG, 기준 7:1): 본문 청록먹 on 카드면 14.45:1, 본문 청록먹 on 배경 13.87:1, 보조 글자 on 카드면 10.58:1, 뮤트 글자 on 카드면 7.38:1, 뮤트 글자 on 배경 7.08:1, 링크 on 카드면 7.31:1, 말하기 상태 글자 on 짙은 청록 12.17:1, 말하기 본문 on 짙은 청록 13.49:1, 말하기 절제 골드 on 짙은 청록 8.64:1, 확정 버튼 글자 on 절제 골드 10.06:1\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yssupport.or.kr/bbs/board.php?bo_table=notice&wr_id=2136\n경고: data/yeosu_jobs.json sources: http 링크(해당 사이트는 https 미지원) — http://www.yssupport.or.kr/bbs/board.php?bo_table=notice&wr_id=2136\n검증 통과 ✅",
     "stderr": ""
   },
   "browser": {
@@ -375,21 +383,24 @@
       "docs/v34_shots/v34-03-money-pickle-cta.png",
       "docs/v34_shots/v34-04-pickle-fallback.png",
       "docs/v35_shots/v35-short-tikitaka.png",
-      "docs/v35_shots/v35-news-jobs.png"
+      "docs/v35_shots/v35-news-jobs.png",
+      "docs/v351_shots/v351-jobs-news.png",
+      "docs/v351_shots/v351-job-sheet.png",
+      "docs/v351_shots/v351-news-sheet.png"
     ],
     "console_errors": [],
     "external_requests": []
   },
   "sha256": {
-    "index.html": "db64fabad85dc62606c23db67bf27f063da35060fa839cc69441c56c4b6500c1",
-    "assets/styles.css": "7ec6de3f1d037bfb74526e476fd988e03b137f86319fe1f58822189e9a0eb325",
-    "js/core.js": "31ff1f78b41a231e6a8973eca1be724ab77343401fd85e7f351ab65a78177cf5",
+    "index.html": "f31533e0cd9618b503385b4867929d8f189b91c19142686716f66c02b859ba96",
+    "assets/styles.css": "1e7969ad128be1f17e2ecaf965a6720af82ef8111a8a411c48574db70383228e",
+    "js/core.js": "629d21a40ff5f2cef37277141e247b69a3caeda0ea518022ccb1132f9c6d3df6",
     "js/family.js": "095287ef4388c6f154eecd58073189879f8c54dca9744e27e13d1d265bc0ccac",
-    "js/app.js": "32e91da372c8c8f867d7d57c7bd52e6e43e6c853d3564b6bde1dd74867f3360d",
-    "js/ara.js": "aa210ef2149a080505772851b123c38d1f5f6c5a3dab626e76d7681978c601e5",
+    "js/app.js": "91bed4ddee534f9c1b9f39013e2db2ad5918ca20777eed3d4f489a28ee5aa3bc",
+    "js/ara.js": "b52cf6ff70ecd77263e698c82ad2f92f30bec261d4bea38f9d73691da7e96294",
     "js/voice-bridge.js": "1afd62e4e94a85b051686bb8d2883f258a7badba0f7bbaf9a4537729ea0be674",
     "js/calculator.js": "0186f389e31542929c04e41ca559b4ba62092f623c829abcb97b8b14e74ae3e3",
-    "blocks/manifest.json": "4419f3e98571923708fd90c2a0ac2a59a7e0f7f78b1f8886c227e020cc0a9049",
+    "blocks/manifest.json": "59826aff23946ed7e9df16e8d2a5757487dab36c0cf59647402f39362644c352",
     "blocks/welfare-calc/block.js": "c9249c307b0948b078d7f0e7a1088dfcc67e3300625906774ec18888e6960d0b",
     "blocks/ara-ai/block.js": "a2ce261433962b00b8f82e2dd83369b15b1f663dd47d2aac2694edbf4215384f",
     "blocks/hospital-link/block.js": "23333795e92a60c4fde7e8064dff08af7d1e4f120ba5c02da0b59d1d6f1208e6",
@@ -402,21 +413,22 @@
     "data/info.json": "c57e69941555cbb2989b9fbb1ebdd821a9c8c07e26fc6b8ae3b5bdebdebee2a5",
     "data/welfare_rules.json": "69cafba4f2cd95e271d6ef5e7db2f828557d4516330912f21c54c7681546b5d6",
     "data/ara_knowledge.json": "6c02581d9f30cc3a63555d10c134aa6cc9c91b9fac01e8afa4efa55f1a9064fc",
-    "data/news.json": "8d5a84fd903d3a5aa38a922afd6798c0d78bc1091e7f2f87557dfd0fb0a626b4",
+    "data/news.json": "91b8b2211d084c1fe45ab57b10beb5daec763d775907688b67b5a0cdc585d34b",
+    "data/yeosu_jobs.json": "37aca96850a87755b6a96f598da989619005b9d5ce682292d17825987de6962e",
     "data/hospitals.json": "78cd5a641b5b143717cc3b7926a7634c9a459f40e7b93b3ecd0f5b829aef8c6f",
     "data/taxi_link.json": "1f43d7ed5034b5c8635a96d80985164561fdb553ad6d5f048a441bc1678e6574",
     "data/town_contacts.json": "6c26cdd82002430da17d885bac0389479c6bb89f032472dcdd663366feea8ecb",
-    "sw.js": "cf9bdd89d7aa1ecd959a3b1ef10705df68726ae3ed4574f35179a5b6f1858402",
-    "version.json": "b19c8460a6f5bf7f15832bcf55b7f0cf8629899dcb30f1d39de4865b165cd951",
+    "sw.js": "238f2e6aca13ea2794291bce60a9ea03d3b3e5854ab9240ebfa17bc967457376",
+    "version.json": "c6a64cb7ed9d22b5d5716a0b23e196fcab96f1a63cf4a9be337ff6be8267abc5",
     "manifest.webmanifest": "053b3241f7894238d9f711e853d2e28738932e254d0c6219757a1e085b366151",
-    "scripts/verify.py": "c37d6f9592161c1b5e0ac174cbd3a60f9b4ec5c1bfd10701c4461f0024a1b2ea"
+    "scripts/verify.py": "a85b407792f704db47db4baae2171e7f4a9e73f8b477a31f9606004d184b9172"
   },
   "tests": [
     {
       "group": "static",
       "name": "scripts/verify.py 구조·보안 검사",
       "ok": true,
-      "detail": ", 아라 지식 21개, 블록 9개\n· 대비 실측(WCAG, 기준 7:1): 본문 청록먹 on 카드면 14.45:1, 본문 청록먹 on 배경 13.87:1, 보조 글자 on 카드면 10.58:1, 뮤트 글자 on 카드면 7.38:1, 뮤트 글자 on 배경 7.08:1, 링크 on 카드면 7.31:1, 말하기 상태 글자 on 짙은 청록 12.17:1, 말하기 본문 on 짙은 청록 13.49:1, 말하기 절제 골드 on 짙은 청록 8.64:1, 확정 버튼 글자 on 절제 골드 10.06:1\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yssupport.or.kr/bbs/board.php?bo_table=notice&wr_id=2136\n검증 통과 ✅"
+      "detail": "트 글자 on 배경 7.08:1, 링크 on 카드면 7.31:1, 말하기 상태 글자 on 짙은 청록 12.17:1, 말하기 본문 on 짙은 청록 13.49:1, 말하기 절제 골드 on 짙은 청록 8.64:1, 확정 버튼 글자 on 절제 골드 10.06:1\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yssupport.or.kr/bbs/board.php?bo_table=notice&wr_id=2136\n경고: data/yeosu_jobs.json sources: http 링크(해당 사이트는 https 미지원) — http://www.yssupport.or.kr/bbs/board.php?bo_table=notice&wr_id=2136\n검증 통과 ✅"
     },
     {
       "group": "calc-unit",
@@ -960,7 +972,7 @@
     },
     {
       "group": "v33-unit",
-      "name": "V331-05 앱 버전 3.5.0·블록 매니페스트 버전 3.5.0",
+      "name": "V331-05 앱 버전 3.5.1·블록 매니페스트 버전 3.5.1",
       "ok": true,
       "detail": ""
     },
@@ -1316,7 +1328,7 @@
       "group": "privacy",
       "name": "계산기 입력값을 localStorage에 저장하지 않음",
       "ok": true,
-      "detail": "['kc.guideMode', 'kc.taxiLink', 'kc.blocksManifest', 'kc.noticeVer', 'kc.font', 'kc.contrast', 'kc.townContacts', 'kc.info', 'kc.news', 'kc.hospitals', 'kc.ara', 'kc.tab', 'kc.rules', 'kc.infoVer', 'kc.moneySub']"
+      "detail": "['kc.taxiLink', 'kc.blocksManifest', 'kc.noticeVer', 'kc.contrast', 'kc.townContacts', 'kc.tab', 'kc.infoVer', 'kc.guideMode', 'kc.font', 'kc.info', 'kc.news', 'kc.hospitals', 'kc.jobs', 'kc.ara', 'kc.rules', 'kc.moneySub']"
     },
     {
       "group": "calc-ui",
@@ -1460,7 +1472,7 @@
       "group": "ai-connect",
       "name": "① 피클 선택 → 기기 저장 + 공식 스토어 링크만 표시",
       "ok": true,
-      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T16:47:35.217Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
+      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T18:57:34.074Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
     },
     {
       "group": "ai-connect",
@@ -1544,7 +1556,7 @@
       "group": "offline",
       "name": "오프라인 새로고침에도 카드·아라·계산기·병원블록 동작",
       "ok": true,
-      "detail": "cards=6, ara=True, status=충족 가능성 높음, visit=True, caches=['kongcare-v3.5.0']"
+      "detail": "cards=6, ara=True, status=충족 가능성 높음, visit=True, caches=['kongcare-v3.5.1']"
     },
     {
       "group": "v341-sw-cleanup",
@@ -1560,9 +1572,9 @@
     },
     {
       "group": "v341-sw-cleanup",
-      "name": "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.5.0 프리캐시 유지",
+      "name": "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.5.1 프리캐시 유지",
       "ok": true,
-      "detail": "seeded=['kongcare-v3.3.1', 'kongcare-v3.4.0', 'other-app-cache'] after={'keys': ['other-app-cache', 'kongcare-v3.5.0'], 'n': 33, 'has': True}"
+      "detail": "seeded=['kongcare-v3.3.1', 'kongcare-v3.4.0', 'other-app-cache'] after={'keys': ['other-app-cache', 'kongcare-v3.5.1'], 'n': 34, 'has': True}"
     },
     {
       "group": "v341-sw-cleanup",
@@ -1946,7 +1958,7 @@
       "group": "v32-ui",
       "name": "콜택시 선택 카드 ①~④ · 특별교통수단 고지 · 3/4 카드 1899-1110 · 5분 알림 · 바우처 +1 · 통화 메모",
       "ok": true,
-      "detail": "special=True inter=True timer={'until': 1797872012183, 'minutes': 5} rides=1 log=1"
+      "detail": "special=True inter=True timer={'until': 1797879811937, 'minutes': 5} rides=1 log=1"
     },
     {
       "group": "v32-ui",
@@ -2222,7 +2234,7 @@
       "group": "v32-beta",
       "name": "불편한 점 이 기기에 저장(kc.betaFeedback) — 저장만으로는 공유·전송 0",
       "ok": true,
-      "detail": "[{'id': 'bf-1797871745863', 'at': '2026-12-21T16:49:05.863Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
+      "detail": "[{'id': 'bf-1797879545668', 'at': '2026-12-21T18:59:05.668Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
     },
     {
       "group": "v32-beta",
@@ -2492,7 +2504,7 @@
       "group": "v331-android",
       "name": "휴대폰 크롬(412×915) 전화기 버튼 탭 → 통화 풀스크린 즉시 열림 + 상태 전환 + 클릭 제스처에서 음성 잠금 해제 발화",
       "ok": true,
-      "detail": "{'open': '1', 'mode': True, 'status': '마이크 허락을 기다리는 중… 아래 [네, 말해볼게요]를 눌러 주세요', 'consentShown': True, 'calls': [{'fn': 'speak', 'text': ' ', 't': 1797871783171}], 'unlockOk': True}"
+      "detail": "{'open': '1', 'mode': True, 'status': '마이크 허락을 기다리는 중… 아래 [네, 말해볼게요]를 눌러 주세요', 'consentShown': True, 'calls': [{'fn': 'speak', 'text': ' ', 't': 1797879581513}], 'unlockOk': True}"
     },
     {
       "group": "v331-android",
@@ -2882,31 +2894,31 @@
       "group": "v35-bridge-fallback",
       "name": "처음 켤 때 외부 전송 동의 게이트 — '집 PC로 질문을 보내도 될까요?' 동의 창이 먼저 뜨고 켜짐·저장은 보류",
       "ok": true,
-      "detail": "{'sheet': True, 'sheetText': True, 'checked': False, 'stored': None, 'consent': None, 'active': False, 'url': 'http://127.0.0.1:39147'}"
+      "detail": "{'sheet': True, 'sheetText': True, 'checked': False, 'stored': None, 'consent': None, 'active': False, 'url': 'http://127.0.0.1:44729'}"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "동의 거절 → 꺼짐 유지·동의 저장 없음·입력한 주소 유지·로컬 아라만 사용 안내",
       "ok": true,
-      "detail": "{'sheet': False, 'checked': False, 'consent': None, 'msg': '괜찮아요 — 이 휴대폰 안의 로컬 아라만 써요', 'active': False, 'url': 'http://127.0.0.1:39147'}"
+      "detail": "{'sheet': False, 'checked': False, 'consent': None, 'msg': '괜찮아요 — 이 휴대폰 안의 로컬 아라만 써요', 'active': False, 'url': 'http://127.0.0.1:44729'}"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "동의 허락 → 브리지 켜짐 저장(enabled·url·동의) + 컨트롤러 활성",
       "ok": true,
-      "detail": "{'checked': True, 'cfg': {'enabled': True, 'url': 'http://127.0.0.1:39147', 'token': ''}, 'consent': {'granted': True, 'at': '2026-12-21T16:50:47.843Z'}, 'msg': '브리지를 켰어요 — 주소를 확인하고 [연결 테스트]를 눌러 보세요', 'active': True}"
+      "detail": "{'checked': True, 'cfg': {'enabled': True, 'url': 'http://127.0.0.1:44729', 'token': ''}, 'consent': {'granted': True, 'at': '2026-12-21T19:00:45.964Z'}, 'msg': '브리지를 켰어요 — 주소를 확인하고 [연결 테스트]를 눌러 보세요', 'active': True}"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "[연결 테스트] → /health 응답 확인(Supertonic 3·F1·로컬 공감 규칙)",
       "ok": true,
-      "detail": "{'msg': '연결됐어요 · supertonic3 목소리 F1 · 공감 뇌 로컬 공감 규칙 · 16ms'}"
+      "detail": "{'msg': '연결됐어요 · supertonic3 목소리 F1 · 공감 뇌 로컬 공감 규칙 · 17ms'}"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "브리지 ON 말하기 → ≤1.5초 성공 시 Supertonic 3 오디오(blob) 재생 + 브리지 공감 응답 사용(로컬 TTS 0)·재생 뒤 자동 재듣기",
       "ok": true,
-      "detail": "{'bridge': {'active': True, 'last': {'source': 'bridge', 'reason': '', 'ms': 17, 'replyText': '집 PC 아라가 따뜻하게 말해요. 오늘 컨디션은 어떠세요?', 'circuit': 'closed', 'at': 1797871849508, 'engines': {'brain': 'local-empathy', 'tts': 'supertonic3'}}, 'circuit': 'closed', 'failures': 0, 'lastStatus': {'source': 'bridge', 'timings': {'brain': 0, 'tts': 12, 'encode': 0, 'total': 12}, 'engines': {'brain': 'local-empathy', 'tts': 'supertonic3'}, 'circuit': 'closed'}}, 'audio': [{'src': 'blob:http://127.0.0.1:41637/d4"
+      "detail": "{'bridge': {'active': True, 'last': {'source': 'bridge', 'reason': '', 'ms': 15, 'replyText': '집 PC 아라가 따뜻하게 말해요. 오늘 컨디션은 어떠세요?', 'circuit': 'closed', 'at': 1797879647642, 'engines': {'brain': 'local-empathy', 'tts': 'supertonic3'}}, 'circuit': 'closed', 'failures': 0, 'lastStatus': {'source': 'bridge', 'timings': {'brain': 0, 'tts': 12, 'encode': 0, 'total': 12}, 'engines': {'brain': 'local-empathy', 'tts': 'supertonic3'}, 'circuit': 'closed'}}, 'audio': [{'src': 'blob:http://127.0.0.1:36751/6f"
     },
     {
       "group": "v35-bridge-fallback",
@@ -2918,25 +2930,25 @@
       "group": "v35-bridge-fallback",
       "name": "브리지 타임아웃(1.5초) → 즉시 로컬 75KB 아라로 복귀·짧은 되묻기 발화(≤90자)·다시 듣기(listening)",
       "ok": true,
-      "detail": "last={'source': 'local', 'reason': 'timeout', 'ms': 1501, 'replyText': '마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?', 'circuit': 'closed', 'at': 1797871852314, 'engines': None} delta=1582 spoken='마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?|' state=listening audio=0"
+      "detail": "last={'source': 'local', 'reason': 'timeout', 'ms': 1501, 'replyText': '마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?', 'circuit': 'closed', 'at': 1797879650449, 'engines': None} delta=1583 spoken='마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?|' state=listening audio=0"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "브리지 HTTP 500 연속 실패 → 3회째 서킷 열림 → 다음 턴은 네트워크 시도 0·즉시(<300ms) 로컬 아라 발화",
       "ok": true,
-      "detail": "last={'source': 'local', 'reason': 'circuit_open', 'ms': 0, 'replyText': '마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?', 'circuit': 'open', 'at': 1797871854576, 'engines': None} circuit=open posts=0 delta=82 deltas=[86, 87, 87]"
+      "detail": "last={'source': 'local', 'reason': 'circuit_open', 'ms': 0, 'replyText': '마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?', 'circuit': 'open', 'at': 1797879652713, 'engines': None} circuit=open posts=0 delta=81 deltas=[86, 88, 86]"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "설정에서 브리지 끄기 → 저장 enabled=false·컨트롤러 비활성·로컬 아라 안내",
       "ok": true,
-      "detail": "{'checked': False, 'cfg': {'enabled': False, 'url': 'http://127.0.0.1:39147', 'token': ''}, 'active': False, 'msg': '브리지를 껐어요 — 이 휴대폰 안의 로컬 아라만 써요'}"
+      "detail": "{'checked': False, 'cfg': {'enabled': False, 'url': 'http://127.0.0.1:44729', 'token': ''}, 'active': False, 'msg': '브리지를 껐어요 — 이 휴대폰 안의 로컬 아라만 써요'}"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "브리지 OFF(기본) → 서버 호출 0·즉시 로컬 아라 발화(reason=disabled)",
       "ok": true,
-      "detail": "{'source': 'local', 'reason': 'disabled', 'ms': 0, 'replyText': '마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?', 'circuit': 'closed', 'at': 1797871856689, 'engines': None}"
+      "detail": "{'source': 'local', 'reason': 'disabled', 'ms': 0, 'replyText': '마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?', 'circuit': 'closed', 'at': 1797879654809, 'engines': None}"
     },
     {
       "group": "v35-bridge-fallback",
@@ -2948,19 +2960,19 @@
       "group": "v35-news-jobs",
       "name": "오늘 탭 — 복지·일자리 1줄 띠(44px↑ 터치 영역)·12.24 마감 문구·D-day 배지·돈·복지 탭 링크·홈 소식 8건",
       "ok": true,
-      "detail": "{'strip': 66, 'text': '여수장애인자립생활센터 2027 전남형 최중증장애인 공공일자리 모집 · 12.24(목) 18:00 마감', 'dday': '오늘 마감', 'ddayHidden': False, 'homeNews': 8, 'href': '#page-money'}"
+      "detail": "{'strip': 70, 'text': '여수장애인자립생활센터 2027 전남형 최중증장애인 공공일자리 모집 · 12.24(목) 18:00 마감', 'dday': '오늘 마감', 'ddayHidden': False, 'homeNews': 8, 'href': '#page-money'}"
     },
     {
       "group": "v35-news-jobs",
       "name": "돈·복지 '오늘의 복지·일자리 소식' 카드 — 12.22(인턴제)·12.24(최중증 공공일자리) 마감 임박 공고 2건 + 공식 출처 링크",
       "ok": true,
-      "detail": "{'cardVisible': True, 'cardTitle': ' 오늘의 복지·일자리 소식', 'urgentN': 2, 'urgentText': '오늘 마감 · 12.22 마감\\n여수시장애인종합복지관\\n2027년 중증장애인 취업연계 인턴제 참여자 모집 (12.14~12.22)\\n여수시장애인종합복지관 061-652-5005 · 교육 2027.1~2(2개월) 직업기초·직업소양교육 후 취업연계 · 방문 상담·접수 | D-2 · 12.24 마감\\n여수시 일자리정보\\n여수장애인자립생활센터 \"2027년 전남형 권리중심 최중증장애인 공공일자리사업\" 참여자 모집공고\\n여수장애인자립생활센터 061-643-9452 · 1일 3시간·주 15시간 · 월 845,300원 · 접수 12.24(목) 18:00까지', 'urgentHref': ['http://www.yssupport.or.kr/bbs/board.php?bo_table=notice&wr_id=2136', 'https://www.yeosu.go.kr/www/sphere/job/rec"
+      "detail": "{'cardVisible': True, 'cardTitle': ' 오늘의 복지·일자리 소식', 'urgentN': 2, 'urgentText': '오늘 마감 · 12.22 마감\\n여수시장애인종합복지관\\n2027년 중증장애인 취업연계 인턴제 참여자 모집 (12.14~12.22)\\n여수시장애인종합복지관 061-652-5005 · 교육 2027.1~2(2개월) 직업기초·직업소양교육 후 취업연계 · 방문 상담·접수\\n누르면 안내 · 전화 연결 → | D-2 · 12.24 마감\\n여수시 일자리정보\\n여수장애인자립생활센터 \"2027년 전남형 권리중심 최중증장애인 공공일자리사업\" 참여자 모집공고\\n여수장애인자립생활센터 061-643-9452 · 1일 3시간·주 15시간 · 월 845,300원 · 접수 12.24(목) 18:00까지\\n누르면 안내 · 전화 연결 →', 'urgentHref': ['http://www.yssupport.or.kr/bbs/board.php?bo_table=notice&wr_id=2136', 'https:"
     },
     {
       "group": "v35-news-jobs",
       "name": "공식 뉴스 20건 정본 — 분류·지역·마감 배지·원문 링크(새 창+noopener)·QR·개인정보 입력칸 0",
       "ok": true,
-      "detail": "{'cardVisible': True, 'cardTitle': ' 오늘의 복지·일자리 소식', 'urgentN': 2, 'urgentText': '오늘 마감 · 12.22 마감\\n여수시장애인종합복지관\\n2027년 중증장애인 취업연계 인턴제 참여자 모집 (12.14~12.22)\\n여수시장애인종합복지관 061-652-5005 · 교육 2027.1~2(2개월) 직업기초·직업소양교육 후 취업연계 · 방문 상담·접수 | D-2 · 12.24 마감\\n여수시 일자리정보\\n여수장애인자립생활센터 \"2027년 전남형 권리중심 최중증장애인 공공일자리사"
+      "detail": "{'cardVisible': True, 'cardTitle': ' 오늘의 복지·일자리 소식', 'urgentN': 2, 'urgentText': '오늘 마감 · 12.22 마감\\n여수시장애인종합복지관\\n2027년 중증장애인 취업연계 인턴제 참여자 모집 (12.14~12.22)\\n여수시장애인종합복지관 061-652-5005 · 교육 2027.1~2(2개월) 직업기초·직업소양교육 후 취업연계 · 방문 상담·접수\\n누르면 안내 · 전화 연결 → | D-2 · 12.24 마감\\n여수시 일자리정보\\n여수장애인자립생활센터 \"2027년 전남형 "
     },
     {
       "group": "v35-news-jobs",
@@ -2971,6 +2983,84 @@
     {
       "group": "RED-38 (v3.5 뉴스·일자리 정본)",
       "name": "RED-38: 결함주입 — 뉴스 19건·12.22 마감 누락·비공식 링크·12.24 배너 누락 중 하나만 바꿔도 잡힌다",
+      "ok": true,
+      "detail": "뮤턴트가 통과했습니다"
+    },
+    {
+      "group": "v351-jobs-news",
+      "name": "오늘 탭 — 여수 공식 창구·2027 일자리 1줄 띠(44px↑)·돈·복지 탭 data-goto 이동 설정",
+      "ok": true,
+      "detail": "{'visible': True, 'text': '일자리\\n여수시 장애인 일자리 5가지 · 공식 창구 6곳 전화 연결\\n안내 →', 'href': '#page-money', 'go': 'money', 'focus': 'yeosuJobsCard'}"
+    },
+    {
+      "group": "v351-jobs-news",
+      "name": "오늘 탭 1줄 띠 클릭 → 실제로 돈·복지 탭 전환(기존 앵커만 있던 이동 수정)",
+      "ok": true,
+      "detail": "{'money': '1', 'home': None, 'tabSel': 'true'}"
+    },
+    {
+      "group": "v351-jobs-news",
+      "name": "돈·복지 '여수시 장애인 일자리' 카드 — 지금 접수 2건(12.22·12.24, 최중증·인턴제) + 전화 걸기(tel:) 2개",
+      "ok": true,
+      "detail": "{'visible': True, 'cardText': '여수시 장애인 일자리 12월 21일 확인\\n\\n여수시·여수시장애인종합복지관·여수장애인자립생활센터·한국장애인고용공단 공식 공고와 창구만 모았어요. 카드를 누르면 자세한 안내와 전화 연결이 열려요.\\n\\nD-2 · 12.24 마감\\n여수장애인자립생활센터\\n2027년 전남형 권리중심 최중증장애인 공공일자리\\n\\n1일 3시간 · 주 15시간 · 월 845,300원 (시급 10,700원 · 4대보험)\\n\\n접수 2026-12-24(목) 18:00까지 · 합격 발표 12.29 16:00 이후 · 방문 접수 원칙(팩스 061-643-9453 · 이메일 yeosu-cil@hanmail.net)\\n\\n전화 걸기 061-643-9452\\n안내 보기\\n오늘 마감 · 12.22 마감\\n여수시장애인종합복지관\\n2027년 중증장애인 취업연계 인턴제\\n\\n2027.1~2월 교육 2개월\\n\\n방문 상담·접수 · 여수시 만성로 173\\n\\n전화 걸기 061-"
+    },
+    {
+      "group": "v351-jobs-news",
+      "name": "2027 일자리 종류 5가지(전일제·시간제·복지일자리·특화형·최중증) + 공식 창구 6곳 전화(tel:) 6개 + 직업재활시설 4곳 + 팁·제한",
+      "ok": true,
+      "detail": "{'visible': True, 'cardText': '여수시 장애인 일자리 12월 21일 확인\\n\\n여수시·여수시장애인종합복지관·여수장애인자립생활센터·한국장애인고용공단 공식 공고와 창구만 모았어요. 카드를 누르면 자세한 안내와 전화 연결이 열려요.\\n\\nD-2 · 12.24 마감\\n여수장애인자립생활센터\\n2027년 전남형 권리중심 최중증장애인 공공일자리\\n\\n1일 3시간 · 주 15시간 · 월 845,300원 (시급 10,700원 · 4대보험)\\n\\n접수 2026-12-24(목) 18:00까지 · 합격 발표 12.29 16:00 이후 · 방문 접수 원칙(팩스 061-643-9453 · 이메일 yeosu-cil@hanmail.net)\\n\\n전화 걸기 061-643-9452\\n안내 보기\\n오늘 마감 · 12.22 마감\\n여수시장애인종합복지관\\n2027년 중증장애인 취업연계 인턴제\\n\\n2027.1~2월 교육 2개월\\n\\n방문 상담·접수 · 여수시 만성로 173\\n\\n전화 걸기 061-"
+    },
+    {
+      "group": "v351-jobs-news",
+      "name": "시니어 18px+ — 복지뉴스·띠·마감 공고·일자리 카드 제목·본문이 전부 18px 이상",
+      "ok": true,
+      "detail": "{'strip': 18, 'jobsStrip': 18, 'urgentTitle': 18.9, 'urgentOrg': 18, 'newsTitle': 18.9, 'newsSum': 18, 'newsP': 18, 'yjTitle': 19.44, 'yjLine': 18, 'yjNote': 18, 'yjType': 18}"
+    },
+    {
+      "group": "v351-jobs-news",
+      "name": "일자리 공고 '안내 보기' → 안내 시트(월 845,300원·전화 걸기 tel:0616439452·원문 보기·QR)",
+      "ok": true,
+      "detail": "{'title': '일자리 공고 안내', 'text': 'D-2 · 12.24 마감\\n여수장애인자립생활센터\\n2027년 전남형 권리중심 최중증장애인 공공일자리\\n\\n월 845,300원 (시급 10,700원 · 4대보험)\\n\\n근무시간\\n1일 3시간 · 주 15시간\\n기간\\n2027.1.1~12.31\\n대상\\n여수시 거주 만 18세 이상 등록 미취업 최중증(심한) 장애인\\n하는 일\\n권익옹호·문화예술·인식개선 활동\\n안내\\n접수 2026-12-24(목) 18:00까지 · 합격 발표 12.29 16:00 이후 · 방문 접수 원칙(팩스 061-643-9453 · 이메일 yeosu-cil@hanmail.net)\\n주소\\n여수시 학동2길 22 프라임시티 202호\\n출처\\n여수시 일자리정보 (2026-12-15)\\n\\n전화 연결\\n\\n전화 걸기 061-"
+    },
+    {
+      "group": "v351-jobs-news",
+      "name": "일자리 공고 카드 본문 클릭도 안내 시트(전화 연결) 열림",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v351-jobs-news",
+      "name": "일자리 종류 카드(최중증) → 안내 시트(근무시간·급여·대상·전화 tel:0616439452)",
+      "ok": true,
+      "detail": "{'title': '일자리 종류 안내', 'text': '전남형 권리중심 최중증장애인 공공일자리\\n\\n월 845,300원\\n\\n근무시간\\n1일 3시간 · 주 15시간\\n대상·창구\\n여수장애인자립생활센터 061-643-9452 · 헤세드·라르쉬·내일을여는멋진여성\\n안내\\n여수시 거주 만 18세 이상 최중증(심한)장애인 · 지금 접수 중(12.24 18:00 마감) · 전남 지방비 100% 사업\\n\\n전화 연결\\n\\n전화 걸기 061-643-9452\\n\\n금액·기간은 기관 사정으로 달라질 수 있어요. 신청 전 해당 기관에 전화로 확인해"
+    },
+    {
+      "group": "v351-jobs-news",
+      "name": "복지뉴스 카드 '안내·전화' → 안내 시트(여수 일자리 공고·전화 걸기 tel:0616439452·원문 링크)",
+      "ok": true,
+      "detail": "{'title': '일자리 안내', 'text': '일자리\\n여수\\n~12.24 D-2\\n여수시 일자리정보 · 2026-12-15\\n여수장애인자립생활센터 \"2027년 전남형 권리중심 최중증장애인 공공일자리사업\" 참여자 모집공고\\n\\n월 845,300원 (1일 3시간·주 15시간)\\n\\n여수시 거주 만 18세 이상 등록 미취업 최중증장애인 · 2027.1~12 · 접수 12.24(목) 18:00까지 · 여수장애인자립생활센터 061-643-9452\\n\\n전화 연결\\n\\n전화 걸기 061-643-9452\\n원문 보기 ↗\\nQR\\n\\n신청에 필요한 개인정보는 해당 기관에만 제출해요. 콩케어는 입력받지 않아요.', 'tels': ['tel:0616439452'], 'links': ['https://www.yeosu.go.kr/www/sphere/job"
+    },
+    {
+      "group": "v351-jobs-news",
+      "name": "마감 임박 공고 클릭 → 외부로 나가지 않고 안내 시트(전화 번호 추출: 061-652-5005)",
+      "ok": true,
+      "detail": "{'url': 'http://127.0.0.1:36751/?tab=money', 'text': '일자리\\n여수\\n~12.22 오늘 마감\\n여수시장애인종합복지관 · 2026-12-14\\n2027년 중증장애인 취업연계 인턴제 참여자 모집 (12.14~12.22)\\n\\n여수시장애인종합복지관(만성로 173) 방문 상담·접수 · 2027년 1~2월 직업기초·직업소양교육 2개월 뒤 취업연계 · 문의 061-652-5005\\n\\n문의: 여수시장애인종합복지관 061-652-5005\\n\\n주소: 여수시 만성로 173(미평동)\\n\\n전화 연결\\n\\n"
+    },
+    {
+      "group": "v351-jobs-news",
+      "name": "한국어 100% — 깨진 값(undefined/null/NaN) 0·한글 표시·영문 UI 잔재 0(QR 제외)",
+      "ok": true,
+      "detail": "{'bad': False, 'hangul': True, 'latin': []}"
+    },
+    {
+      "group": "v351-jobs-news",
+      "name": "여수 일자리·복지뉴스 안내·전화 흐름 브라우저 오류 0건",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "RED-39 (v3.5.1 여수 일자리 정본)",
+      "name": "RED-39: 결함주입 — 창구 전화 변경·일자리 종류 4개·비공식 출처·접수 공고 1건·시설 3곳 중 하나만 바꿔도 잡힌다",
       "ok": true,
       "detail": "뮤턴트가 통과했습니다"
     },

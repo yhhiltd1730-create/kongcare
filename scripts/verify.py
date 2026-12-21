@@ -191,7 +191,7 @@ def check_version_and_sw(info):
             "index.html", "manifest.webmanifest", "version.json", "assets/styles.css",
             "js/core.js", "js/family.js", "js/app.js", "js/ara.js", "js/calculator.js",
             "blocks/manifest.json",
-            "data/info.json", "data/news.json", "data/welfare_rules.json", "data/ara_knowledge.json",
+            "data/info.json", "data/news.json", "data/yeosu_jobs.json", "data/welfare_rules.json", "data/ara_knowledge.json",
             "data/hospitals.json", "data/taxi_link.json", "data/town_contacts.json",
             "vendor/qrcode.js",
         ):
@@ -884,8 +884,8 @@ def check_v33(info, rules, knowledge):
     if "휴대폰 기본 음성 기능" not in ln or "서버 전송 0" not in ln:
         fail("data/ara_knowledge.json: localNote 가 정직 표기(휴대폰 안에만 저장/음성은 기본 기능)가 아닙니다")
     ver = load_json("version.json") or {}
-    if ver.get("appVersion") != "3.5.0":
-        fail("version.json: appVersion 이 3.5.0 이 아닙니다")
+    if ver.get("appVersion") != "3.5.1":
+        fail("version.json: appVersion 이 3.5.1 이 아닙니다")
 
 
 def check_v331(info, rules, knowledge):
@@ -968,8 +968,8 @@ def check_v331(info, rules, knowledge):
         fail("index.html: v3.3.1 #callTextBtn(글로 물어보기 버튼)이 없습니다")
 
     # 4) 서비스워커 캐시 버전
-    if "const CACHE = 'kongcare-v3.5.0'" not in sw:
-        fail("sw.js: CACHE 가 kongcare-v3.5.0 이 아닙니다")
+    if "const CACHE = 'kongcare-v3.5.1'" not in sw:
+        fail("sw.js: CACHE 가 kongcare-v3.5.1 이 아닙니다")
     if "isCodePath" not in sw:
         fail("sw.js: JS·CSS 네트워크 우선(isCodePath) 처리가 없습니다")
 
@@ -1031,19 +1031,19 @@ def check_v34(info, rules, knowledge):
     man = load_json("blocks/manifest.json") or {}
 
     # 1) 버전
-    if ver.get("appVersion") != "3.5.0":
-        fail(f"version.json: appVersion 이 3.5.0 이 아닙니다 — {ver.get('appVersion')}")
-    if ver.get("swVersion") != "kongcare-v3.5.0":
-        fail(f"version.json: swVersion 이 kongcare-v3.5.0 이 아닙니다 — {ver.get('swVersion')}")
-    if "const CACHE = 'kongcare-v3.5.0'" not in sw or "const VERSION = '3.5.0'" not in sw:
-        fail("sw.js: VERSION/CACHE 가 3.5.0 이 아닙니다")
-    if (man.get("core") or {}).get("version") != "3.5.0":
-        fail("blocks/manifest.json: core.version 이 3.5.0 이 아닙니다")
+    if ver.get("appVersion") != "3.5.1":
+        fail(f"version.json: appVersion 이 3.5.1 이 아닙니다 — {ver.get('appVersion')}")
+    if ver.get("swVersion") != "kongcare-v3.5.1":
+        fail(f"version.json: swVersion 이 kongcare-v3.5.1 이 아닙니다 — {ver.get('swVersion')}")
+    if "const CACHE = 'kongcare-v3.5.1'" not in sw or "const VERSION = '3.5.1'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.5.1 이 아닙니다")
+    if (man.get("core") or {}).get("version") != "3.5.1":
+        fail("blocks/manifest.json: core.version 이 3.5.1 이 아닙니다")
     ara_blk = next((b for b in man.get("blocks", []) if b.get("id") == "ara-ai"), {})
-    if ara_blk.get("version") != "3.5.0":
-        fail("blocks/manifest.json: ara-ai 블록 version 이 3.5.0 이 아닙니다")
-    if 'data-version="3.5.0"' not in html or "var APP_VERSION = '3.5.0'" not in app:
-        fail("index.html/js/app.js: 버전 표기가 3.5.0 이 아닙니다")
+    if ara_blk.get("version") != "3.5.1":
+        fail("blocks/manifest.json: ara-ai 블록 version 이 3.5.1 이 아닙니다")
+    if 'data-version="3.5.1"' not in html or "var APP_VERSION = '3.5.1'" not in app:
+        fail("index.html/js/app.js: 버전 표기가 3.5.1 이 아닙니다")
 
     # 2) 0회전 계약서 · 실기기 스모크
     contract = read_text("docs/V34_CONTRACT.md") or ""
@@ -1263,19 +1263,19 @@ def check_v341(info, rules, knowledge):
     kr = load_json("data/ara_knowledge.json") or {}
     tests = read_text("tests/test_v3.py") or ""
 
-    # 1) 버전 3.5.0
-    if ver.get("appVersion") != "3.5.0":
-        fail(f"version.json: appVersion 이 3.5.0 이 아닙니다 — {ver.get('appVersion')}")
-    if ver.get("swVersion") != "kongcare-v3.5.0":
-        fail(f"version.json: swVersion 이 kongcare-v3.5.0 이 아닙니다 — {ver.get('swVersion')}")
-    if "const VERSION = '3.5.0'" not in sw or "const CACHE = 'kongcare-v3.5.0'" not in sw:
-        fail("sw.js: VERSION/CACHE 가 3.5.0 이 아닙니다")
-    if (man.get("core") or {}).get("version") != "3.5.0":
-        fail("blocks/manifest.json: core.version 이 3.5.0 이 아닙니다")
-    if 'data-version="3.5.0"' not in html or "var APP_VERSION = '3.5.0'" not in app:
-        fail("index.html/js/app.js: 버전 표기가 3.5.0 이 아닙니다")
-    if "var VERSION = '3.5.0'" not in ara:
-        fail("js/ara.js: VERSION 이 3.5.0 이 아닙니다")
+    # 1) 버전 3.5.1
+    if ver.get("appVersion") != "3.5.1":
+        fail(f"version.json: appVersion 이 3.5.1 이 아닙니다 — {ver.get('appVersion')}")
+    if ver.get("swVersion") != "kongcare-v3.5.1":
+        fail(f"version.json: swVersion 이 kongcare-v3.5.1 이 아닙니다 — {ver.get('swVersion')}")
+    if "const VERSION = '3.5.1'" not in sw or "const CACHE = 'kongcare-v3.5.1'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.5.1 이 아닙니다")
+    if (man.get("core") or {}).get("version") != "3.5.1":
+        fail("blocks/manifest.json: core.version 이 3.5.1 이 아닙니다")
+    if 'data-version="3.5.1"' not in html or "var APP_VERSION = '3.5.1'" not in app:
+        fail("index.html/js/app.js: 버전 표기가 3.5.1 이 아닙니다")
+    if "var VERSION = '3.5.1'" not in ara:
+        fail("js/ara.js: VERSION 이 3.5.1 이 아닙니다")
 
     # 2) Service Worker v3.4.1 — 구버전 캐시 통일
     for need, label in (
@@ -1362,7 +1362,7 @@ def check_v341(info, rules, knowledge):
 
 
 def check_v35(info, rules, knowledge):
-    """v3.5.0 — ① 말하기·통화 짧은 되묻기 티키타카(≤90자·1~2문장·응/그래 이어 말하기)
+    """v3.5.1 — ① 말하기·통화 짧은 되묻기 티키타카(≤90자·1~2문장·응/그래 이어 말하기)
     ② 집 PC AI 두뇌+사람 목소리 브리지(선택·기본 OFF·동의 게이트·HTTPS 혼합콘텐츠 경고·1.5초 실패 시 즉시 로컬)
     ③ 여수시 장애인 일자리·일일 복지뉴스 20건 + 오늘 1줄 띠·돈·복지 '오늘의 복지·일자리 소식' 카드."""
     html = read_text("index.html") or ""
@@ -1376,15 +1376,15 @@ def check_v35(info, rules, knowledge):
     news = load_json("data/news.json") or {}
     ver = load_json("version.json") or {}
 
-    # 1) 버전 3.5.0
-    if ver.get("appVersion") != "3.5.0" or ver.get("swVersion") != "kongcare-v3.5.0":
-        fail("version.json: 3.5.0 / kongcare-v3.5.0 이 아닙니다")
-    if "const VERSION = '3.5.0'" not in sw or "const CACHE = 'kongcare-v3.5.0'" not in sw:
-        fail("sw.js: VERSION/CACHE 가 3.5.0 이 아닙니다")
-    if "var VERSION = '3.5.0'" not in ara:
-        fail("js/ara.js: VERSION 이 3.5.0 이 아닙니다")
-    if "var APP_VERSION = '3.5.0'" not in app or 'data-version="3.5.0"' not in html:
-        fail("js/app.js·index.html: 버전 표기가 3.5.0 이 아닙니다")
+    # 1) 버전 3.5.1
+    if ver.get("appVersion") != "3.5.1" or ver.get("swVersion") != "kongcare-v3.5.1":
+        fail("version.json: 3.5.1 / kongcare-v3.5.1 이 아닙니다")
+    if "const VERSION = '3.5.1'" not in sw or "const CACHE = 'kongcare-v3.5.1'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.5.1 이 아닙니다")
+    if "var VERSION = '3.5.1'" not in ara:
+        fail("js/ara.js: VERSION 이 3.5.1 이 아닙니다")
+    if "var APP_VERSION = '3.5.1'" not in app or 'data-version="3.5.1"' not in html:
+        fail("js/app.js·index.html: 버전 표기가 3.5.1 이 아닙니다")
 
     # 2) 짧은 되묻기 티키타카 (js/ara.js)
     for need, label in (
@@ -1524,6 +1524,154 @@ def check_v35(info, rules, knowledge):
             fail(f"tests/test_v3.py: v3.5 시험 항목 '{need}' 가 없습니다")
 
 
+def check_v351(info, rules, knowledge):
+    """v3.5.1 — ① 여수시 장애인 일자리 안내 카드(data/yeosu_jobs.json: 2027 일자리 종류 5·공식 창구 6·직업재활시설 4·투석 팁)
+    ② 복지뉴스·일자리 카드 클릭 시 안내 시트 + 전화 연결(tel:)·원문 링크 ③ 오늘 탭 1줄 띠 실제 탭 이동
+    ④ 시니어 18px+ 가독성(제목·본문 1rem 이상)."""
+    html = read_text("index.html") or ""
+    app = read_text("js/app.js") or ""
+    sw = read_text("sw.js") or ""
+    css = read_text("assets/styles.css") or ""
+    tests = read_text("tests/test_v3.py") or ""
+    ver = load_json("version.json") or {}
+    jobs = load_json("data/yeosu_jobs.json") or {}
+
+    # 1) 버전 3.5.1
+    if ver.get("appVersion") != "3.5.1" or ver.get("swVersion") != "kongcare-v3.5.1":
+        fail("version.json: 3.5.1 / kongcare-v3.5.1 이 아닙니다")
+    if "const VERSION = '3.5.1'" not in sw or "const CACHE = 'kongcare-v3.5.1'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.5.1 이 아닙니다")
+    if "var APP_VERSION = '3.5.1'" not in app or 'data-version="3.5.1"' not in html:
+        fail("index.html/js/app.js: 버전 표기가 3.5.1 이 아닙니다")
+    if "'data/yeosu_jobs.json'" not in sw:
+        fail("sw.js: data/yeosu_jobs.json 이 미리 저장 목록에 없습니다")
+
+    # 2) 여수시 장애인 일자리 데이터 정본
+    if not jobs:
+        fail("data/yeosu_jobs.json: 파일이 없습니다")
+        return
+    for key in ("updatedAt", "intro", "notice", "open", "types", "offices", "facilities", "tips", "limits", "sources"):
+        if not jobs.get(key):
+            fail(f"data/yeosu_jobs.json: {key} 가 없습니다")
+    op = jobs.get("open") or []
+    if len(op) != 2:
+        fail(f"data/yeosu_jobs.json: 지금 접수 중 공고가 2건이 아닙니다 — {len(op)}")
+    dl = {x.get("deadline") for x in op}
+    if "2026-12-24" not in dl or "2026-12-22" not in dl:
+        fail(f"data/yeosu_jobs.json: 12.22·12.24 마감 공고가 없습니다 — {sorted(dl)}")
+    op_tels = {x.get("tel") for x in op}
+    if "061-643-9452" not in op_tels or "061-652-5005" not in op_tels:
+        fail(f"data/yeosu_jobs.json: 공고 전화번호(061-643-9452·061-652-5005)가 없습니다 — {sorted(op_tels)}")
+    for x in op:
+        host = (x.get("url") or "").split("//")[-1].split("/")[0]
+        if host not in ("www.yeosu.go.kr", "www.yssupport.or.kr"):
+            fail(f"data/yeosu_jobs.json open: 공식 출처가 아닙니다 — {x.get('url')}")
+        if not re.match(r"^0\d{1,2}-\d{3,4}-\d{4}$", str(x.get("tel") or "")):
+            fail(f"data/yeosu_jobs.json open: 전화번호 형식 오류 — {x.get('tel')}")
+
+    types = jobs.get("types") or []
+    if len(types) != 5:
+        fail(f"data/yeosu_jobs.json: 2027 일자리 종류가 5가지가 아닙니다 — {len(types)}")
+    ids = {t.get("id") for t in types}
+    if ids != {"full", "part", "welfare", "special", "severe"}:
+        fail(f"data/yeosu_jobs.json: 일자리 종류 id 가 다릅니다 — {sorted(ids)}")
+    for t in types:
+        for key in ("name", "hours", "pay", "where", "note"):
+            if not t.get(key):
+                fail(f"data/yeosu_jobs.json type {t.get('id')}: {key} 가 없습니다")
+    severe = next((t for t in types if t.get("id") == "severe"), {})
+    if "845,300" not in str(severe.get("pay")) or "주 15시간" not in str(severe.get("hours")):
+        fail("data/yeosu_jobs.json severe: 월 845,300원·주 15시간 이 아닙니다")
+
+    offices = jobs.get("offices") or []
+    if len(offices) != 6:
+        fail(f"data/yeosu_jobs.json: 공식 창구가 6곳이 아닙니다 — {len(offices)}")
+    office_tels = {o.get("tel") for o in offices}
+    for need in ("061-659-3729", "061-659-1582", "061-652-5005", "061-643-9452", "061-983-1800", "061-655-5353"):
+        if need not in office_tels:
+            fail(f"data/yeosu_jobs.json: 공식 창구 전화번호 {need} 가 없습니다")
+    for o in offices:
+        if not re.match(r"^0\d{1,2}-\d{3,4}-\d{4}$", str(o.get("tel") or "")):
+            fail(f"data/yeosu_jobs.json office {o.get('id')}: 전화번호 형식 오류 — {o.get('tel')}")
+        for key in ("name", "address", "role"):
+            if not o.get(key):
+                fail(f"data/yeosu_jobs.json office {o.get('id')}: {key} 가 없습니다")
+    if len(jobs.get("facilities") or []) != 4:
+        fail("data/yeosu_jobs.json: 직업재활시설이 4곳이 아닙니다")
+    if len(jobs.get("tips") or []) < 5 or len(jobs.get("limits") or []) < 5:
+        fail("data/yeosu_jobs.json: 투석 환우 팁·참여 제한이 부족합니다")
+    for s in jobs.get("sources") or []:
+        check_url(s.get("url", ""), "data/yeosu_jobs.json sources")
+    for bad in ("password", "residentNo", "계좌번호"):
+        if bad in json.dumps(jobs, ensure_ascii=False):
+            fail(f"data/yeosu_jobs.json: 개인정보성 항목({bad})이 들어 있습니다")
+
+    # 3) 화면 — 오늘 탭 띠 실제 이동 + 돈·복지 일자리 카드
+    for need, label in (
+        ('id="todayNewsStrip"', "오늘 복지 띠"),
+        ('data-focus="yeosuJobsCard"', "일자리 띠 → 일자리 카드 이동"),
+        ('id="todayJobsStrip"', "오늘 일자리 띠"),
+        ('id="yeosuJobsCard"', "여수시 장애인 일자리 카드"),
+        ('id="jobsOpenList"', "지금 접수 중 목록"),
+        ('id="jobsTypeList"', "2027 일자리 종류 목록"),
+        ('id="jobsOfficeList"', "공식 창구 목록"),
+        ('id="jobsFacilityList"', "직업재활시설 목록"),
+        ('id="jobsTipsList"', "투석 환우 팁 목록"),
+        ('id="jobsNotice"', "확인 안내 문구"),
+        ('id="jobsSourceList"', "공식 출처 목록"),
+    ):
+        if need not in html:
+            fail(f"index.html: v3.5.1 {label}('{need}')가 없습니다")
+    if 'id="todayNewsStrip" href="#page-money" data-goto="money"' not in html:
+        fail("index.html: todayNewsStrip 에 data-goto=\"money\" 가 없습니다(띠 클릭 시 탭 이동)")
+    for need, label in (
+        ("function renderJobs", "일자리 카드 렌더"),
+        ("function openNewsSheet", "복지뉴스 안내 시트"),
+        ("function openJobSheet", "일자리 안내 시트"),
+        ("function collectTels", "전화번호 추출"),
+        ("function telDigits", "전화번호 정규화"),
+        ("function telBtn", "전화 걸기 버튼(tel:)"),
+        ("function findJob", "일자리 항목 찾기"),
+        ("'data/yeosu_jobs.json', LS.jobs", "일자리 데이터 불러오기"),
+        ("data-news-act", "뉴스 카드 안내 버튼"),
+        ("data-job-kind", "일자리 카드 클릭 위임"),
+        ("'tel:'", "전화 연결 링크"),
+        ("dataset: { newsKind: 'urgent'", "마감 임박 공고 클릭 안내"),
+        ("renderJobs();", "renderAll 에서 일자리 렌더 호출"),
+    ):
+        if need not in app:
+            fail(f"js/app.js: v3.5.1 {label}('{need}')가 없습니다")
+
+    # 4) 스타일 — 전화 버튼·안내 시트 + 시니어 18px+ 가독성
+    for need in (".yj-call", ".yj-open-item", ".yj-type", ".ns-phones", ".yj-dl", ".tu-tap"):
+        if need not in css:
+            fail(f"assets/styles.css: v3.5.1 스타일 '{need}' 가 없습니다")
+    size_checks = (
+        (r"\.news h3\{[^}]*font-size:([0-9.]+)rem", 1.0, "뉴스 카드 제목"),
+        (r"\.today-news \.news p[^{]*\{[^}]*font-size:([0-9.]+)rem", 1.0, "뉴스 카드 본문"),
+        (r"\.news \.n-summary\{[^}]*font-size:([0-9.]+)rem", 1.0, "뉴스 카드 요약"),
+        (r"\.news-strip \.ns-text\{[^}]*font-size:([0-9.]+)rem", 1.0, "오늘 1줄 띠 문구"),
+        (r"\.tn-urgent-item \.tu-title\{[^}]*font-size:([0-9.]+)rem", 1.0, "마감 임박 공고 제목"),
+        (r"\.tn-urgent-item \.tu-org\{[^}]*font-size:([0-9.]+)rem", 1.0, "마감 임박 공고 본문"),
+        (r"\.yeosu-jobs \.yj-line[^{]*\{[^}]*font-size:([0-9.]+)rem", 1.0, "일자리 공고 요약"),
+        (r"\.yeosu-jobs \.yj-note[^{]*\{[^}]*font-size:([0-9.]+)rem", 1.0, "일자리 공고 안내"),
+        (r"\.ns-summary\{[^}]*font-size:([0-9.]+)rem", 1.0, "안내 시트 본문"),
+        (r"\.yj-type-line\{[^}]*font-size:([0-9.]+)rem", 1.0, "일자리 종류 요약"),
+    )
+    for pat, floor, label in size_checks:
+        m = re.search(pat, css)
+        if not m:
+            fail(f"assets/styles.css: v3.5.1 {label} 글자 크기 규칙이 없습니다")
+        elif float(m.group(1)) < floor:
+            fail(f"assets/styles.css: v3.5.1 {label} 글자 크기 {m.group(1)}rem < {floor}rem(18px)")
+
+    # 5) 시험 항목 존재
+    for need in ("v351-jobs-news", "RED-39"):
+        if need not in tests:
+            fail(f"tests/test_v3.py: v3.5.1 시험 항목 '{need}' 가 없습니다")
+
+
+
 def main():
     with_links = "--links" in sys.argv
     info = check_info()
@@ -1543,6 +1691,7 @@ def main():
     check_v34(info, rules, knowledge)
     check_v341(info, rules, knowledge)
     check_v35(info, rules, knowledge)
+    check_v351(info, rules, knowledge)
     if with_links:
         check_links(info, news)
 

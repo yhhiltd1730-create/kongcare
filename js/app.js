@@ -1,4 +1,4 @@
-/* 콩케어 플러스 v3.5.0 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
+/* 콩케어 플러스 v3.5.1 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
  * - 의존성 없는 Vanilla JS. 모든 텍스트는 textContent 로만 그립니다.
  * - 자가계산기 입력값은 저장하지 않습니다.
  * - v3.4.0: [피클 비서에게 바로 부탁하기] 원터치 연동(문구 복사 → pickle:// → 1.2초 뒤 안내 시트),
@@ -12,12 +12,12 @@
   var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
   var FAMILY_URL = INSTALL_URL + '&role=family';
   var VERSION_URL = 'version.json';
-  var APP_VERSION = '3.5.0';
+  var APP_VERSION = '3.5.1';
   /* v3.3.1: 3.3.0에서 이미 본 3줄 고지는 패치 업로드 때 다시 띄우지 않습니다 */
   var NOTICE_VERSION = '3.3.0';
   var CHROME_INTENT_URL = 'intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end';
   var LS = {
-    font: 'kc.font', contrast: 'kc.contrast', info: 'kc.info', news: 'kc.news',
+    font: 'kc.font', contrast: 'kc.contrast', info: 'kc.info', news: 'kc.news', jobs: 'kc.jobs',
     rules: 'kc.rules', araKnowledge: 'kc.ara', infoVer: 'kc.infoVer',
     taxiLink: 'kc.taxiLink', townContacts: 'kc.townContacts',
     installClosed: 'kc.installBarClosed', tab: 'kc.tab', aiConnect: 'kc.aiConnect',
@@ -48,7 +48,7 @@
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
   var state = {
-    info: null, news: null, rules: null, knowledge: null, version: null, hospitals: null,
+    info: null, news: null, jobs: null, rules: null, knowledge: null, version: null, hospitals: null,
     taxiLink: null, townContacts: null,
     activeTab: 'home', hospitalSub: 'visit', sheetMode: null, deferredPrompt: null,
     qrUrl: '', qrLabel: '',
@@ -631,7 +631,8 @@
       fetchJSON('data/ara_knowledge.json', LS.araKnowledge),
       fetchJSON('data/hospitals.json', LS.hospitals),
       fetchJSON('data/taxi_link.json', LS.taxiLink),
-      fetchJSON('data/town_contacts.json', LS.townContacts)
+      fetchJSON('data/town_contacts.json', LS.townContacts),
+      fetchJSON('data/yeosu_jobs.json', LS.jobs)
     ]);
     state.info = res[0] || getAllCached(LS.info) || fallbackInfo();
     state.news = res[1] || getAllCached(LS.news) || { updatedAt: '', news: [], changeLog: [] };
@@ -640,6 +641,7 @@
     state.hospitals = res[4] || getAllCached(LS.hospitals) || fallbackHospitals();
     state.taxiLink = res[5] || getAllCached(LS.taxiLink) || null;
     state.townContacts = res[6] || getAllCached(LS.townContacts) || null;
+    state.jobs = res[7] || getAllCached(LS.jobs) || fallbackJobs();
     if (state.info && state.info.meta && state.info.meta.dataVersion) store(LS.infoVer, String(state.info.meta.dataVersion));
   }
   function fallbackHospitals() {
@@ -648,6 +650,9 @@
       defaultBadge: { hospitalId: 'hankook', label: '여수 한국병원 시범 테스트 · Beta', enabledByDefault: true },
       hospitals: {}
     };
+  }
+  function fallbackJobs() {
+    return { updatedAt: '', open: [], types: [], offices: [], facilities: [], tips: [], limits: [], sources: [] };
   }
   function getAllCached(key) {
     var raw = store(key);
@@ -818,17 +823,43 @@
     return Math.round((b - a) / 86400000);
   }
   function ddayText(d) { return d === 0 ? '오늘 마감' : (d > 0 ? ('D-' + d) : '마감 지남'); }
+
+  /* ===== v3.5.1: 전화번호 추출·전화 연결(tel:) ===== */
+  function telDigits(t) { return String(t || '').replace(/[^0-9+]/g, ''); }
+  function collectTels(item, scan) {
+    var out = [], seen = {};
+    function add(t) {
+      var s = String(t || '').trim();
+      var d = telDigits(s);
+      if (d.length < 8 || seen[d]) return;
+      seen[d] = true;
+      out.push(s);
+    }
+    if (item && item.tel) add(item.tel);
+    if (scan) {
+      var hay = [item && item.org, item && item.title, item && item.summary, item && item.note, item && item.money].filter(Boolean).join(' ');
+      var m = hay.match(/(?:0\d{1,2}-\d{3,4}-\d{4}|1\d{3}-\d{4})/g) || [];
+      m.forEach(add);
+    }
+    return out;
+  }
+  function telBtn(tel) {
+    return el('a', { class: 'yj-call', href: 'tel:' + telDigits(tel) }, [icon('i-phone', 'ico-sm'), '전화 걸기 ' + tel]);
+  }
+
   function newsCardNode(n) {
     var badges = el('span', { class: 'tn-badges' });
     if (n.category) badges.appendChild(el('span', { class: 'tn-badge', text: n.category }));
     if (n.region) badges.appendChild(el('span', { class: 'tn-badge', text: n.region }));
     var d = ddayUntil(n.deadline);
     if (d !== null && d >= 0 && d <= 14) badges.appendChild(el('span', { class: 'tn-badge deadline', text: '~' + String(n.deadline).slice(5).replace('-', '.') + ' ' + ddayText(d) }));
+    var nid = n.id || n.url || '';
     var acts = el('div', { class: 'n-act' }, [
-      el('a', { href: n.url, target: '_blank', rel: 'noopener noreferrer' }, ['자세히 보기 ↗']),
+      el('button', { type: 'button', dataset: { newsAct: 'guide', newsId: nid } }, [icon('i-phone', 'ico-sm'), '안내·전화']),
+      el('a', { href: n.url, target: '_blank', rel: 'noopener noreferrer' }, ['원문 보기 ↗']),
       el('button', { type: 'button', dataset: { qr: n.url, qrLabel: n.title || '' } }, [icon('i-qr', 'ico-sm'), 'QR'])
     ]);
-    return el('article', { class: 'news' }, [
+    return el('article', { class: 'news', dataset: { newsId: nid } }, [
       el('div', { class: 'n-top' }, [badges, el('span', { class: 'n-src', text: n.source || '' }), el('span', { text: n.date || '' })]),
       el('h3', { text: n.title || '' }),
       n.money ? el('p', { text: n.money }) : null,
@@ -872,10 +903,11 @@
       (news.urgent || []).forEach(function (u) {
         var d = ddayUntil(u.deadline);
         var badge = (d !== null && d >= 0) ? (ddayText(d) + ' · ' + String(u.deadline).slice(5).replace('-', '.') + ' 마감') : '마감 임박';
-        ubox.appendChild(el('a', { class: 'tn-urgent-item', href: u.url, target: '_blank', rel: 'noopener noreferrer' }, [
+        ubox.appendChild(el('a', { class: 'tn-urgent-item', href: u.url, target: '_blank', rel: 'noopener noreferrer', dataset: { newsKind: 'urgent', newsId: u.id || u.url || '' } }, [
           el('span', { class: 'tu-top' }, [el('span', { class: 'tu-dday', text: badge }), el('span', { text: u.source || '공식 공고' })]),
           el('span', { class: 'tu-title', text: u.title || '' }),
-          el('span', { class: 'tu-org', text: [u.org, u.note].filter(Boolean).join(' · ') })
+          el('span', { class: 'tu-org', text: [u.org, u.note].filter(Boolean).join(' · ') }),
+          el('span', { class: 'tu-tap', text: '누르면 안내 · 전화 연결 →' })
         ]));
       });
     }
@@ -894,6 +926,203 @@
       log.hidden = false;
     }
     renderTodayNewsStrip();
+  }
+
+  /* ===== v3.5.1: 안내 시트 — 카드를 누르면 안내 + 전화 연결(tel:) ===== */
+  function openNewsSheet(item) {
+    var n = item || {};
+    var nodes = [];
+    var top = el('div', { class: 'ns-badges' });
+    if (n.category) top.appendChild(el('span', { class: 'tn-badge', text: n.category }));
+    if (n.region) top.appendChild(el('span', { class: 'tn-badge', text: n.region }));
+    var d = ddayUntil(n.deadline);
+    if (d !== null && d >= 0) top.appendChild(el('span', { class: 'tn-badge deadline', text: '~' + String(n.deadline).slice(5).replace('-', '.') + ' ' + ddayText(d) }));
+    if (n.source || n.date) top.appendChild(el('span', { class: 'ns-src', text: [n.source, n.date].filter(Boolean).join(' · ') }));
+    nodes.push(top);
+    nodes.push(el('h3', { class: 'ns-title', text: n.title || '' }));
+    if (n.money) nodes.push(el('p', { class: 'ns-money', text: n.money }));
+    var txt = n.summary || n.note || '';
+    if (txt) nodes.push(el('p', { class: 'ns-summary', text: txt }));
+    if (n.org) nodes.push(el('p', { class: 'ns-summary', text: '문의: ' + n.org }));
+    if (n.address) nodes.push(el('p', { class: 'ns-summary', text: '주소: ' + n.address }));
+    var tels = collectTels(n, true);
+    if (tels.length) {
+      nodes.push(el('p', { class: 'ns-label', text: '전화 연결' }));
+      var pb = el('div', { class: 'ns-phones' });
+      tels.forEach(function (t) { pb.appendChild(telBtn(t)); });
+      nodes.push(pb);
+    }
+    nodes.push(el('div', { class: 'btn-row' }, [
+      n.url ? el('a', { class: 'btn', href: n.url, target: '_blank', rel: 'noopener noreferrer' }, ['원문 보기 ↗']) : null,
+      n.url ? el('button', { class: 'btn ghost', type: 'button', dataset: { qr: n.url, qrLabel: n.title || '' } }, [icon('i-qr', 'ico-sm'), ' QR']) : null
+    ]));
+    nodes.push(el('p', { class: 'small', text: '신청에 필요한 개인정보는 해당 기관에만 제출해요. 콩케어는 입력받지 않아요.' }));
+    openSheet(n.category ? (n.category + ' 안내') : '복지·일자리 안내', nodes, 'news-detail');
+  }
+
+  function openJobSheet(job, kind) {
+    var j = job || {};
+    var nodes = [];
+    if (kind === 'open') {
+      var d = ddayUntil(j.deadline);
+      var top = el('div', { class: 'ns-badges' });
+      top.appendChild(el('span', { class: 'tn-badge deadline', text: (d !== null && d >= 0) ? (ddayText(d) + ' · ' + String(j.deadline).slice(5).replace('-', '.') + ' 마감') : '공고 확인' }));
+      if (j.org) top.appendChild(el('span', { class: 'tn-badge', text: j.org }));
+      nodes.push(top);
+      nodes.push(el('h3', { class: 'ns-title', text: j.title || '' }));
+      if (j.pay) nodes.push(el('p', { class: 'ns-money', text: j.pay }));
+      var rows = [
+        ['근무시간', j.hours], ['기간', j.period], ['대상', j.who], ['하는 일', j.job],
+        ['안내', j.note], ['주소', j.address], ['출처', j.source]
+      ];
+      var dl = el('dl', { class: 'yj-dl' });
+      rows.forEach(function (r) {
+        if (!r[1]) return;
+        dl.appendChild(el('dt', { text: r[0] }));
+        dl.appendChild(el('dd', { text: r[1] }));
+      });
+      nodes.push(dl);
+    } else {
+      nodes.push(el('h3', { class: 'ns-title', text: j.name || '' }));
+      if (j.pay) nodes.push(el('p', { class: 'ns-money', text: j.pay }));
+      var dl2 = el('dl', { class: 'yj-dl' });
+      [['근무시간', j.hours], ['대상·창구', j.where], ['안내', j.note]].forEach(function (r) {
+        if (!r[1]) return;
+        dl2.appendChild(el('dt', { text: r[0] }));
+        dl2.appendChild(el('dd', { text: r[1] }));
+      });
+      nodes.push(dl2);
+    }
+    var tels = collectTels(j, false);
+    if (tels.length) {
+      nodes.push(el('p', { class: 'ns-label', text: '전화 연결' }));
+      var pb = el('div', { class: 'ns-phones' });
+      tels.forEach(function (t) { pb.appendChild(telBtn(t)); });
+      nodes.push(pb);
+    }
+    nodes.push(el('div', { class: 'btn-row' }, [
+      j.url ? el('a', { class: 'btn', href: j.url, target: '_blank', rel: 'noopener noreferrer' }, ['원문 보기 ↗']) : null,
+      j.url ? el('button', { class: 'btn ghost', type: 'button', dataset: { qr: j.url, qrLabel: j.title || j.name || '' } }, [icon('i-qr', 'ico-sm'), ' QR']) : null
+    ]));
+    nodes.push(el('p', { class: 'small', text: '금액·기간은 기관 사정으로 달라질 수 있어요. 신청 전 해당 기관에 전화로 확인해 주세요.' }));
+    openSheet(kind === 'open' ? '일자리 공고 안내' : '일자리 종류 안내', nodes, 'job-detail');
+  }
+
+  function findNews(id) {
+    var list = (state.news && state.news.news) || [];
+    for (var i = 0; i < list.length; i++) if ((list[i].id || list[i].url) === id) return list[i];
+    return null;
+  }
+  function findUrgent(id) {
+    var list = (state.news && state.news.urgent) || [];
+    for (var i = 0; i < list.length; i++) if ((list[i].id || list[i].url) === id) return list[i];
+    return null;
+  }
+  function findJob(kind, id) {
+    var jb = state.jobs || {};
+    var list = (kind === 'open' ? jb.open : jb.types) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  function officeNode(o) {
+    var node = el('div', { class: 'yj-office' });
+    node.appendChild(el('div', { class: 'yj-office-top' }, [
+      el('b', { text: o.name || '' }),
+      el('span', { class: 'yj-office-role', text: o.role || '' })
+    ]));
+    if (o.address) node.appendChild(el('p', { class: 'yj-office-line', text: o.address }));
+    if (o.note) node.appendChild(el('p', { class: 'yj-office-line', text: o.note }));
+    var acts = el('div', { class: 'yj-actions' });
+    if (o.tel) acts.appendChild(telBtn(o.tel));
+    node.appendChild(acts);
+    return node;
+  }
+
+  function renderJobs() {
+    var jb = state.jobs;
+    var card = $('#yeosuJobsCard');
+    if (!card || !jb) return;
+    var up = $('#jobsUpdated');
+    if (up) up.textContent = jb.updatedAt ? (String(jb.updatedAt).slice(5, 7) + '월 ' + String(jb.updatedAt).slice(8, 10) + '일 확인') : '';
+    var intro = $('#jobsIntro');
+    if (intro) intro.textContent = jb.intro || '';
+    var notice = $('#jobsNotice');
+    if (notice) notice.textContent = jb.notice || '';
+    var ob = $('#jobsOpenList');
+    if (ob) {
+      clearNode(ob);
+      (jb.open || []).forEach(function (j) {
+        var d = ddayUntil(j.deadline);
+        var badge = (d !== null && d >= 0) ? (ddayText(d) + ' · ' + String(j.deadline).slice(5).replace('-', '.') + ' 마감') : '공고 확인';
+        ob.appendChild(el('article', { class: 'yj-open-item', dataset: { jobKind: 'open', jobId: j.id || '' } }, [
+          el('span', { class: 'tu-top' }, [el('span', { class: 'tu-dday', text: badge }), el('span', { text: j.org || '공식 공고' })]),
+          el('h4', { class: 'yj-open-title', text: j.title || '' }),
+          el('p', { class: 'yj-line', text: [j.hours, j.pay].filter(Boolean).join(' · ') }),
+          el('p', { class: 'yj-note', text: j.note || '' }),
+          el('div', { class: 'yj-actions' }, [
+            j.tel ? telBtn(j.tel) : null,
+            el('button', { type: 'button', class: 'yj-more-btn', dataset: { jobKind: 'open', jobId: j.id || '' } }, '안내 보기')
+          ])
+        ]));
+      });
+    }
+    var tb = $('#jobsTypeList');
+    if (tb) {
+      clearNode(tb);
+      (jb.types || []).forEach(function (t) {
+        tb.appendChild(el('button', { type: 'button', class: 'yj-type', dataset: { jobKind: 'type', jobId: t.id || '' } }, [
+          el('span', { class: 'yj-type-name', text: t.name || '' }),
+          el('span', { class: 'yj-type-line', text: [t.hours, t.pay].filter(Boolean).join(' · ') }),
+          el('span', { class: 'yj-type-go', text: '안내·전화 →' })
+        ]));
+      });
+    }
+    var fb = $('#jobsOfficeList');
+    if (fb) {
+      clearNode(fb);
+      (jb.offices || []).forEach(function (o) { fb.appendChild(officeNode(o)); });
+    }
+    var fbr = $('#jobsFacilityList');
+    if (fbr) {
+      clearNode(fbr);
+      (jb.facilities || []).forEach(function (f) {
+        fbr.appendChild(el('div', { class: 'yj-office' }, [
+          el('div', { class: 'yj-office-top' }, [el('b', { text: f.name || '' }), el('span', { class: 'yj-office-role', text: f.product || '' })]),
+          f.address ? el('p', { class: 'yj-office-line', text: f.address }) : null,
+          el('div', { class: 'yj-actions' }, [f.tel ? telBtn(f.tel) : null])
+        ]));
+      });
+    }
+    var tipBox = $('#jobsTipsList');
+    if (tipBox) {
+      clearNode(tipBox);
+      var tips = jb.tips || [];
+      if (tips.length) {
+        tipBox.appendChild(el('h4', { class: 'yj-mini', text: '투석 환우 일자리 팁' }));
+        var ul = el('ul', { class: 'yj-list' });
+        tips.forEach(function (t) { ul.appendChild(el('li', { text: t })); });
+        tipBox.appendChild(ul);
+      }
+      var limits = jb.limits || [];
+      if (limits.length) {
+        tipBox.appendChild(el('h4', { class: 'yj-mini', text: '참여 제한' }));
+        var ul2 = el('ul', { class: 'yj-list' });
+        limits.forEach(function (t) { ul2.appendChild(el('li', { text: t })); });
+        tipBox.appendChild(ul2);
+      }
+    }
+    var sb = $('#jobsSourceList');
+    if (sb) {
+      clearNode(sb);
+      var srcs = jb.sources || [];
+      if (srcs.length) {
+        sb.appendChild(el('p', { class: 'ns-label', text: '공식 출처' }));
+        srcs.forEach(function (s) {
+          sb.appendChild(el('a', { class: 'yj-src-link', href: s.url, target: '_blank', rel: 'noopener noreferrer', text: s.label || s.url }));
+        });
+      }
+    }
   }
 
   function renderRuleInfo() {
@@ -929,6 +1158,7 @@
     renderQuick();
     renderItems();
     renderNews();
+    renderJobs();
     renderRuleInfo();
   }
 
@@ -3507,6 +3737,32 @@
         openQR(qrBtn.getAttribute('data-qr'), qrBtn.getAttribute('data-qr-label'));
         return;
       }
+      /* v3.5.1: 복지뉴스·여수 일자리 — 카드를 누르면 안내 시트 + 전화 연결(tel:) */
+      var newsAct = t.closest('[data-news-act]');
+      if (newsAct) {
+        var nActId = newsAct.getAttribute('data-news-id');
+        var nActItem = findNews(nActId) || findUrgent(nActId);
+        if (nActItem) { openNewsSheet(nActItem); return; }
+      }
+      var urgentEl = t.closest('.tn-urgent-item[data-news-kind]');
+      if (urgentEl) {
+        e.preventDefault();
+        var uItem = findUrgent(urgentEl.getAttribute('data-news-id'));
+        if (uItem) { openNewsSheet(uItem); return; }
+      }
+      var newsEl = t.closest('.news[data-news-id]');
+      if (newsEl && !isInteractive(t)) {
+        var nItem = findNews(newsEl.getAttribute('data-news-id'));
+        if (nItem) { openNewsSheet(nItem); return; }
+      }
+      var jobEl = t.closest('[data-job-kind]');
+      if (jobEl) {
+        if (t.closest('a') && !t.closest('button')) return;
+        e.preventDefault();
+        var jKind = jobEl.getAttribute('data-job-kind');
+        var jItem = findJob(jKind, jobEl.getAttribute('data-job-id'));
+        if (jItem) { openJobSheet(jItem, jKind); return; }
+      }
       var pickleBtn = t.closest('[data-pickle-req]');
       if (pickleBtn) {
         e.preventDefault();
@@ -3597,6 +3853,13 @@
         if (goto.tagName === 'A') e.preventDefault();
         var target = goto.getAttribute('data-goto');
         setTab(target);
+        var focusId = goto.getAttribute('data-focus');
+        if (focusId) {
+          setTimeout(function () {
+            var fe = document.getElementById(focusId);
+            if (fe) fe.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 180);
+        }
         if (target === 'hospital' && goto.getAttribute('data-subtab')) {
           selectHospitalSub(goto.getAttribute('data-subtab'), { autoGuide: true });
         }

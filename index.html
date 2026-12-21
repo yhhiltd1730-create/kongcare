@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 
-<body data-version="3.5.0">
+<body data-version="3.5.1">
 
 <!-- ===== SVG 아이콘 스프라이트 (이모지 대신 일관된 아이콘) ===== -->
 <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -152,11 +152,18 @@
     <section class="today-card" id="todayCard" aria-label="오늘 한 장 카드"></section>
 
     <!-- v3.5: 오늘의 복지·일자리 소식 1줄 띠 (누르면 돈·복지 탭의 상세 카드로 이동) -->
-    <a class="news-strip" id="todayNewsStrip" href="#page-money" aria-label="오늘의 복지·일자리 소식 보기">
+    <a class="news-strip" id="todayNewsStrip" href="#page-money" data-goto="money" aria-label="오늘의 복지·일자리 소식 보기">
       <span class="ns-badge">오늘의 복지</span>
       <span class="ns-text" id="todayNewsText"></span>
       <span class="ns-dday" id="todayNewsDday" hidden></span>
       <span class="ns-go" aria-hidden="true">돈·복지 →</span>
+    </a>
+
+    <!-- v3.5.1: 여수시 장애인 일자리 안내 1줄 띠 (누르면 돈·복지 탭의 일자리 카드로 이동) -->
+    <a class="news-strip jobs-strip" id="todayJobsStrip" href="#page-money" data-goto="money" data-focus="yeosuJobsCard" aria-label="여수시 장애인 일자리 안내 보기">
+      <span class="ns-badge jobs">일자리</span>
+      <span class="ns-text">여수시 장애인 일자리 5가지 · 공식 창구 6곳 전화 연결</span>
+      <span class="ns-go" aria-hidden="true">안내 →</span>
     </a>
 
     <div class="urgent" id="urgentBox" hidden>
@@ -225,9 +232,33 @@
         <h2><svg class="ico" aria-hidden="true"><use href="#i-bolt"/></svg> 오늘의 복지·일자리 소식</h2>
         <span class="sec-more" id="todayNewsUpdated"></span>
       </div>
-      <p class="small">여수시 일자리정보·보건복지부 보도자료 같은 <b>공식 공고만</b> 모았어요. 로그인·가입 없이 원문 링크로 확인하고, 신청 시 필요한 개인정보는 해당 기관에만 제출해요.</p>
+      <p class="small">여수시 일자리정보·보건복지부 보도자료 같은 <b>공식 공고만</b> 모았어요. 카드를 누르면 <b>안내와 전화 연결</b>이 열리고, 신청에 필요한 개인정보는 해당 기관에만 제출해요.</p>
       <div class="tn-urgent" id="urgentJobList"></div>
       <div class="news-list" id="moneyNewsList"></div>
+    </section>
+
+    <!-- v3.5.1: 여수시 장애인 일자리 안내 카드 (2027 일자리 종류·공식 창구 전화 연결·투석 환우 팁) -->
+    <section class="panel yeosu-jobs" id="yeosuJobsCard" aria-label="여수시 장애인 일자리">
+      <div class="tn-head">
+        <h2><svg class="ico" aria-hidden="true"><use href="#i-clipboard"/></svg> 여수시 장애인 일자리</h2>
+        <span class="sec-more" id="jobsUpdated"></span>
+      </div>
+      <p class="small" id="jobsIntro"></p>
+      <div class="yj-open" id="jobsOpenList"></div>
+      <h3 class="yj-sub">2027년 일자리 종류</h3>
+      <div class="yj-types" id="jobsTypeList"></div>
+      <h3 class="yj-sub">공식 창구 · 전화 연결</h3>
+      <div class="yj-offices" id="jobsOfficeList"></div>
+      <details class="yj-more" id="jobsFacilitiesBox">
+        <summary>장애인직업재활시설(일감·보호고용) 4곳</summary>
+        <div class="yj-offices" id="jobsFacilityList"></div>
+      </details>
+      <details class="yj-more" id="jobsTipsBox">
+        <summary>투석 환우 일자리 팁 · 준비 서류 · 참여 제한</summary>
+        <div id="jobsTipsList"></div>
+      </details>
+      <p class="small" id="jobsNotice"></p>
+      <div class="yj-src" id="jobsSourceList"></div>
     </section>
 
     <div id="moneyBody">
