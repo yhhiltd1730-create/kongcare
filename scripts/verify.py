@@ -807,6 +807,67 @@ def check_links(info, news):
                 fail(f"링크가 열리지 않습니다 ({code}) {url}")
 
 
+def check_v33(info, rules, knowledge):
+    """v3.3 최종판 — 하단 5탭·공간 탈수·오늘 카드·피클식 통화 풀스크린·말하기 전체화면·목소리 3종·따뜻한 고지·정직 표기."""
+    html = read_text("index.html") or ""
+    app = read_text("js/app.js") or ""
+    ara = read_text("js/ara.js") or ""
+    css = read_text("assets/styles.css") or ""
+    blocks = {os.path.relpath(x, ROOT): (read_text(os.path.relpath(x, ROOT)) or "")
+              for x in sorted(glob.glob(os.path.join(ROOT, "blocks", "*", "block.js")))}
+    kr = load_json("data/ara_knowledge.json") or {}
+    all_code = "\n".join([html, app, ara, json.dumps(kr, ensure_ascii=False)] + list(blocks.values()))
+
+    tabs = re.findall(r'<button[^>]*role="tab"[^>]*id="tab-([a-z]+)"', html)
+    if tabs != ["home", "money", "go", "hospital", "settings"]:
+        fail(f"index.html: 하단 5탭(tab-home·money·go·hospital·settings)이 아닙니다 — {tabs}")
+    for lab in ("오늘", "돈·복지", "콜·외출", "병원·약", "내 설정"):
+        if ('class="tab-lab">' + lab + "<") not in html:
+            fail(f"index.html: 하단 탭 라벨 '{lab}' 이 없습니다")
+    for old in ("tab-medical", "tab-living", "tab-transport", "tab-care", "tab-calc", "tab-app"):
+        if ('id="' + old + '"') in html:
+            fail(f'index.html: v3.2 7탭 잔재 id="{old}" 가 남아 있습니다')
+    for gone in ("araFoot", "araBetaBlock", "ruleDisclaimer", "guideBarAskForm", "speedGrid", "araBtn", "betaHomePanel"):
+        if ('id="' + gone + '"') in html:
+            fail(f"index.html: v3.3에서 컷한 #{gone} 가 남아 있습니다")
+    if "feature-row" in html:
+        fail("index.html: 홈 중복 타일(feature-row)이 남아 있습니다")
+    if "interactive-widget=resizes-content" not in html:
+        fail("index.html: viewport 에 interactive-widget=resizes-content 가 없습니다")
+    for need in ("todayCard", "callScreen", "callTimer", "callName", "callSpeaker", "callEnd", "callMute", "callMin", "callExpand",
+                 "voiceFull", "vfBig", "vfHeard", "noticeBack", "noticeOk",
+                 "setQuick", "setSetup", "setAssistant", "setFamily", "setGuideInfo", "setMore",
+                 "voiceChips", "voiceSampleBtn", "setDays", "setTown"):
+        if ('id="' + need + '"') not in html:
+            fail(f"index.html: v3.3 요소 #{need} 가 없습니다")
+    for need in ("신장·투석 환자 전용 AI 에이전트 '아라'", "주인님 휴대폰 안에서만 움직여", "로컬 AI가 뭐야?",
+                 "내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용",
+                 "일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요",
+                 "바꾸신 대로", "차분한 여성", "믿음직한 남성", "천천히 또렷", "voiceschanged",
+                 "참고로 계산해 본 거예요", "오늘 기록을 저장했어요. 몸이 평소와 다르면 병원 선생님과 함께 확인해 주세요",
+                 "확인했어요", "이용 안내 및 주의사항", "네, 보낼게요", "vfConfirm", "조회·기록은 바로 보여 드렸어요"):
+        if need not in all_code:
+            fail(f"index/js/blocks: v3.3 문구·요소 '{need}' 가 없습니다")
+    for bad in ("법적 책임을 지지 않습니다", "면책", "보장하지 않습니다", "이의를 제기할 수 없습니다", "100% 기기 내 로컬"):
+        if bad in all_code:
+            fail(f"index/js/blocks: 차가운 면책·과장 표기 '{bad}' 가 남아 있습니다")
+    for need in ("--tab-label:15px", "--tab-label:18px", "grid-template-columns:repeat(5, 1fr)",
+                 ".call-screen", "background:#0d3b46", "body.kbd-open .tabbar{ display:none; }"):
+        if need not in css:
+            fail(f"assets/styles.css: v3.3 스타일 '{need}' 가 없습니다")
+    g = (kr.get("global") or {})
+    if "localAi" not in g or not g["localAi"].get("patterns") or not g["localAi"].get("reply"):
+        fail("data/ara_knowledge.json: global.localAi('로컬 AI가 뭐야?') 가 없습니다")
+    if "주인님 휴대폰 안에서만 움직여" not in (g.get("help") or {}).get("reply", ""):
+        fail("data/ara_knowledge.json: global.help 첫 인사말에 로컬 AI 브랜딩 문장이 없습니다")
+    ln = kr.get("localNote", "")
+    if "휴대폰 기본 음성 기능" not in ln or "서버 전송 0" not in ln:
+        fail("data/ara_knowledge.json: localNote 가 정직 표기(휴대폰 안에만 저장/음성은 기본 기능)가 아닙니다")
+    ver = load_json("version.json") or {}
+    if ver.get("appVersion") != "3.3.0":
+        fail("version.json: appVersion 이 3.3.0 이 아닙니다")
+
+
 def main():
     with_links = "--links" in sys.argv
     info = check_info()
@@ -821,6 +882,7 @@ def main():
     check_version_and_sw(info)
     check_manifest()
     check_html(info, rules, knowledge)
+    check_v33(info, rules, knowledge)
     if with_links:
         check_links(info, news)
 

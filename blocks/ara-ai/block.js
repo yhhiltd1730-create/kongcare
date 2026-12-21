@@ -1,7 +1,8 @@
-/* 블록: AI 아라 (ARA-01) — 로컬 규칙+사전지식 복지 도우미 UI
+/* 블록: AI 아라 (ARA-01) — 신장·투석 환자 전용 AI 에이전트 · 로컬 규칙+사전지식 복지 도우미 UI
  * - 의존: js/ara.js (window.KongCareAra), data/ara_knowledge.json, data/info.json
  * - 외부 AI·서버 호출 없음. 의료 진단·처방·수치 판정·약 조절은 가드레일로 거절합니다.
  * - v3.1: 가족 공유·외부 AI 연결 요청은 바텀시트 안 '1방 큰 동의 창'(큰 글씨·고대비·[네, 허락할게요])을 거쳐야 실행됩니다.
+ * - v3.3: 피클식 통화 풀스크린(#callScreen — 어두운 청록 단색·아바타·이름·타이머·스피커/종료/음소거) + 말하기 전체화면(#voiceFull — 200px 원형 버튼·조회·기록 자동, 호출·발신·전송은 확인 1탭).
  */
 (function () {
   'use strict';
@@ -34,7 +35,13 @@
       var voiceRec = null;
       var callMode = false;
       var pendingGreeting = '';
+      var pendingVfStart = false;
       var speakFailsafe = null;
+      var WARM_LINE = '일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.';
+      /* v3.3 통화 풀스크린 상태 */
+      var callTimerId = null, callSeconds = 0, callSpeakerOn = true, callMuted = false, callMinimized = false;
+      /* v3.3 말하기 전체화면 상태 */
+      var vfOpen = false, vfListening = false, vfRec = null, vfLastQuery = '';
 
       /* ===== v3.2 음성 대화(Web Speech API · ko-KR) — 말한 내용을 바로 아라 질문으로 처리하고 TTS로 읽어 줍니다
          [📞 아라 통화]는 아라가 뿅 튀어나와 연속 음성 인식 + TTS 답변으로 전화 통화하듯 이어지는 모드입니다. ===== */
@@ -68,18 +75,21 @@
         try {
           synth.cancel();
           var u = new window.SpeechSynthesisUtterance(text);
-          u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1;
+          if (window.KongCareVoice && typeof window.KongCareVoice.apply === 'function') window.KongCareVoice.apply(u);
+          else { u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1; }
           var done = false;
           var finish = function () { if (done) return; done = true; if (typeof onDone === 'function') onDone(); };
           u.onend = finish; u.onerror = finish;
+          if (callMode) setCallStatus('아라가 말하는 중…');
           synth.speak(u);
           return true;
         } catch (e) { if (typeof onDone === 'function') onDone(); return false; }
       }
       function afterVoiceSpeech() {
-        if (!callMode || !araOpen || voiceListening) return;
+        if (callMode && callSpeakerOn) setCallStatus('말씀하세요…');
+        if (!callMode || voiceListening || callMuted) return;
         setTimeout(function () {
-          if (callMode && araOpen && !voiceListening) startVoice();
+          if (callMode && !voiceListening && !callMuted) startVoice();
         }, 280);
       }
       function appendVoiceNotice(text) {
@@ -97,6 +107,7 @@
         });
         var dock = $('#araDock');
         if (dock) dock.classList.toggle('listening', !!listening);
+        document.body.classList.toggle('voice-listening', !!listening);
         var nm = assistantName();
         var micBtn = $('#araDockVoice');
         if (micBtn) micBtn.setAttribute('aria-label', listening ? '녹음 중 — 눌러 멈추기' : (nm + '에게 말로 물어보기'));
@@ -118,7 +129,7 @@
         var card = api.el('div', { class: 'ara-consent', dataset: { consentKind: 'voice' } });
         card.appendChild(api.el('h3', { class: 'consent-heading', text: '말로 물어볼까요?' }));
         card.appendChild(api.el('p', { class: 'consent-why', text: '폰 마이크로 말씀하시면 ' + assistantName() + '가 듣고 바로 답해 드려요. 처음 한 번만 허락을 여쭤요.' }));
-        card.appendChild(api.el('p', { class: 'consent-detail', text: '음성 인식은 브라우저·기기의 음성 인식 기능을 사용해요. 콩케어는 녹음 파일을 저장하거나 외부로 보내지 않아요. 민감한 내용은 글로 입력해 주세요. 브라우저가 마이크 권한을 물어보면 허용해 주세요.' }));
+        card.appendChild(api.el('p', { class: 'consent-detail', text: '음성 인식은 휴대폰 기본 음성 기능을 사용해요. 입력·기록은 휴대폰 안에만 저장되고 외부로 보내지 않아요. 민감한 내용은 글로 입력해 주세요. 브라우저가 마이크 권한을 물어보면 허용해 주세요.' }));
         var allow = api.el('button', { type: 'button', class: 'consent-allow', dataset: { voiceAllow: '1' }, text: '네, 말해볼게요' });
         var deny = api.el('button', { type: 'button', class: 'consent-deny', dataset: { voiceDeny: '1' }, text: '아니요, 글로 물어볼게요' });
         card.appendChild(api.el('div', { class: 'consent-actions' }, [allow, deny]));
@@ -130,14 +141,20 @@
           if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
           grantVoiceConsent();
           api.toast('말로 물어보기를 켰어요');
+          if (pendingVfStart) { pendingVfStart = false; openVoiceFull(); startVfVoice(); return; }
           var g = pendingGreeting; pendingGreeting = '';
           if (g) {
-            if (callMode) appendVoiceNotice('이제 말씀하세요. ' + assistantName() + '가 듣고 답을 읽어 드리고, 이어서 다시 들을게요. 통화를 끝내려면 [통화 중…]을 누르세요.');
+            if (callMode) {
+              var cons = $('#callConsent'); if (cons) cons.hidden = true;
+              appendVoiceNotice('이제 말씀하세요. ' + assistantName() + '가 듣고 답을 읽어 드려요. 통화를 끝내려면 빨간 [종료] 버튼을 누르세요.');
+            }
             speakAndListen(g);
           } else startVoice();
         });
         deny.addEventListener('click', function () {
           if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+          pendingVfStart = false;
+          if (callMode) { endCall(); return; }
           callMode = false; pendingGreeting = '';
           updateVoiceUI(false);
           appendVoiceNotice('괜찮아요. 질문 단추를 누르거나 입력창에 글로 물어보세요.');
@@ -145,6 +162,16 @@
         });
       }
       function showVoiceFallback(code) {
+        if (callMode) {
+          var msgC = code === 'denied' ? '마이크 권한이 거부됐어요. 휴대폰 설정에서 마이크를 허용해 주세요.' : (code === 'unsupported' ? '이 브라우저는 말로 통화하기 어려워요. 글로 물어봐 주세요.' : '말씀을 알아듣지 못했어요. 다시 말씀해 주세요.');
+          setCallStatus(msgC);
+          if (code === 'denied' || code === 'unsupported') {
+            callMuted = true;
+            var muc = callEl('callMute'); if (muc) { muc.setAttribute('aria-pressed', 'true'); muc.classList.add('on'); }
+          }
+          updateVoiceUI(false);
+          return;
+        }
         if (!araOpen) open(null);
         callMode = false; pendingGreeting = '';
         updateVoiceUI(false);
@@ -160,7 +187,7 @@
       function handleVoiceResult(text) {
         var q = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
         if (!q) return false;
-        if (!araOpen) open(null);
+        if (!araOpen && !callMode) open(null);
         send(q, { viaVoice: true });
         return true;
       }
@@ -171,13 +198,23 @@
       }
       function startVoice() {
         if (!voiceSupported()) { showVoiceFallback('unsupported'); return false; }
-        if (!hasVoiceConsent()) { if (!araOpen) open(null); showVoiceConsent(); return false; }
+        if (!hasVoiceConsent()) {
+          if (callMode) {
+            var cc = callEl('callConsent'); if (cc) cc.hidden = false;
+            setCallStatus('마이크 허락을 기다리는 중…');
+            return false;
+          }
+          if (!araOpen) open(null);
+          showVoiceConsent();
+          return false;
+        }
         if (voiceListening) { stopVoice(false); return false; }
         try {
           var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           var rec = new SR();
           rec.lang = 'ko-KR'; rec.interimResults = false; rec.continuous = !!callMode; rec.maxAlternatives = 1;
           voiceRec = rec; voiceListening = true; updateVoiceUI(true);
+          if (callMode) setCallStatus('말씀하세요…');
           rec.onresult = function (ev) {
             var text = '';
             try { text = ev.results[ev.resultIndex][0].transcript; } catch (e) { text = ''; }
@@ -191,7 +228,7 @@
             if (code === 'not-allowed' || code === 'service-not-allowed') showVoiceFallback('denied');
             else if (code === 'no-speech') {
               api.toast('말씀이 들리지 않았어요. 다시 눌러 말씀해 주세요.');
-              if (callMode && araOpen) setTimeout(function () { if (callMode && araOpen && !voiceListening) startVoice(); }, 600);
+              if (callMode && !callMuted) setTimeout(function () { if (callMode && !callMuted && !voiceListening) startVoice(); }, 600);
             } else if (code !== 'aborted') showVoiceFallback('error');
           };
           rec.onend = function () { voiceListening = false; voiceRec = null; updateVoiceUI(false); };
@@ -206,9 +243,16 @@
       function screenName() {
         var tab = (typeof api.getActiveTab === 'function') ? api.getActiveTab() : 'home';
         var sub = (typeof api.getHospitalSub === 'function') ? api.getHospitalSub() : 'visit';
-        var names = { home: '홈', medical: '의료비 혜택', living: '생활비 요금 감면', transport: '교통·차량', care: '돌봄·건강', calc: '내 지원금 계산기', family: '가족·보호자 모드', app: '설치·공유·앱 정보' };
-        if (tab === 'hospital') return { visit: '진료실 1장 요약', meds: '복약 기록', trends: '식단·생활기록 추이' }[sub] || '병원·내 기록';
-        return names[tab] || '콩케어';
+        if (tab === 'hospital') return { visit: '진료실 1장 요약', meds: '복약 기록', trends: '식단·생활기록 추이' }[sub] || '병원·약';
+        if (tab === 'money') {
+          var st = api.getState();
+          var ms = (st && st.moneySub) || 'medical';
+          return { medical: '의료비 혜택', living: '생활비·연금', calc: '내 지원금 계산기' }[ms] || '돈·복지';
+        }
+        if (tab === 'go') return '콜·외출';
+        if (tab === 'settings' || tab === 'app') return '내 설정';
+        if (tab === 'family') return '가족·보호자 모드';
+        return '오늘';
       }
       /* 현재 활성 탭 + 마지막으로 본 항목 ID를 읽어 통화 첫 인사를 만듭니다. */
       function contextGreeting() {
@@ -239,18 +283,21 @@
       function speakAndListen(greetText) {
         var go = function () {
           if (speakFailsafe) { clearTimeout(speakFailsafe); speakFailsafe = null; }
-          if (!voiceListening && araOpen) startVoice();
+          if (!voiceListening && (araOpen || callMode) && !callMuted) startVoice();
         };
+        if (!callSpeakerOn) { go(); return true; }
         var synth = window.speechSynthesis;
         if (synth && typeof window.SpeechSynthesisUtterance === 'function') {
           try {
             synth.cancel();
             var u = new window.SpeechSynthesisUtterance(greetText);
-            u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1;
+            if (window.KongCareVoice && typeof window.KongCareVoice.apply === 'function') window.KongCareVoice.apply(u);
+            else { u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1; }
             var done = false;
             var fin = function () { if (done) return; done = true; go(); };
             u.onend = fin; u.onerror = fin;
             speakFailsafe = setTimeout(fin, 8000);
+            if (callMode) setCallStatus('아라가 말하는 중…');
             synth.speak(u);
             return true;
           } catch (e) { /* fall through */ }
@@ -258,33 +305,289 @@
         go();
         return true;
       }
-      function beginVoice() {
-        if (!araOpen) open(null);
-        if (voiceListening) { stopVoice(false); return false; }
+
+      /* ===== v3.3 피클식 통화 풀스크린 (어두운 청록 단색 · 아바타·이름·타이머 · 스피커/종료/음소거) ===== */
+      function callEl(id) { return document.getElementById(id); }
+      function setCallStatus(txt) { var s = callEl('callStatus'); if (s) s.textContent = txt; }
+      function fmtCallTime(sec) { var m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+      function startCallClock() {
+        stopCallClock();
+        callSeconds = 0;
+        var tm = callEl('callTimer'); if (tm) tm.textContent = '0:00';
+        callTimerId = setInterval(function () {
+          callSeconds += 1;
+          var t2 = callEl('callTimer'); if (t2) t2.textContent = fmtCallTime(callSeconds);
+        }, 1000);
+      }
+      function stopCallClock() { if (callTimerId) { clearInterval(callTimerId); callTimerId = null; } }
+      function openCallScreen() {
+        var scr = callEl('callScreen'); if (!scr) return;
+        var cn = callEl('callName'); if (cn) cn.textContent = assistantName();
+        callMinimized = false;
+        scr.setAttribute('data-open', '1'); scr.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('in-call');
+        setCallStatus('연결 중…');
+        var sp = callEl('callSpeaker'); if (sp) { sp.setAttribute('aria-pressed', callSpeakerOn ? 'true' : 'false'); sp.classList.toggle('off', !callSpeakerOn); }
+        var mu = callEl('callMute'); if (mu) { mu.setAttribute('aria-pressed', callMuted ? 'true' : 'false'); mu.classList.toggle('on', callMuted); }
+        var cons = callEl('callConsent'); if (cons && hasVoiceConsent()) cons.hidden = true;
+      }
+      function hideCallScreenOnly() {
+        var scr = callEl('callScreen'); if (!scr) return;
+        scr.setAttribute('data-open', '0'); scr.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('in-call');
+      }
+      function minimizeCall() {
+        if (!callMode) return;
+        callMinimized = true;
+        hideCallScreenOnly();
+        api.toast('통화 화면을 접었어요. 아래 통화 버튼을 누르면 다시 열려요');
+      }
+      function maximizeCall() {
+        if (!callMode) return;
+        callMinimized = false;
+        openCallScreen();
+        if (callMuted) setCallStatus('음소거됨 — 다시 말하려면 [음소거]를 눌러 주세요');
+        else if (voiceListening) setCallStatus('말씀하세요…');
+        else setCallStatus('통화 중 — 말씀하시면 듣고 답해 드려요');
+      }
+      function endCall() {
+        var was = callMode;
+        callMode = false;
+        pendingGreeting = '';
+        stopCallClock();
+        stopVoice(true);
+        try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+        hideCallScreenOnly();
+        var cons = callEl('callConsent'); if (cons) cons.hidden = true;
+        var tm = callEl('callTimer'); if (tm) tm.textContent = '0:00';
+        callSeconds = 0; callMinimized = false;
+        updateVoiceUI(false);
+        if (was) api.toast('통화를 끝냈어요');
+      }
+      function startCall() {
+        if (callMode) { maximizeCall(); return true; }
+        callMode = true;
+        callMinimized = false;
+        callMuted = false;
+        callSpeakerOn = true;
+        openCallScreen();
+        startCallClock();
         var g = contextGreeting();
         appendGreeting(g.text);
-        if (!voiceSupported()) { showVoiceFallback('unsupported'); return false; }
-        if (!hasVoiceConsent()) { pendingGreeting = g.text; showVoiceConsent(); return false; }
+        if (!voiceSupported()) {
+          setCallStatus('이 브라우저는 말로 통화하기 어려워요. 아래 입력칸에 글로 물어봐 주세요.');
+          updateVoiceUI(false);
+          return true;
+        }
+        if (!hasVoiceConsent()) {
+          pendingGreeting = g.text;
+          var cons = callEl('callConsent'); if (cons) cons.hidden = false;
+          setCallStatus('마이크 허락을 기다리는 중…');
+          updateVoiceUI(false);
+          return true;
+        }
+        updateVoiceUI(false);
+        setCallStatus('연결 중…');
         speakAndListen(g.text);
         return true;
       }
-      function onVoiceButton() {
-        callMode = false;
-        updateVoiceUI(false);
-        return beginVoice();
-      }
       function toggleCallMode() {
-        if (callMode) {
-          callMode = false;
-          stopVoice(true);
-          updateVoiceUI(false);
-          api.toast('통화 모드를 끝냈어요');
-          return false;
+        if (callMode) { endCall(); return false; }
+        return startCall();
+      }
+      function toggleCallSpeaker() {
+        callSpeakerOn = !callSpeakerOn;
+        var sp = callEl('callSpeaker');
+        if (sp) { sp.setAttribute('aria-pressed', callSpeakerOn ? 'true' : 'false'); sp.classList.toggle('off', !callSpeakerOn); }
+        if (!callSpeakerOn) {
+          try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+          if (callMode) setCallStatus('스피커 꺼짐 — 아라 목소리가 나오지 않아요');
+          if (callMode && !voiceListening && !callMuted) startVoice();
+        } else if (callMode) {
+          setCallStatus('스피커 켜짐');
         }
-        callMode = true;
-        updateVoiceUI(false);
-        appendVoiceNotice(assistantName() + ' 통화를 시작할게요. 말씀하시면 ' + assistantName() + '가 듣고 답을 읽어 드리고, 이어서 다시 들을게요. 끝내려면 [통화 중…]을 누르세요.');
-        return beginVoice();
+      }
+      function toggleCallMute() {
+        callMuted = !callMuted;
+        var mu = callEl('callMute');
+        if (mu) { mu.setAttribute('aria-pressed', callMuted ? 'true' : 'false'); mu.classList.toggle('on', callMuted); }
+        if (callMuted) {
+          stopVoice(true);
+          try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+          if (callMode) setCallStatus('음소거됨 — 다시 말하려면 [음소거]를 눌러 주세요');
+        } else if (callMode && !voiceListening) {
+          setCallStatus('말씀하세요…');
+          startVoice();
+        }
+      }
+      function toggleCallExpand() {
+        var btn = callEl('callExpand');
+        var scr = callEl('callScreen');
+        try {
+          if (!document.fullscreenElement) {
+            if (scr && scr.requestFullscreen) {
+              scr.requestFullscreen().then(function () {
+                if (btn) { btn.setAttribute('aria-pressed', 'true'); btn.setAttribute('aria-label', '통화 화면 원래대로'); }
+              }).catch(function () { api.toast('이 화면에서는 크게 보기를 지원하지 않아요'); });
+            } else api.toast('이 화면에서는 크게 보기를 지원하지 않아요');
+          } else if (document.exitFullscreen) {
+            document.exitFullscreen();
+            if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', '통화 화면 크게 보기'); }
+          }
+        } catch (e) { api.toast('이 화면에서는 크게 보기를 지원하지 않아요'); }
+      }
+
+      /* ===== v3.3 말하기 전체화면 모드 (200px 원형 버튼 · 23.5px 글씨 · 조회·기록 자동, 호출·발신·전송은 확인 1탭) ===== */
+      function vfEl(id) { return document.getElementById(id); }
+      function setVfStatus(t) { var s = vfEl('vfStatus'); if (s) s.textContent = t; }
+      function setVfBig(listening) {
+        var big = vfEl('vfBig');
+        if (big) { big.classList.toggle('listening', !!listening); big.setAttribute('aria-pressed', listening ? 'true' : 'false'); }
+        var tg = vfEl('vfToggle'); if (tg) tg.textContent = listening ? '말하기 멈추기' : '말하기 시작';
+      }
+      function setVfPrompt(text) { var h = vfEl('vfHeard'); if (h) h.textContent = text || ''; }
+      function stopVfVoice(abort) {
+        try { if (vfRec && typeof vfRec.stop === 'function') { if (abort && vfRec.abort) vfRec.abort(); else vfRec.stop(); } } catch (e) { /* ignore */ }
+        vfListening = false; vfRec = null;
+        setVfBig(false);
+      }
+      function openVoiceFull() {
+        var layer = vfEl('voiceFull'); if (!layer) return;
+        vfOpen = true;
+        layer.setAttribute('data-open', '1'); layer.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('vf-open');
+        try { if (!(history.state && history.state.kcVoiceFull)) history.pushState({ kcVoiceFull: true }, ''); } catch (e) { /* ignore */ }
+        var res = vfEl('vfResult'); if (res) { res.hidden = true; api.clearNode(res); }
+        setVfPrompt('');
+        setVfStatus('동그란 버튼을 누르고 하고 싶은 말을 해 주세요');
+        setVfBig(false);
+        var b = vfEl('vfClose'); if (b) { try { b.focus(); } catch (e) { /* ignore */ } }
+      }
+      function closeVoiceFull(skipHistory) {
+        if (!vfOpen) return;
+        vfOpen = false;
+        stopVfVoice(true);
+        var layer = vfEl('voiceFull'); if (layer) { layer.setAttribute('data-open', '0'); layer.setAttribute('aria-hidden', 'true'); }
+        document.body.classList.remove('vf-open');
+        if (!skipHistory) { try { if (history.state && history.state.kcVoiceFull) history.back(); } catch (e) { /* ignore */ } }
+      }
+      function startVfVoice() {
+        if (vfListening) { stopVfVoice(false); setVfStatus('멈췄어요. 다시 말하려면 버튼을 눌러 주세요'); return; }
+        if (!voiceSupported()) { setVfStatus('이 브라우저는 말로 묻기를 지원하지 않아요. 하단 입력칸에 글로 물어봐 주세요.'); return; }
+        if (!hasVoiceConsent()) {
+          closeVoiceFull(true);
+          if (!araOpen) open(null);
+          pendingVfStart = true; pendingGreeting = '';
+          showVoiceConsent();
+          return;
+        }
+        try {
+          var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          var rec = new SR();
+          rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+          vfRec = rec; vfListening = true; setVfBig(true);
+          setVfStatus('듣고 있어요… 하고 싶은 말을 해 주세요');
+          rec.onresult = function (ev) {
+            var text = '';
+            try {
+              for (var i = 0; i < ev.results.length; i++) text += ev.results[i][0].transcript;
+            } catch (e) { text = ''; }
+            text = String(text || '').replace(/\s+/g, ' ').trim();
+            setVfPrompt(text);
+            var last = null;
+            try { last = ev.results[ev.results.length - 1]; } catch (e) { last = null; }
+            if (last && last.isFinal) {
+              vfListening = false; vfRec = null; setVfBig(false);
+              try { rec.stop(); } catch (e) { /* ignore */ }
+              handleVfResult(text);
+            }
+          };
+          rec.onerror = function (ev) {
+            vfListening = false; vfRec = null; setVfBig(false);
+            var code = ev && ev.error;
+            if (code === 'not-allowed' || code === 'service-not-allowed') setVfStatus('마이크 권한이 거부됐어요. 하단 입력칸에 글로 물어봐 주세요.');
+            else if (code === 'no-speech') setVfStatus('말씀이 들리지 않았어요. 다시 눌러 말씀해 주세요.');
+            else if (code !== 'aborted') setVfStatus('말씀을 알아듣지 못했어요. 다시 눌러 주세요.');
+          };
+          rec.onend = function () { if (vfListening) { vfListening = false; vfRec = null; setVfBig(false); } };
+          rec.start();
+        } catch (e) { vfListening = false; vfRec = null; setVfBig(false); setVfStatus('말하기를 시작하지 못했어요. 다시 눌러 주세요.'); }
+      }
+      function handleVfResult(text) {
+        var q = String(text || '').trim();
+        if (!q) { setVfStatus('말씀이 들리지 않았어요. 다시 눌러 주세요'); return; }
+        vfLastQuery = q;
+        if (!engine) initEngine();
+        if (!engine) { setVfStatus('아라를 준비하고 있어요. 잠시 뒤 다시 해 주세요.'); return; }
+        var resp = engine.ask(q, { lastItemId: lastItemId });
+        localizeResp(resp);
+        if (resp.itemId) lastItemId = resp.itemId;
+        if (typeof api.emit === 'function') api.emit('ara:opened', { itemId: resp.itemId || null, consent: resp.consent || null });
+        setVfStatus('알아들었어요: “' + q + '”');
+        showVfResult(resp, q);
+      }
+      function speakVf(text) {
+        var synth = window.speechSynthesis;
+        if (!synth || typeof window.SpeechSynthesisUtterance !== 'function' || !text) return;
+        try {
+          synth.cancel();
+          var u = new window.SpeechSynthesisUtterance(text);
+          if (window.KongCareVoice && typeof window.KongCareVoice.apply === 'function') window.KongCareVoice.apply(u);
+          else { u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1; }
+          synth.speak(u);
+        } catch (e) { /* ignore */ }
+      }
+      function showVfResult(resp, q) {
+        var box = vfEl('vfResult'); if (!box) return;
+        api.clearNode(box);
+        box.hidden = false;
+        if (resp.title) box.appendChild(api.el('h3', { class: 'vf-res-title', text: resp.title }));
+        (resp.paragraphs || []).forEach(function (p) { if (p) box.appendChild(api.el('p', { class: 'vf-res-p', text: p })); });
+        if (resp.money) box.appendChild(api.el('p', { class: 'vf-res-p', text: '받는 금액: ' + resp.money }));
+        if (resp.where) box.appendChild(api.el('p', { class: 'vf-res-p', text: '어디서: ' + resp.where }));
+        (resp.bullets || []).slice(0, 5).forEach(function (b) { if (b) box.appendChild(api.el('p', { class: 'vf-res-li', text: '• ' + b })); });
+        if (resp.warm) box.appendChild(api.el('p', { class: 'vf-res-warm', text: WARM_LINE }));
+        var telChip = null, taxiChip = null, homeChip = null;
+        (resp.chips || []).forEach(function (c) {
+          if (!c) return;
+          if (c.kind === 'tel' && !telChip) telChip = c;
+          if (c.kind === 'action' && c.action === 'open-taxi' && !taxiChip) taxiChip = c;
+          if (c.kind === 'action' && c.action === 'go-home' && !homeChip) homeChip = c;
+        });
+        var confirmTip = api.el('p', { class: 'vf-hint', text: '조회·기록은 바로 보여 드렸어요. 전화·호출·보내기는 [네, 보낼게요]를 한 번 눌러야 진행돼요.' });
+        if (resp.consent) {
+          box.appendChild(confirmTip);
+          var b1 = api.el('button', { type: 'button', class: 'btn vf-confirm', id: 'vfConfirm', text: '네, 보낼게요' });
+          b1.addEventListener('click', function () {
+            closeVoiceFull(true);
+            if (!araOpen) open(null);
+            send(q);
+          });
+          box.appendChild(b1);
+        } else if (telChip) {
+          box.appendChild(confirmTip);
+          box.appendChild(api.el('a', { class: 'btn vf-confirm', id: 'vfConfirm', href: 'tel:' + String(telChip.tel).replace(/[^0-9+]/g, '') }, ['네, ' + telChip.label + ' 전화할게요']));
+        } else if (homeChip) {
+          box.appendChild(confirmTip);
+          var b2 = api.el('button', { type: 'button', class: 'btn vf-confirm', id: 'vfConfirm', text: '네, 집에 가자 준비할게요' });
+          b2.addEventListener('click', function () { closeVoiceFull(true); close(); api.openTaxiHome(); });
+          box.appendChild(b2);
+        } else if (taxiChip) {
+          box.appendChild(confirmTip);
+          var b3 = api.el('button', { type: 'button', class: 'btn vf-confirm', id: 'vfConfirm', text: '네, 콜택시 준비할게요' });
+          b3.addEventListener('click', function () { closeVoiceFull(true); close(); api.openTaxiDest(taxiChip.dest || {}); });
+          box.appendChild(b3);
+        } else {
+          try {
+            var spoken = [resp.title].concat(resp.paragraphs || []).filter(Boolean).join(' ');
+            speakVf(spoken);
+          } catch (e) { /* ignore */ }
+        }
+        if (box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
+      }
+      function onVoiceButton() {
+        openVoiceFull();
+        return true;
       }
 
       function initEngine() {
@@ -321,6 +624,7 @@
           bubble.appendChild(ul);
         }
         if (resp.note) bubble.appendChild(api.el('p', { class: 'b-note', text: resp.note }));
+        if (resp.warm) bubble.appendChild(api.el('p', { class: 'b-warm', text: WARM_LINE }));
         if (resp.links && resp.links.length) {
           var linksWrap = api.el('div', { class: 'b-links' });
           resp.links.forEach(function (l) {
@@ -511,7 +815,8 @@
       }
       function close() {
         araOpen = false;
-        callMode = false;
+        if (callMode) endCall();
+        if (vfOpen) closeVoiceFull(true);
         if (voiceListening) stopVoice(true);
         updateVoiceUI(false);
         var back = $('#araBack');
@@ -524,11 +829,40 @@
       function isOpen() { return araOpen; }
 
       // 이벤트 바인딩
-      $('#araBtn').addEventListener('click', function () { open(null); });
+      var abtn = $('#araBtn'); if (abtn) abtn.addEventListener('click', function () { open(null); });
       var dv = $('#araDockVoice'); if (dv) dv.addEventListener('click', onVoiceButton);
       var dc = $('#araDockCall'); if (dc) dc.addEventListener('click', toggleCallMode);
       var scb = $('#araCallBtn'); if (scb) scb.addEventListener('click', toggleCallMode);
       var avbtn = $('#araVoiceBtn'); if (avbtn) avbtn.addEventListener('click', onVoiceButton);
+      /* v3.3 통화 풀스크린 버튼 */
+      var cEnd = $('#callEnd'); if (cEnd) cEnd.addEventListener('click', endCall);
+      var cMin = $('#callMin'); if (cMin) cMin.addEventListener('click', minimizeCall);
+      var cExp = $('#callExpand'); if (cExp) cExp.addEventListener('click', toggleCallExpand);
+      var cSpk = $('#callSpeaker'); if (cSpk) cSpk.addEventListener('click', toggleCallSpeaker);
+      var cMut = $('#callMute'); if (cMut) cMut.addEventListener('click', toggleCallMute);
+      var cAllow = $('#callConsentAllow'); if (cAllow) cAllow.addEventListener('click', function () {
+        grantVoiceConsent();
+        var cons = $('#callConsent'); if (cons) cons.hidden = true;
+        var g = pendingGreeting; pendingGreeting = '';
+        api.toast('말로 통화를 시작해요');
+        if (g) speakAndListen(g); else startVoice();
+      });
+      var cDeny = $('#callConsentDeny'); if (cDeny) cDeny.addEventListener('click', function () {
+        var cons = $('#callConsent'); if (cons) cons.hidden = true;
+        endCall();
+        api.toast('괜찮아요. 입력칸에 글로 물어보세요');
+      });
+      /* v3.3 말하기 전체화면 버튼 */
+      var vfBig = $('#vfBig'); if (vfBig) vfBig.addEventListener('click', startVfVoice);
+      var vfTg = $('#vfToggle'); if (vfTg) vfTg.addEventListener('click', startVfVoice);
+      var vfDone = $('#vfDone'); if (vfDone) vfDone.addEventListener('click', function () { closeVoiceFull(); });
+      var vfClose = $('#vfClose'); if (vfClose) vfClose.addEventListener('click', function () { closeVoiceFull(); });
+      window.addEventListener('popstate', function () { if (vfOpen) closeVoiceFull(true); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (vfOpen) { closeVoiceFull(); return; }
+        if (callMode && !callMinimized) minimizeCall();
+      });
       var gToggle = $('#araGuideToggle');
       if (gToggle) gToggle.addEventListener('click', function () {
         var body = $('#araGuideBody');
@@ -571,7 +905,16 @@
         startVoice: startVoice,
         stopVoice: stopVoice,
         toggleCallMode: toggleCallMode,
+        startCall: startCall,
+        endCall: endCall,
+        openCallScreen: openCallScreen,
+        minimizeCall: minimizeCall,
+        openVoiceFull: openVoiceFull,
+        closeVoiceFull: closeVoiceFull,
+        startVfVoice: startVfVoice,
+        handleVfResult: handleVfResult,
         isCallMode: function () { return callMode; },
+        isVoiceFullOpen: function () { return vfOpen; },
         contextGreeting: contextGreeting,
         screenName: screenName,
         voiceSupported: voiceSupported,
@@ -581,7 +924,7 @@
         buildSpeechText: buildSpeechText,
         speakResponse: speakResponse,
         grantVoiceConsent: grantVoiceConsent,
-        disable: function () { close(); },
+        disable: function () { close(); endCall(); closeVoiceFull(true); },
         getLastItemId: function () { return lastItemId; }
       };
     }

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""콩케어 v3.2 자체 시험 — 정적 검사 + 계산기/아라/가족 단위 + RED 변이 + UI E2E + 오프라인 PWA + XSS.
+"""콩케어 v3.3 최종판 자체 시험 — 정적 검사 + 계산기/아라/가족/v3.2/v3.3 단위 + RED 변이(20) + UI E2E + 오프라인 PWA + XSS.
 
 실행:
   python3 tests/test_v3.py
 
 - 외부 유료 API 호출 없음($0). 로컬 HTTP 서버 + Playwright Chromium 만 사용합니다.
 - v3.0 106개 + v3.1 단언 유지 + v3.2 콜택시·투석 패턴(위치 동의·집에 가기)·이식일정·내 동네·투석 전후 기록·서류 1장·아라 목적지 명령 시험 추가.
-- 결과 영수증: tests/receipts/v32_test_receipt_20261221.json
+- 결과 영수증: tests/receipts/v33_test_receipt_20261221.json (+ v32/v3 영수증도 같이 갱신)
 - 화면 캡처: docs/v3/screenshots/*.png
 """
 import base64
@@ -26,7 +26,7 @@ import traceback
 import urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RECEIPT_PATH = os.path.join(ROOT, "tests", "receipts", "v32_test_receipt_20261221.json")
+RECEIPT_PATH = os.path.join(ROOT, "tests", "receipts", "v33_test_receipt_20261221.json")
 SHOT_DIR = os.path.join(ROOT, "docs", "v3", "screenshots")
 
 # 테스트 환경에 미리 받아 둔 Chromium 공유 라이브러리가 있으면 사용
@@ -996,17 +996,18 @@ V32_SUITE_JS = r"""
     return true;
   });
 
-  T('V32-18 현재 화면 문맥 인사: 활성 탭·마지막 항목 제목으로 인사 문장을 만든다', () => {
+    T('V32-18 현재 화면 문맥 인사: 활성 탭·마지막 항목 제목으로 인사 문장을 만든다', () => {
     const g0 = araCtl.contextGreeting();
     has([g0.text], '지금 보고 계신');
     has([g0.text], '어떤 점이 궁금하신가요?');
-    has([g0.text], '홈');
+    has([g0.text], '오늘');
     {
       const gd = document.getElementById('guideOnlyClose');
       const gb = document.getElementById('guideBack');
       if (gd && gb && gb.getAttribute('data-open') === '1') { try { gd.click(); } catch (e) { /* ignore */ } }
     }
-    document.querySelector('#tab-medical').click();
+    document.querySelector('#tab-money').click();
+    document.querySelector('#moneysub-medical').click();
     const g1 = araCtl.contextGreeting();
     has([g1.text], '의료비 혜택');
     const gd2 = document.getElementById('guideOnlyClose');
@@ -1095,6 +1096,148 @@ V32_SUITE_JS = r"""
 """
 
 
+V33_SUITE_JS = r"""
+(args) => {
+  const { knowledge, info } = args;
+  const out = [];
+  function T(name, fn) {
+    try { const r = fn(); out.push({ name, ok: r === true, detail: r === true ? '' : String(r) }); }
+    catch (e) { out.push({ name, ok: false, detail: e.message }); }
+  }
+  function ok(c, m) { if (!c) throw new Error(m || 'ok failed'); return true; }
+  function eq(a, b, m) { if (a !== b) throw new Error((m || '') + ' expected ' + JSON.stringify(b) + ' got ' + JSON.stringify(a)); return true; }
+  function has(arr, s, m) { if (!arr.some(function (x) { return String(x).indexOf(s) >= 0; })) throw new Error((m || '') + ' missing ' + s); return true; }
+  const engine = KongCareAra.createEngine(knowledge, info);
+  const WARM = '일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.';
+  const COLD = ['법적 책임을 지지 않습니다', '면책', '보장하지 않습니다', '이의를 제기할 수 없습니다', '100% 기기 내 로컬'];
+  const HONEST = '내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용';
+
+  T('V33-01 첫 인사말: 로컬 AI 브랜딩 문장이 첫 문단에 그대로 나온다', () => {
+    const r = engine.ask('안녕', { lastItemId: null });
+    has(r.paragraphs, '주인님 휴대폰 안에서만 움직여 개인정보가 밖으로 1도 나가지 않는 전용 로컬 AI 비서 아라입니다');
+    return true;
+  });
+  T('V33-02 "로컬 AI가 뭐야?" Q&A: 쉬운 설명 + 정직 표기(음성 인식·읽어주기는 휴대폰 기본 음성 기능)', () => {
+    const r = engine.ask('로컬 AI가 뭐야?', { lastItemId: null });
+    eq(r.title, '로컬 AI가 뭐야?');
+    const all = r.paragraphs.join(' ');
+    has([all], '내 휴대폰 안에 들어 있는 작은 AI 비서');
+    has([all], '서버 전송은 0');
+    has([all], '음성 인식');
+    has([all], '읽어주기');
+    has([all], '휴대폰 기본 음성 기능');
+    return true;
+  });
+  T('V33-03 의료·복지 답변에 따뜻한 1줄(resp.warm) — 차가운 면책 0', () => {
+    const item = engine.ask('여수시 신장장애인 의료비 지원', { lastItemId: null });
+    eq(item.warm, true, 'item warm');
+    const med = engine.ask('약 끊어도 돼?', { lastItemId: null });
+    eq(med.warm, true, 'medical warm');
+    const all = JSON.stringify(engine.ask('전기요금 감면 서류', { lastItemId: null })) + JSON.stringify(med);
+    COLD.forEach(function (c) { ok(all.indexOf(c) < 0, 'cold phrase ' + c); });
+    return true;
+  });
+  T('V33-04 5탭 구조 — 오늘·돈·복지·콜·외출·병원·약·내 설정 (7탭 id 잔재 0)', () => {
+    const tabs = Array.from(document.querySelectorAll('.tabbar button[role="tab"]'));
+    eq(tabs.length, 5, 'tab count');
+    const labels = tabs.map(function (b) { return b.innerText.replace(/\s+/g, ' ').trim(); });
+    eq(JSON.stringify(labels), JSON.stringify(['오늘', '돈·복지', '콜·외출', '병원·약', '내 설정']), 'labels');
+    eq(tabs.map(function (b) { return b.getAttribute('data-tab'); }).join(','), 'home,money,go,hospital,settings');
+    ['tab-medical', 'tab-living', 'tab-transport', 'tab-care', 'tab-calc', 'tab-app'].forEach(function (id) { ok(!document.getElementById(id), 'old tab ' + id); });
+    return true;
+  });
+  T('V33-05 컷 3종 + 아라 진입점 1곳: 상시 고지·Beta 문단·중복 타일·앱바 아라 버튼 제거', () => {
+    ['araFoot', 'araBetaBlock', 'ruleDisclaimer', 'guideBarAskForm', 'speedGrid', 'araBtn', 'betaHomePanel'].forEach(function (id) { ok(!document.getElementById(id), 'removed #' + id); });
+    ok(document.querySelectorAll('.feature-row').length === 0, 'feature-row removed');
+    eq(document.querySelectorAll('.appbar-actions button').length, 1, 'appbar 1 button');
+    ok(document.getElementById('fontBtn'), 'fontBtn in appbar');
+    ok(document.getElementById('contrastBtn').closest('#page-settings'), 'contrast moved to settings');
+    ok(!document.getElementById('contrastBtn').closest('.appbar'), 'contrast not in appbar');
+    return true;
+  });
+  T('V33-06 내 설정 카드 6개 이하 + 반드시 들어갈 6가지', () => {
+    const cards = document.querySelectorAll('#page-settings > .panel, #page-settings > details');
+    ok(cards.length <= 6, 'cards ' + cards.length);
+    ['setQuick', 'setSetup', 'setAssistant', 'setFamily', 'setGuideInfo', 'setMore'].forEach(function (id) { ok(document.getElementById(id), 'missing #' + id); });
+    ok(document.getElementById('setGuideInfo').innerText.indexOf('이용 안내') >= 0);
+    return true;
+  });
+  T('V33-07 목소리 3칩 + 샘플 + voiceschanged 대기 + ko-KR 1종 폴백 문구', () => {
+    const V = window.KongCareVoice;
+    ok(V && V.presets.length === 3, 'voice api');
+    eq(V.presets.map(function (p) { return p.label; }).join('|'), '차분한 여성|믿음직한 남성|천천히 또렷');
+    const old = localStorage.getItem('kc.voicePreset');
+    localStorage.setItem('kc.voicePreset', 'calm-female');
+    const u = new SpeechSynthesisUtterance('테스트');
+    V.apply(u);
+    ok(Math.abs(u.rate - 0.95) < 0.01, 'rate ' + u.rate); ok(Math.abs(u.pitch - 1.08) < 0.01, 'pitch ' + u.pitch); eq(u.lang, 'ko-KR');
+    localStorage.setItem('kc.voicePreset', 'trust-male');
+    const u2 = new SpeechSynthesisUtterance('테스트'); V.apply(u2); ok(Math.abs(u2.pitch - 0.82) < 0.01, 'pitch ' + u2.pitch);
+    localStorage.setItem('kc.voicePreset', 'slow-clear');
+    const u3 = new SpeechSynthesisUtterance('테스트'); V.apply(u3); ok(Math.abs(u3.rate - 0.75) < 0.01, 'rate ' + u3.rate); eq(u3.pitch, 1.0);
+    if (old === null) localStorage.removeItem('kc.voicePreset'); else localStorage.setItem('kc.voicePreset', old);
+    return true;
+  });
+  T('V33-08 통화 풀스크린·말하기 전체화면·최초 안내·오늘 카드·내 설정 요소가 모두 있다', () => {
+    ['callScreen', 'callTimer', 'callName', 'callSpeaker', 'callEnd', 'callMute', 'callMin', 'callExpand', 'voiceFull', 'vfBig', 'vfHeard', 'noticeBack', 'noticeOk', 'todayCard', 'voiceChips', 'voiceSampleBtn', 'setDays', 'setHome', 'setHospital', 'setTown'].forEach(function (id) { ok(document.getElementById(id), 'missing #' + id); });
+    return true;
+  });
+  T('V33-09 cold 면책 문구 금지 + 따뜻한 1줄 고정 문구가 설정·계산기·체중에 있다', () => {
+    const body = document.body.textContent || '';
+    COLD.forEach(function (c) { ok(body.indexOf(c) < 0, 'cold in body: ' + c); });
+    has([document.documentElement.textContent], '일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요');
+    has([String(window.KongCareApp && KongCareApp.warmLine ? KongCareApp.warmLine() : '일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요')], '일상을 돕는 도우미이니');
+    return true;
+  });
+  T('RED-16 (v3.3): 차가운 면책 문구를 넣은 뮤턴트가 잡힌다', () => {
+    const check = function (txt) { COLD.forEach(function (c) { if (txt.indexOf(c) >= 0) throw new Error('cold ' + c); }); return true; };
+    check('콩케어는 매일의 일상을 돕는 도우미예요');
+    let killed = false;
+    try { check('참고용이며 법적 책임을 지지 않습니다'); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-17 (v3.3): 탭이 5개가 아니거나 라벨이 다르면 잡힌다', () => {
+    const check = function (labels) {
+      if (labels.length !== 5) throw new Error('tab count ' + labels.length);
+      if (labels.join('|') !== '오늘|돈·복지|콜·외출|병원·약|내 설정') throw new Error('labels ' + labels.join('|'));
+      return true;
+    };
+    check(['오늘', '돈·복지', '콜·외출', '병원·약', '내 설정']);
+    let killed = false;
+    try { check(['홈', '의료비', '생활비', '교통', '돌봄', '병원', '계산기']); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-18 (v3.3): "100% 기기 내 로컬" 과장 표기를 넣으면 잡힌다', () => {
+    const check = function (txt) {
+      if (txt.indexOf('100% 기기 내 로컬') >= 0) throw new Error('overclaim');
+      if (txt.indexOf('음성 인식·읽어주기는 휴대폰 기본 음성 기능') < 0) throw new Error('honest missing');
+      return true;
+    };
+    check('내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용');
+    let killed = false;
+    try { check('100% 기기 내 로컬 동작입니다. 음성 인식·읽어주기는 휴대폰 기본 음성 기능'); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-19 (v3.3): 하단 고정 영역이 148px을 넘으면 잡힌다', () => {
+    const check = function (chrome) { if (chrome > 148) throw new Error('chrome ' + chrome + 'px > 148px'); return true; };
+    check(123); check(146); check(148);
+    let killed = false;
+    try { check(172); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+  T('RED-20 (v3.3): 통화 풀스크린 배경이 어두운 청록 단색이 아니면 잡힌다', () => {
+    const check = function (bg, img) { if (bg !== 'rgb(13, 59, 70)') throw new Error('bg ' + bg); if (img && img !== 'none') throw new Error('gradient ' + img); return true; };
+    check('rgb(13, 59, 70)', 'none');
+    let killed = false;
+    try { check('rgb(255, 255, 255)', 'linear-gradient(rgb(0, 0, 0), rgb(255, 255, 255))'); } catch (e) { killed = true; }
+    return killed ? true : '뮤턴트가 살아남았습니다';
+  });
+
+  return out;
+}
+"""
+
+
 # ---------------------------------------------------------------------------
 # UI E2E + PWA + XSS + 업데이트 + 스크린샷
 # ---------------------------------------------------------------------------
@@ -1116,12 +1259,21 @@ def run_browser(checks, port, info, rules, knowledge):
         page.screenshot(path=path, full_page=full_page)
         shots.append(os.path.relpath(path, ROOT))
 
+    def open_ara(pg, wait_ms=250):
+        """v3.3: 앱바 아라 버튼 컷 — 하단 통일 바 입력으로 아라 시트를 엽니다."""
+        pg.fill("#araDockInput", "안녕")
+        pg.press("#araDockInput", "Enter")
+        pg.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pg.wait_for_timeout(wait_ms)
+    def settings_details(pg, open_all=True):
+        pg.evaluate("(o)=>{document.querySelectorAll('#page-settings details').forEach(d=>{d.open=o;});}", open_all)
+
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
 
         # ---------- 1) 메인 페이지: 렌더·탭·접근성·검색 ----------
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", device_scale_factor=2)
-        ctx.add_init_script("try{localStorage.setItem('kc.guideMode','0')}catch(e){}")  # v3.1: 익숙한 사용자(첫 자동 안내 시트 숨김) 가정 — 기존 106 단언은 그대로
+        ctx.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}")  # v3.1: 익숙한 사용자(첫 자동 안내 시트 숨김) 가정 — 기존 106 단언은 그대로
         page = ctx.new_page()
         page.on("console", lambda m: console_errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
         page.on("pageerror", lambda e: console_errors.append(f"pageerror: {e}"))
@@ -1134,7 +1286,7 @@ def run_browser(checks, port, info, rules, knowledge):
         doc_title = page.title()
         man_name = page.evaluate("fetch('manifest.webmanifest').then(r => r.json()).then(m => m.name + '|' + m.short_name + '|' + m.description)")
         core_name = page.evaluate("fetch('blocks/manifest.json').then(r => r.json()).then(m => m.core.name)")
-        checks.check("render", "공식 제목·슬로건·블록 엔진명(CareBlock) 적용", ("콩케어 플러스" in brand_text and "내 손안의 투석·복지 비서" in brand_text and "KongCare+" in doc_title and "콩케어 플러스" in man_name and "KongCare+" in man_name and "내 손안의 투석·복지 비서" in man_name and core_name == "CareBlock"), f"brand={brand_text!r} title={doc_title!r} manifest={man_name[:60]!r} core={core_name!r}")
+        checks.check("render", "공식 제목·슬로건·블록 엔진명(CareBlock) 적용", ("콩케어 플러스" in brand_text and "신장·투석 환자 전용 AI 에이전트" in brand_text and "KongCare+" in doc_title and "콩케어 플러스" in man_name and "KongCare+" in man_name and "내 손안의 투석·복지 비서" in man_name and core_name == "CareBlock"), f"brand={brand_text!r} title={doc_title!r} manifest={man_name[:60]!r} core={core_name!r}")
         counts = {
             "medical": page.locator("#list-medical .card").count(),
             "living": page.locator("#list-living .card").count(),
@@ -1147,14 +1299,14 @@ def run_browser(checks, port, info, rules, knowledge):
         }
         checks.check("render", "20개 항목 카드 렌더", counts["medical"] == 6 and counts["living"] == 5 and counts["transport"] == 4 and counts["care"] == 4 and counts["health"] == 1, str(counts))
         checks.check("render", "홈 핵심 카드 4개·자주 쓰는 전화 4개·소식", counts["highlights"] == 4 and counts["quick"] == 4 and counts["news"] >= 5, str(counts))
-        checks.check("render", "확인 기준일 표시", "2026-12-21" in page.inner_text("#checkedStamp"), page.inner_text("#checkedStamp"))
+        checks.check("render", "확인 기준일 표시", "2026.12.21" in page.inner_text("#todayCard"), page.inner_text("#todayCard")[:80])
 
-        # 탭 이동 (7탭: 홈·의료비·생활비·교통·돌봄·병원·계산기)
+        # 탭 이동 (v3.3: 5탭 — 오늘·돈·복지·콜·외출·병원·약·내 설정)
         tab_results = {}
-        for tab in ["medical", "living", "transport", "care", "hospital", "calc", "home"]:
+        for tab in ["money", "go", "hospital", "settings", "home"]:
             page.click(f"#tab-{tab}")
             tab_results[tab] = page.evaluate("(t) => document.querySelector('#page-'+t).getAttribute('data-active')==='1' && document.querySelector('#tab-'+t).getAttribute('aria-selected')==='true'", tab)
-        checks.check("nav", "하단 7탭 이동 및 aria-selected", all(tab_results.values()), str(tab_results))
+        checks.check("nav", "하단 5탭 이동 및 aria-selected", all(tab_results.values()) and page.locator(".tabbar button[role='tab']").count() == 5, str(tab_results))
         block_info = page.evaluate("({blocks: KongCareCore.getBlocks().map(b => b.id + ':' + b.enabled), reg: KongCareCore.getBlocks().map(b => KongCareCore.isRegistered(b.id))})")
         checks.check("blocks", "블록 9개 등록·기본 켜짐(v3.2 신규 4개 포함)", len(block_info["blocks"]) == 9 and all(x.endswith(":true") for x in block_info["blocks"]) and all(block_info["reg"]), str(block_info))
 
@@ -1166,25 +1318,31 @@ def run_browser(checks, port, info, rules, knowledge):
         page.click("#fontBtn")
         f3 = page.evaluate("document.documentElement.getAttribute('data-font')")
         checks.check("a11y", "글자 크기 3단계 순환", (f1, f2, f3) == ("large", "xlarge", "normal"), f"{f1},{f2},{f3}")
+        page.click("#tab-settings")
+        page.wait_for_timeout(220)
         page.click("#contrastBtn")
         high = page.evaluate("document.documentElement.getAttribute('data-contrast')")
         page.click("#contrastBtn")
         normal = page.evaluate("document.documentElement.getAttribute('data-contrast')")
-        checks.check("a11y", "고대비 모드 켜기/끄기", high == "high" and normal == "normal", f"{high},{normal}")
+        checks.check("a11y", "고대비 모드 켜기/끄기(내 설정 > 빠른 조정)", high == "high" and normal == "normal", f"{high},{normal}")
 
-        # 검색
+        # 검색 (돈·복지 화면 안)
+        page.click("#tab-money")
+        page.wait_for_timeout(200)
         page.fill("#q", "전기")
         page.wait_for_timeout(300)
         search_count = page.locator("#searchList .card").count()
         checks.check("search", "검색 '전기' 결과", page.locator("#searchResults").is_visible() and search_count >= 1, f"count={search_count}")
         page.click("#qClear")
-        checks.check("search", "검색어 지우면 홈 복귀", page.locator("#homeBody").is_visible() and not page.locator("#searchResults").is_visible())
+        checks.check("search", "검색어 지우면 돈·복지 목록 복귀", page.locator("#moneyBody").is_visible() and not page.locator("#searchResults").is_visible())
 
-        # 스크린샷: 홈(맨 위) → 의료비
+        # 스크린샷: 오늘(맨 위) → 돈·복지(의료비)
+        page.click("#tab-home")
+        page.wait_for_timeout(200)
         page.evaluate("window.scrollTo(0,0); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();")
         page.wait_for_timeout(400)
         shot(page, "01-home.png")
-        page.click("#tab-medical")
+        page.click("#tab-money")
         page.wait_for_timeout(420)
         page.evaluate("window.scrollTo(0,0)")
         page.wait_for_timeout(150)
@@ -1207,7 +1365,10 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("ara-ui", "아라 닫기", page.get_attribute("#araBack", "data-open") == "0")
 
         # 길게 누르기 (pointerdown 0.55초)
-        page.click("#tab-living")
+        page.click("#tab-money")
+        page.wait_for_timeout(150)
+        page.click("#moneysub-living")
+        page.wait_for_timeout(200)
         card = page.locator("#page-living #item-electricity .card-top")
         card.dispatch_event("pointerdown", {"pointerId": 1, "isPrimary": True, "clientX": 120, "clientY": 300, "button": 0})
         page.wait_for_timeout(700)
@@ -1218,8 +1379,7 @@ def run_browser(checks, port, info, rules, knowledge):
         page.click("#araClose")
 
         # ARA 입력으로 질문 + 응급·의료 가드레일
-        page.click("#araBtn")
-        page.wait_for_selector("#araBack[data-open='1']")
+        open_ara(page)
         page.fill("#araInput", "에너지바우처 마감 언제야?")
         page.press("#araInput", "Enter")
         page.wait_for_timeout(200)
@@ -1243,7 +1403,9 @@ def run_browser(checks, port, info, rules, knowledge):
         page.click("#araClose")
 
         # ---------- 3) 자가계산기 UI ----------
-        page.click("#tab-calc")
+        page.click("#tab-money")
+        page.wait_for_timeout(120)
+        page.click("#moneysub-calc")
         page.wait_for_timeout(420)
         page.evaluate("window.scrollTo(0,0)")
         page.wait_for_timeout(100)
@@ -1267,7 +1429,7 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("calc-ui", "9개 프로그램 결과 카드", page.locator("#calcResults .result-card").count() == 9)
         checks.check("calc-ui", "긴급복지 금융재산 0·소득 낮음 → 충족", status_emerg == "충족 가능성 높음", status_emerg)
         calc_disc = page.inner_text("#calcDisclaimer")
-        checks.check("calc-ui", "모의계산·복지로·주민센터 고지", all(k in calc_disc for k in ["모의 계산", "복지로", "주민센터"]), calc_disc[:120])
+        checks.check("calc-ui", "계산 결과 아래 따뜻한 1줄(참고로 계산해 본 거예요·복지로·주민센터 129와 함께 확인)", all(k in calc_disc for k in ["참고로 계산해 본 거예요", "복지로", "주민센터", "함께 확인해 주세요"]) and "법적 책임" not in calc_disc, calc_disc[:120])
         page.evaluate("document.documentElement.style.scrollBehavior='auto'; var el=document.querySelector('#calcSummary'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 110);")
         page.wait_for_timeout(350)
         shot(page, "06-calc-result.png")
@@ -1295,7 +1457,9 @@ def run_browser(checks, port, info, rules, knowledge):
 
         page.click("#tab-home")
         page.wait_for_timeout(120)
-        page.click("#tab-calc")
+        page.click("#tab-money")
+        page.click("#moneysub-calc")
+        page.wait_for_timeout(200)
         page.fill("#calcIncome", "80")
         page.click("#calcRun")
         page.wait_for_selector("#calcResult:not([hidden])")
@@ -1305,33 +1469,36 @@ def run_browser(checks, port, info, rules, knowledge):
         page.click("#araClose")
 
         # ---------- 3.5) 레고 블록: 관리·on/off ----------
-        page.click("#tab-home")
-        page.wait_for_timeout(150)
-        page.click("[data-goto='app']")
-        page.wait_for_timeout(250)
+        page.click("#tab-settings")
+        page.wait_for_timeout(220)
+        settings_details(page, True)
+        page.wait_for_timeout(120)
         rows = page.locator("#blockManager .block-row").count()
         checks.check("blocks", "블록 관리 목록 9개 표시", rows == 9, f"rows={rows}")
         page.evaluate("(()=>{const cb=document.querySelector('#block-toggle-welfare-calc'); cb.checked=false; cb.dispatchEvent(new Event('change',{bubbles:true}));})()")
         page.wait_for_timeout(150)
-        calc_off = page.evaluate("document.body.getAttribute('data-block-welfare-calc')") == "off" and not page.locator("#tab-calc").is_visible()
+        calc_off = page.evaluate("document.body.getAttribute('data-block-welfare-calc')") == "off" and page.evaluate("document.getElementById('moneysub-calc').style.display") == "none"
         stored = page.evaluate("JSON.parse(localStorage.getItem('kc.blocks') || '{}')['welfare-calc']")
-        checks.check("blocks", "복지 계산기 블록 끄기 → 탭 숨김·설정 저장", calc_off and stored is False, f"off={calc_off} stored={stored}")
+        checks.check("blocks", "복지 계산기 블록 끄기 → 계산 갈래 숨김·설정 저장", calc_off and stored is False, f"off={calc_off} stored={stored}")
         page.evaluate("(()=>{const cb=document.querySelector('#block-toggle-welfare-calc'); cb.checked=true; cb.dispatchEvent(new Event('change',{bubbles:true}));})()")
         page.wait_for_timeout(150)
-        checks.check("blocks", "복지 계산기 블록 다시 켜기 → 탭 복귀", page.locator("#tab-calc").is_visible())
+        page.click("#tab-money"); page.wait_for_timeout(150)
+        checks.check("blocks", "복지 계산기 블록 다시 켜기 → 계산 갈래 복귀", page.locator("#moneysub-calc").is_visible())
+        page.click("#tab-settings"); page.wait_for_timeout(150)
         page.evaluate("(()=>{const cb=document.querySelector('#block-toggle-ara-ai'); cb.checked=false; cb.dispatchEvent(new Event('change',{bubbles:true}));})()")
         page.wait_for_timeout(150)
-        page.click("#tab-medical")
+        page.click("#tab-money")
+        page.wait_for_timeout(150)
+        page.click("#moneysub-medical")
         page.wait_for_timeout(220)
         page.locator("#page-medical #item-yeosu-kidney .card-sum").click()
         page.wait_for_timeout(200)
         ara_blocked = page.get_attribute("#araBack", "data-open") != "1" and "AI 아라" in page.inner_text("#toast")
-        checks.check("blocks", "AI 아라 블록 끄면 카드 클릭 차단 + 안내", ara_blocked and not page.locator("#araBtn").is_visible(), f"toast={page.inner_text('#toast')}")
-        page.click("#tab-home"); page.wait_for_timeout(120)
-        page.click("[data-goto='app']"); page.wait_for_timeout(180)
+        checks.check("blocks", "AI 아라 블록 끄면 카드 클릭 차단 + 안내", ara_blocked and not page.locator("#araDockCall").is_visible(), f"toast={page.inner_text('#toast')}")
+        page.click("#tab-settings"); page.wait_for_timeout(180)
         page.evaluate("(()=>{const cb=document.querySelector('#block-toggle-ara-ai'); cb.checked=true; cb.dispatchEvent(new Event('change',{bubbles:true}));})()")
         page.wait_for_timeout(150)
-        checks.check("blocks", "AI 아라 블록 다시 켜기", page.locator("#araBtn").is_visible())
+        checks.check("blocks", "AI 아라 블록 다시 켜기", page.locator("#araDockCall").is_visible())
 
         # ---------- 3.6) 약국·복약 기록 블록 ----------
         page.click("#tab-hospital"); page.wait_for_timeout(200)
@@ -1395,11 +1562,11 @@ def run_browser(checks, port, info, rules, knowledge):
         page.evaluate("window.dispatchEvent(new Event('afterprint'))"); page.wait_for_timeout(80)
         checks.check("hospital", "인쇄 후 정리(afterprint)", not page.evaluate("document.body.classList.contains('print-visit')"))
         page.click("#tab-home"); page.wait_for_timeout(150)
-        page.click(".feature-card[data-goto='hospital'][data-subtab='visit']")
-        page.wait_for_timeout(280)
-        checks.check("hospital", "홈에서 1탭으로 진료실 1장 열기", page.evaluate("document.querySelector('#page-hospital').getAttribute('data-active')==='1' && document.querySelector('#subpage-visit').getAttribute('data-active')==='1'"))
-        page.click("#tab-home"); page.wait_for_timeout(150)
-        page.click("[data-goto='app']"); page.wait_for_timeout(280)
+        page.click("#tab-hospital"); page.wait_for_timeout(200)
+        page.click("#subtab-visit"); page.wait_for_timeout(180)
+        checks.check("hospital", "병원·약 탭에서 진료실 1장 열기", page.evaluate("document.querySelector('#page-hospital').getAttribute('data-active')==='1' && document.querySelector('#subpage-visit').getAttribute('data-active')==='1'"))
+        page.click("#tab-settings"); page.wait_for_timeout(260)
+        settings_details(page, True)
         page.evaluate("document.documentElement.style.scrollBehavior='auto'; document.querySelector('#blockManager').scrollIntoView({block:'start'}); window.scrollBy(0,-110);")
         page.wait_for_timeout(250)
         shot(page, "15-block-manager.png")
@@ -1425,9 +1592,10 @@ def run_browser(checks, port, info, rules, knowledge):
         page.reload(wait_until="networkidle")
         page.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
         page.wait_for_timeout(300)
-        if page.get_attribute("#page-app", "data-active") != "1":
-            page.click("#tab-home"); page.wait_for_timeout(120)
-            page.click("[data-goto='app']"); page.wait_for_timeout(180)
+        if page.get_attribute("#page-settings", "data-active") != "1":
+            page.click("#tab-settings"); page.wait_for_timeout(180)
+        settings_details(page, True)
+        page.wait_for_timeout(100)
         checks.check("ai-connect", "새로고침 후 선택 유지(기기 저장)", page.is_checked("#aiChoiceCarrier"))
         page.locator('label[for="aiChoiceStandalone"]').click()
         page.wait_for_timeout(180)
@@ -1479,7 +1647,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
         # ---------- 5) 데이터 자동 반영(중단 없는 새 정보) ----------
         ctx_ns = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", service_workers="block")
-        ctx_ns.add_init_script("try{localStorage.setItem('kc.guideMode','0')}catch(e){}")
+        ctx_ns.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}")
         p3 = ctx_ns.new_page()
         p3.goto(base_url, wait_until="networkidle")
         p3.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
@@ -1496,7 +1664,9 @@ def run_browser(checks, port, info, rules, knowledge):
 
         p3.route("**/version.json*", handle_version)
         p3.route("**/data/info.json*", handle_info)
-        p3.click("[data-goto='app']")
+        p3.click("#tab-settings")
+        p3.wait_for_timeout(150)
+        settings_details(p3, True)
         p3.wait_for_timeout(100)
         p3.click("#checkUpdate")
         p3.wait_for_function("document.querySelector('#metaData').textContent === '2026.12.21.999'", timeout=5000)
@@ -1528,7 +1698,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
         # ---------- 7) 오프라인 PWA (서비스 워커 캐시) ----------
         ctx2 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
-        ctx2.add_init_script("try{localStorage.setItem('kc.guideMode','0')}catch(e){}")
+        ctx2.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}")
         p5 = ctx2.new_page()
         p5.goto(base_url, wait_until="networkidle")
         p5.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
@@ -1541,12 +1711,16 @@ def run_browser(checks, port, info, rules, knowledge):
             p5.reload(wait_until="domcontentloaded")
             p5.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
             off_cards = p5.locator("#list-medical .card").count()
-            p5.click("#tab-living")
+            p5.click("#tab-money")
+            p5.wait_for_timeout(120)
+            p5.click("#moneysub-living")
+            p5.wait_for_timeout(150)
             p5.locator("#page-living #item-energy-voucher .card-sum").click()
             p5.wait_for_selector("#araBack[data-open='1']", timeout=3000)
             off_ara = p5.inner_text("#araLog")
             p5.click("#araClose")
-            p5.click("#tab-calc")
+            p5.click("#moneysub-calc")
+            p5.wait_for_timeout(200)
             p5.fill("#calcIncome", "80")
             p5.click("#calcRun")
             p5.wait_for_selector("#calcResult:not([hidden])", timeout=3000)
@@ -1565,18 +1739,22 @@ def run_browser(checks, port, info, rules, knowledge):
         p6 = ctx.new_page()
         p6.goto(base_url, wait_until="networkidle")
         p6.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        p6.click("#tab-settings"); p6.wait_for_timeout(200)
         p6.click("#contrastBtn")
+        p6.click("#tab-home")
         p6.wait_for_timeout(250)
         shot(p6, "09-high-contrast.png")
+        p6.click("#tab-settings"); p6.wait_for_timeout(150)
         p6.click("#contrastBtn")
         p6.click("#fontBtn")
         p6.click("#fontBtn")
+        p6.click("#tab-home")
         p6.wait_for_timeout(300)
         shot(p6, "10-font-xlarge.png")
         p6.close()
 
         ctx3 = browser.new_context(viewport={"width": 1024, "height": 900}, locale="ko-KR")
-        ctx3.add_init_script("try{localStorage.setItem('kc.guideMode','0')}catch(e){}")
+        ctx3.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}")
         p7 = ctx3.new_page()
         p7.goto(base_url, wait_until="networkidle")
         p7.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
@@ -1587,7 +1765,7 @@ def run_browser(checks, port, info, rules, knowledge):
         # ===================================================================
         # 9) v3.1 — 가족 초대·보호자 모드·1방 큰 동의 창·화면 안내·병원 Beta
         # ===================================================================
-        GS_INIT = "try{localStorage.setItem('kc.guideMode','0')}catch(e){}"
+        GS_INIT = "try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}"
 
         # ---------- 9-1) 가족 초대·공유 동의 게이트·아라 큰 동의 창 ----------
         ctx_f = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
@@ -1608,9 +1786,10 @@ def run_browser(checks, port, info, rules, knowledge):
         } catch(e){} })();""")
         pf.goto(base_url, wait_until="networkidle")
         pf.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
-        checks.check("family-ui", "홈에 가족 초대·공유·보호자 모드 진입 버튼", pf.locator("#familyInviteBtn").count() == 1 and pf.locator("#familyShareBtn").count() == 1 and "가족과 함께" in pf.inner_text("#homeBody"))
+        checks.check("family-ui", "내 설정에 가족 초대·공유·보호자 모드 진입 버튼", pf.locator("#familyInviteBtn").count() == 1 and pf.locator("#familyShareBtn").count() == 1 and pf.locator("#setFamily").count() == 1)
+        pf.click("#tab-settings"); pf.wait_for_timeout(220)
         badge_txt = pf.inner_text("#betaBadge")
-        checks.check("hosp-ui", "기본 화면 상단에 '여수 한국병원 시범 테스트 · Beta' 배지 + 전국 공용 안내", pf.is_visible("#betaBadge") and "여수 한국병원 시범 테스트 · Beta" in badge_txt and "전국 공용" in badge_txt, badge_txt.replace("\n", " ")[:80])
+        checks.check("hosp-ui", "내 설정에 '여수 한국병원 시범 테스트 · Beta' 배지 + 전국 공용 안내", pf.is_visible("#betaBadge") and "여수 한국 병원" not in badge_txt and "여수 한국병원" in badge_txt and "전국 공용" in badge_txt, badge_txt.replace("\n", " ")[:80])
 
         pf.click("#familyShareBtn")
         pf.wait_for_selector("#sheetBack[data-open='1']")
@@ -1651,7 +1830,7 @@ def run_browser(checks, port, info, rules, knowledge):
         pf.reload(wait_until="networkidle")
         pf.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
         checks.check("family-ui", "새로고침 후 저장된 가족 단축 카드 유지", pf.evaluate("JSON.parse(localStorage.getItem('kc.familyContacts')).length") == 2)
-        pf.click("[data-goto='family']")
+        pf.click("#familyPageBtn")
         pf.wait_for_timeout(250)
         checks.check("guardian", "가족 화면 — 저장된 가족 단축 카드 2장 + 보호자 모드 스위치", pf.evaluate("document.querySelector('#page-family').getAttribute('data-active')") == "1" and pf.locator("#familyContactsList .family-target").count() == 2 and pf.locator("#guardianToggle").count() == 1)
         pf.locator("#familyMedsCheck input[type=checkbox]").first.check()
@@ -1687,8 +1866,7 @@ def run_browser(checks, port, info, rules, knowledge):
         # ---------- 아라 1방 큰 동의 창 (가족에게 보내기 · AI 연결) ----------
         pf.click("#tab-home")
         pf.wait_for_timeout(200)
-        pf.click("#araBtn")
-        pf.wait_for_selector("#araBack[data-open='1']")
+        open_ara(pf)
         pf.fill("#araInput", "아들한테 보내 줘")
         pf.press("#araInput", "Enter")
         pf.wait_for_timeout(300)
@@ -1747,9 +1925,9 @@ def run_browser(checks, port, info, rules, knowledge):
         ph = ctx_h.new_page()
         ph.goto(base_url, wait_until="networkidle")
         ph.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
-        checks.check("hosp-ui", "기본 앱은 전국 공용(병원 블록 숨김) + Beta 배지 표시", ph.evaluate("document.getElementById('hospBlock').hidden") is True and ph.is_visible("#betaBadge") and "여수 한국병원 시범 테스트 · Beta" in ph.inner_text("#betaBadge"))
-        ph.click("[data-goto='app']")
-        ph.wait_for_timeout(250)
+        checks.check("hosp-ui", "기본 앱은 전국 공용(병원 블록 숨김) + 내 설정에 Beta 배지 표시", ph.evaluate("document.getElementById('hospBlock').hidden") is True and ph.click("#tab-settings") is None and ph.wait_for_timeout(220) is None and ph.is_visible("#betaBadge") and "여수 한국병원 시범 테스트 · Beta" in ph.inner_text("#betaBadge"))
+        settings_details(ph, True)
+        ph.wait_for_timeout(150)
         panel_txt = ph.inner_text("#hospPanel")
         checks.check("hosp-ui", "앱 정보에 병원별 맞춤 안내·배지 설정 패널", "data/hospitals.json" in panel_txt and "?hosp=hankook" in panel_txt and ph.locator("#hospBadgeToggle").count() == 1)
         ph.evaluate("(()=>{const t=document.getElementById('hospBadgeToggle'); t.checked=false; t.dispatchEvent(new Event('change',{bubbles:true}));})()")
@@ -1780,14 +1958,22 @@ def run_browser(checks, port, info, rules, knowledge):
         pg.on("pageerror", lambda e: g_errs.append(str(e)))
         pg.goto(base_url, wait_until="networkidle")
         pg.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        # v3.3: 최초 1회는 따뜻한 3줄 안내가 먼저 올라오고, [확인했어요] 뒤에 화면 안내 시트가 올라옵니다.
+        pg.wait_for_selector("#noticeBack[data-open='1']", timeout=5000)
+        ntxt = pg.inner_text("#noticeBack")
+        checks.check("notice", "최초 1회 따뜻한 3줄 안내 + [확인했어요] (이후 1회만)", all(k in ntxt for k in ["콩케어는 매일의 일상을 돕는 도우미예요", "참고용이에요", "병원 선생님·주민센터(129)와 함께 확인해 주세요", "휴대폰 안에만 저장돼요", "확인했어요"]) and pg.locator("#noticeBack .notice-lines li").count() == 3, ntxt[:120].replace("\n", " | "))
+        shot(pg, "22a-notice.png")
+        pg.click("#noticeOk")
+        pg.wait_for_timeout(200)
+        checks.check("notice", "[확인했어요] → 기기 저장·다음에 안 뜸", pg.evaluate("localStorage.getItem('kc.noticeVer')") == "3.3.0" and pg.get_attribute("#noticeBack", "data-open") == "0")
         pg.wait_for_selector("#guideBack[data-open='1']", timeout=5000)
         gtxt = pg.inner_text("#guideBack")
-        checks.check("guide", "첫 오픈 → 아라 화면 안내 시트가 하단에서 자동으로 올라옴", pg.get_attribute("#guideBack", "data-open") == "1" and pg.inner_text("#guideSheetScreen") == "홈" and pg.locator("#guideSheetSteps li").count() == 3 and all(k in gtxt for k in ["지금 여신 화면", "이렇게 하시면 돼요", "다음 창으로 넘어가 드릴까요?", "1·2·3번 중 몇 번으로 들어갈까요?", "궁금하신 게 뭐신가요?", "닫기 / 다음부터 숨기기", "소리로 듣기"]), gtxt[:120].replace("\n", " | "))
+        checks.check("guide", "첫 오픈 → 아라 화면 안내 시트가 하단에서 자동으로 올라옴", pg.get_attribute("#guideBack", "data-open") == "1" and pg.inner_text("#guideSheetScreen") == "오늘" and pg.locator("#guideSheetSteps li").count() == 3 and all(k in gtxt for k in ["지금 여신 화면", "이렇게 하시면 돼요", "다음 창으로 넘어가 드릴까요?", "1·2·3번 중 몇 번으로 들어갈까요?", "궁금하신 게 뭐신가요?", "닫기 / 다음부터 숨기기", "소리로 듣기"]), gtxt[:120].replace("\n", " | "))
         shot(pg, "22-guide-sheet.png")
         pg.click("#guideSheetTts")
         pg.wait_for_timeout(150)
         spoken = pg.evaluate("window.__spoken")
-        checks.check("guide", "안내 시트 🔊 소리로 듣기(TTS) — 화면 설명 + 1·2·3 순번 읽기", "지금 여신 화면은 홈입니다" in spoken and "1번." in spoken, spoken[:100])
+        checks.check("guide", "안내 시트 🔊 소리로 듣기(TTS) — 화면 설명 + 1·2·3 순번 읽기", "지금 여신 화면은 오늘입니다" in spoken and "1번." in spoken, spoken[:100])
         pg.click("#guideJumpList .guide-jump-btn >> nth=0")
         pg.wait_for_timeout(300)
         checks.check("guide", "1번 번호 버튼 → 계산기로 이동 + 다음 화면 설명 이어서 표시", pg.evaluate("document.querySelector('#page-calc').getAttribute('data-active')") == "1" and pg.get_attribute("#guideBack", "data-open") == "1" and "계산기" in pg.inner_text("#guideSheetScreen"))
@@ -1807,43 +1993,45 @@ def run_browser(checks, port, info, rules, knowledge):
         pg.click("#guideHideBtn")
         pg.wait_for_timeout(200)
         checks.check("guide", "'닫기 / 다음부터 숨기기' → 시트 닫힘 + guideMode 저장", pg.get_attribute("#guideBack", "data-open") == "0" and pg.evaluate("localStorage.getItem('kc.guideMode')") == "0")
-        pg.click("#tab-living")
+        pg.click("#tab-money")
         pg.wait_for_timeout(300)
         checks.check("guide", "숨김 후 탭 이동 시 안내 시트가 다시 뜨지 않음", pg.get_attribute("#guideBack", "data-open") == "0")
         pg.click("#tab-home")
         pg.wait_for_timeout(250)
-        checks.check("guide", "상단 지금 화면 안내 바 — 화면 설명·1·2·3 순번·질문 입력", pg.inner_text("#guideBarTitle") == "홈" and pg.locator("#guideBarSteps li").count() == 3 and pg.get_attribute("#guideBarAskInput", "placeholder") == "더 궁금하신 점이 있으세요?" and len(pg.inner_text("#guideBarDesc")) > 8)
+        checks.check("guide", "상단 지금 화면 안내 바 — 화면 설명·1·2·3 순번 (질문 입력줄 컷)", pg.inner_text("#guideBarTitle") == "오늘" and pg.locator("#guideBarSteps li").count() == 3 and pg.locator("#guideBarAskForm").count() == 0 and len(pg.inner_text("#guideBarDesc")) > 8)
         pg.evaluate("window.__spoken=''")
         pg.click("#guideBarTts")
         pg.wait_for_timeout(150)
-        checks.check("guide", "상단 안내 바 🔊 읽어주기", "지금 여신 화면은 홈입니다" in pg.evaluate("window.__spoken"))
+        checks.check("guide", "상단 안내 바 🔊 읽어주기", "지금 여신 화면은 오늘입니다" in pg.evaluate("window.__spoken"))
         pg.check("#guideAuto")
         pg.wait_for_timeout(150)
         pg.evaluate("window.__spoken=''")
-        pg.click("#tab-care")
+        pg.click("#tab-go")
         pg.wait_for_timeout(300)
         auto_spoken = pg.evaluate("window.__spoken")
-        checks.check("guide", "자동 읽기 토글 → 탭을 옮기면 새 화면 안내를 자동으로 읽음", pg.evaluate("localStorage.getItem('kc.guideAuto')") == "1" and "돌봄" in auto_spoken and pg.evaluate("document.getElementById('guideSheetAuto').checked") is True and pg.evaluate("document.getElementById('araGuideAuto').checked") is True, auto_spoken[:80])
+        checks.check("guide", "자동 읽기 토글 → 탭을 옮기면 새 화면 안내를 자동으로 읽음", pg.evaluate("localStorage.getItem('kc.guideAuto')") == "1" and "콜·외출" in auto_spoken and pg.evaluate("document.getElementById('guideSheetAuto').checked") is True and pg.evaluate("document.getElementById('araGuideAuto').checked") is True, auto_spoken[:80])
         pg.uncheck("#guideAuto")
         pg.wait_for_timeout(120)
         pg.evaluate("window.__spoken=''")
-        pg.click("#tab-medical")
+        pg.click("#tab-money")
         pg.wait_for_timeout(250)
         checks.check("guide", "자동 읽기 끔 → 탭 이동해도 읽지 않음", pg.evaluate("localStorage.getItem('kc.guideAuto')") == "0" and pg.evaluate("window.__spoken") == "")
         shot(pg, "26-guide-bar.png")
         pg.click("#tab-home")
         pg.wait_for_timeout(200)
-        pg.click("[data-goto='app']")
+        pg.click("#tab-settings")
         pg.wait_for_timeout(250)
-        checks.check("guide", "앱 정보에 화면 안내 다시 켜기 스위치(꺼짐 상태)", pg.locator("#guideModeToggle").count() == 1 and pg.is_checked("#guideModeToggle") is False)
+        settings_details(pg, True)
+        pg.wait_for_timeout(120)
+        checks.check("guide", "내 설정에 화면 안내 다시 켜기 스위치(꺼짐 상태)", pg.locator("#guideModeToggle").count() == 1 and pg.is_checked("#guideModeToggle") is False)
         pg.check("#guideModeToggle")
         pg.wait_for_timeout(250)
-        checks.check("guide", "안내 시트 다시 켜기 → 시트 열림·guideMode 저장", pg.get_attribute("#guideBack", "data-open") == "1" and pg.evaluate("localStorage.getItem('kc.guideMode')") == "1" and pg.inner_text("#guideSheetScreen") == "설치 · 공유 · 앱 정보")
+        checks.check("guide", "안내 시트 다시 켜기 → 시트 열림·guideMode 저장", pg.get_attribute("#guideBack", "data-open") == "1" and pg.evaluate("localStorage.getItem('kc.guideMode')") == "1" and pg.inner_text("#guideSheetScreen") == "내 설정")
         pg.click("#guideOnlyClose")
         pg.wait_for_timeout(120)
-        pg.click("#tab-medical")
+        pg.click("#tab-money")
         pg.wait_for_timeout(350)
-        checks.check("guide", "가이드 모드 켠 상태 탭 진입 → 안내 시트가 새 화면 설명으로 자동으로 뜸", pg.get_attribute("#guideBack", "data-open") == "1" and "의료비" in pg.inner_text("#guideSheetScreen"))
+        checks.check("guide", "가이드 모드 켠 상태 탭 진입 → 안내 시트가 새 화면 설명으로 자동으로 뜸", pg.get_attribute("#guideBack", "data-open") == "1" and "돈·복지" in pg.inner_text("#guideSheetScreen"))
         pg.click("#guideOnlyClose")
         pg.wait_for_timeout(120)
         pg.click("#tab-home")
@@ -1851,7 +2039,14 @@ def run_browser(checks, port, info, rules, knowledge):
         if pg.get_attribute("#guideBack", "data-open") == "1":
             pg.click("#guideOnlyClose")
             pg.wait_for_timeout(120)
-        pg.click("#howtoBtn")
+        pg.click("#tab-settings")
+        pg.wait_for_timeout(350)
+        if pg.get_attribute("#guideBack", "data-open") == "1":
+            pg.click("#guideOnlyClose")
+            pg.wait_for_timeout(120)
+        settings_details(pg, True)
+        pg.wait_for_timeout(120)
+        pg.click("#howtoBtnApp")
         pg.wait_for_timeout(300)
         howto_txt = pg.inner_text("#sheetBody")
         checks.check("guide", "홈 [사용 방법 쉽게 보기] → 아라가 뭐예요? 쉬운 말 + 순번 + 소리로 듣기", pg.get_attribute("#sheetBack", "data-open") == "1" and pg.inner_text("#sheetTitle") == "콩케어 플러스 사용 방법" and all(k in howto_txt for k in ["아라가 뭐예요?", "이렇게 하시면 돼요", "혜택 카드를 손가락으로 누르면", "소리로 듣기 — 사용 방법 읽어주기"]) and pg.locator("#howtoSteps li").count() == 4, howto_txt[:120].replace("\n", " | "))
@@ -1863,8 +2058,8 @@ def run_browser(checks, port, info, rules, knowledge):
         shot(pg, "25-howto.png")
         pg.click("#sheetClose")
         pg.wait_for_timeout(120)
-        pg.click("#araBtn")
-        pg.wait_for_selector("#araBack[data-open='1']")
+        checks.check("guide", "같은 사용 방법 안내 닫힘", pg.get_attribute("#sheetBack", "data-open") == "0")
+        open_ara(pg)
         pg.click("#araGuideToggle")
         pg.wait_for_timeout(150)
         pg.click("#araHowto")
@@ -1879,7 +2074,7 @@ def run_browser(checks, port, info, rules, knowledge):
         # ===================================================================
         # 10) v3.2 — 콜택시·투석 패턴(GPS 동의·집에 가자)·이식일정·내 동네·투석 기록·서류 1장·음성 통화·하단 통일 바
         # ===================================================================
-        V32_INIT = """try{localStorage.setItem('kc.guideMode','0')}catch(e){}
+        V32_INIT = """try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}
 (function(){
   window.__geo = { lat: 34.7615, lng: 127.6752, mode: 'ok' };
   try {
@@ -1915,8 +2110,9 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.wait_for_timeout(200)
 
         dock_geo = pv.evaluate("""(()=>{const d=document.querySelector('#araDock').getBoundingClientRect(); const t=document.querySelector('.tabbar').getBoundingClientRect(); const p=document.querySelector('#araDockPlus').getBoundingClientRect(); const v=document.querySelector('#araDockVoice').getBoundingClientRect(); const c=document.querySelector('#araDockCall').getBoundingClientRect(); const i=document.querySelector('#araDockInput').getBoundingClientRect(); return {dBottom:Math.round(d.bottom), tTop:Math.round(t.top), ph:Math.round(p.height), pw:Math.round(p.width), vh:Math.round(v.height), ch:Math.round(c.height), ih:Math.round(i.height), vw:Math.round(v.width), cw:Math.round(c.width), txt:document.querySelector('#araDock').innerText, vLabel:document.getElementById('araDockVoice').getAttribute('aria-label'), cLabel:document.getElementById('araDockCall').getAttribute('aria-label'), vSvg:document.querySelectorAll('#araDockVoice svg').length, cSvg:document.querySelectorAll('#araDockCall svg').length, plusSvg:document.querySelectorAll('#araDockPlus svg').length};})()""")
-        checks.check("v32-ui", "하단 1줄 통일 바(피클형): [ + ] [입력] [SVG 마이크 캡슐] [원형 전화기] 56px↑·이모지 없음·7탭 바 바로 위 고정", abs(dock_geo["dBottom"] - dock_geo["tTop"]) <= 2 and dock_geo["vh"] >= 56 and dock_geo["ch"] >= 56 and dock_geo["ih"] >= 56 and dock_geo["ph"] >= 56 and abs(dock_geo["vw"] - dock_geo["ch"]) <= 2 and abs(dock_geo["cw"] - dock_geo["ch"]) <= 2 and pv.locator("#voiceFab").count() == 0 and dock_geo["vSvg"] >= 1 and dock_geo["cSvg"] >= 1 and dock_geo["plusSvg"] >= 1 and "🎤" not in dock_geo["txt"] and "📞" not in dock_geo["txt"] and "말로 물어보기" in dock_geo["vLabel"] and "음성 통화" in dock_geo["cLabel"], str(dock_geo))
-        checks.check("v32-ui", "홈에 투석 귀가 콜택시 패널·[🏠 집에 가자] 큰 버튼·이번 달 기록 없음(가짜 0 표시 안 함)", pv.is_visible("#diaGoHomeBtn") and "집에 가자" in pv.inner_text("#diaGoHomeBtn") and "이번 달 기록 없음" in pv.inner_text("#diaVoucherCard") and "공식 잔액이 아니" in pv.inner_text("#diaVoucherCard") and pv.locator("#taxiHomeQuickBtn").count() == 1)
+        checks.check("v32-ui", "하단 1줄 통일 바(피클형): [ + ] [입력] [SVG 마이크 캡슐] [원형 전화기] 48px↑·이모지 없음·5탭 바 바로 위 고정", 0 <= dock_geo["tTop"] - dock_geo["dBottom"] <= 5 and dock_geo["vh"] >= 48 and dock_geo["ch"] >= 48 and dock_geo["ih"] >= 48 and dock_geo["ph"] >= 48 and abs(dock_geo["vw"] - dock_geo["ch"]) <= 2 and abs(dock_geo["cw"] - dock_geo["ch"]) <= 2 and pv.locator("#voiceFab").count() == 0 and dock_geo["vSvg"] >= 1 and dock_geo["cSvg"] >= 1 and dock_geo["plusSvg"] >= 1 and "🎤" not in dock_geo["txt"] and "📞" not in dock_geo["txt"] and "말로 물어보기" in dock_geo["vLabel"] and "음성 통화" in dock_geo["cLabel"], str(dock_geo))
+        pv.click("#tab-go"); pv.wait_for_timeout(250)
+        checks.check("v32-ui", "콜·외출 탭에 투석 귀가 콜택시 패널·[🏠 집에 가자] 큰 버튼·이번 달 기록 없음(가짜 0 표시 안 함)", pv.is_visible("#diaGoHomeBtn") and "집에 가자" in pv.inner_text("#diaGoHomeBtn") and "이번 달 기록 없음" in pv.inner_text("#diaVoucherCard") and "공식 잔액이 아니" in pv.inner_text("#diaVoucherCard") and pv.locator("#todayGoHome").count() == 1)
         shot(pv, "36-home-v32.png")
 
         # ---- 투석 프로필 저장 ----
@@ -1992,7 +2188,7 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.wait_for_timeout(150)
         v_txt = pv.inner_text("#diaVoucherCard")
         url_before_quick = pv.url
-        pv.click("#taxiHomeQuickBtn")
+        pv.click("#diaGoHomeBtn")
         pv.wait_for_selector("#taxiOpList .taxi-op", timeout=3000)
         first_kind = pv.locator("#taxiOpList .taxi-op").nth(0).get_attribute("data-taxi-kind")
         first_txt = pv.locator("#taxiOpList .taxi-op").nth(0).inner_text()
@@ -2026,7 +2222,8 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("v32-ui", "투석 시작 -40분 선제 팝업 → 집→병원 콜택시 화면 연결", start_ok and pv.input_value("#taxiFrom") == "여수시 쌍봉동 ○○아파트" and pv.input_value("#taxiTo") == "여수한국병원")
         pv.click("#sheetClose"); pv.wait_for_timeout(120)
 
-        # ---- 내 동네 전화 ----
+        # ---- 내 동네 전화 (돈·복지 화면) ----
+        pv.click("#tab-money"); pv.wait_for_timeout(250)
         pv.select_option("#townSelect", "ssangbong"); pv.wait_for_timeout(150)
         town_txt = pv.inner_text("#townContactsRoot")
         town_hrefs = pv.eval_on_selector_all("#townContactsRoot a[href^='tel:']", "els=>els.map(e=>e.getAttribute('href'))")
@@ -2042,7 +2239,7 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.select_option("#townSelect", "ssangbong"); pv.wait_for_timeout(150)
 
         # ---- 아라 목적지 명령 → 콜택시 대본 연결 ----
-        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']")
+        open_ara(pv)
         pv.fill("#araInput", "병원 가자"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(300)
         ara_dest_txt = pv.inner_text("#araLog")
         checks.check("v32-ui", "아라 '병원 가자' → 저장된 병원으로 목적지 인식 + 콜택시 선택칩", "여수한국병원으로 가는 콜택시" in ara_dest_txt and pv.locator("#araChips .ara-chip", has_text="콜택시 선택·대본 보기").count() >= 1, ara_dest_txt[-160:].replace("\n", " | "))
@@ -2052,7 +2249,7 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("v32-ui", "목적지 칩 1탭 → 출발지(집)·도착지(여수한국병원) 자동 채운 대본 화면", pv.get_attribute("#araBack", "data-open") == "0" and pv.input_value("#taxiFrom") == "여수시 쌍봉동 ○○아파트" and pv.input_value("#taxiTo") == "여수한국병원")
         pv.click("#sheetClose"); pv.wait_for_timeout(120)
 
-        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']")
+        open_ara(pv)
         pv.fill("#araInput", "집에 가자"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(300)
         home_chip_ok = "집으로 가는 콜택시" in pv.inner_text("#araLog") and pv.locator("#araChips .ara-chip", has_text="집에 가자 (콜택시 준비)").count() >= 1
         pv.evaluate("window.__geo = { lat: 34.7422, lng: 127.6464, mode: 'ok' };")
@@ -2061,7 +2258,7 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("v32-ui", "아라 '집에 가자' 칩 → GPS 먼 곳이면 현재 위치→집으로 연결", home_chip_ok and pv.input_value("#taxiFrom").startswith("현재 위치 (위도 34.7422") and pv.input_value("#taxiTo") == "여수시 쌍봉동 ○○아파트", pv.input_value("#taxiFrom"))
         pv.click("#sheetClose"); pv.wait_for_timeout(120)
 
-        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']")
+        open_ara(pv)
         pv.fill("#araInput", "주민센터 가자"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(300)
         town_ara_ok = "쌍봉동 주민센터로 가는 콜택시" in pv.inner_text("#araLog")
         pv.locator("#araChips .ara-chip", has_text="콜택시 선택·대본 보기").first.click()
@@ -2069,7 +2266,7 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("v32-ui", "아라 '주민센터 가자' → 선택한 동네 주민센터로 출발·도착 자동 채움", town_ara_ok and pv.input_value("#taxiTo") == "쌍봉동 주민센터" and pv.input_value("#taxiFrom") == "여수시 쌍봉동 ○○아파트", f"to={pv.input_value('#taxiTo')!r}")
         pv.click("#sheetClose"); pv.wait_for_timeout(120)
 
-        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']")
+        open_ara(pv)
         pv.fill("#araInput", "여수시청 가자"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(300)
         city_ok = "여수시청으로 가는 콜택시" in pv.inner_text("#araLog")
         pv.locator("#araChips .ara-chip", has_text="콜택시 선택·대본 보기").first.click()
@@ -2077,7 +2274,7 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("v32-ui", "아라 '여수시청 가자' → 여수시청 목적지 대본 연결", city_ok and pv.input_value("#taxiTo") == "여수시청", pv.input_value("#taxiTo"))
         pv.click("#sheetClose"); pv.wait_for_timeout(120)
 
-        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']")
+        open_ara(pv)
         pv.fill("#araInput", "전남대병원 가자"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(300)
         cnuh_ok = "전남대학교병원(광주)으로 가는 콜택시" in pv.inner_text("#araLog") and "062-220-5094" in pv.inner_text("#araLog")
         pv.locator("#araChips .ara-chip", has_text="콜택시 선택·대본 보기").first.click()
@@ -2086,7 +2283,7 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.click("#sheetClose"); pv.wait_for_timeout(120)
 
         # ---- 이식대기 · 대학병원 정기일정 ----
-        pv.click("#tab-medical"); pv.wait_for_timeout(250)
+        pv.click("#tab-money"); pv.wait_for_timeout(120); pv.click("#moneysub-medical"); pv.wait_for_timeout(250)
         tp_txt = pv.inner_text("#transplantScheduleRoot")
         tp_tel_ok = "062-220-5094" in tp_txt and pv.locator("#transplantScheduleRoot a[href='tel:0622205094']").count() == 1
         today_d = datetime.date.today()
@@ -2144,27 +2341,39 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.evaluate("window.dispatchEvent(new Event('afterprint'))"); pv.wait_for_timeout(100)
         checks.check("v32-ui", "서류 체크리스트 인쇄 후 정리(afterprint)", not pv.evaluate("document.body.classList.contains('print-checklist')") and pv.inner_text("#printChecklistArea").strip() == "")
 
-        # ---- 하단 통일 바: 음성 대화(동의 1회)·현재 화면 문맥 인사·통화 모드 연속 대화·TTS ----
+        # ---- v3.3 말하기 전체화면: 동의 1회·200px 원형 버튼·23.5px 글씨·조회 자동/호출 확인 1탭 ----
         pv.click("#tab-home"); pv.wait_for_timeout(200)
         pv.evaluate("localStorage.removeItem('kc.voiceConsent'); window.__spoken=''; window.__speech.started=0;")
         pv.click("#araDockVoice")
+        pv.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
+        pv.wait_for_timeout(200)
+        vf0 = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), w: Math.round(document.getElementById('vfBig').getBoundingClientRect().width), h: Math.round(document.getElementById('vfBig').getBoundingClientRect().height), heardFs: getComputedStyle(document.getElementById('vfHeard')).fontSize, tabVis: getComputedStyle(document.getElementById('tabbar')).visibility, appVis: getComputedStyle(document.querySelector('.appbar')).visibility, status: document.getElementById('vfStatus').textContent})")
+        checks.check("v33-voice", "🎙 말하기 첫 탭 → 전체화면(200px 원형 버튼·23.5px 글씨·탭/앱바 숨김)", vf0["open"] == "1" and abs(vf0["w"] - 200) <= 2 and abs(vf0["h"] - 200) <= 2 and vf0["heardFs"] == "23.5px" and vf0["tabVis"] == "hidden" and vf0["appVis"] == "hidden", str(vf0))
+        pv.click("#vfBig")
+        pv.wait_for_timeout(300)
         pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
         pv.wait_for_timeout(200)
         log_v = pv.inner_text("#araLog")
-        consent_first = pv.locator("#araLog .ara-consent[data-consent-kind='voice']").count() == 1 and pv.evaluate("window.__speech.started") == 0
-        greet_ok = "지금 보고 계신 홈에 대해 설명해 드릴게요. 어떤 점이 궁금하신가요?" in log_v and "녹음 파일을 저장하거나 외부로 보내지 않아요" in pv.inner_text("#araLog .ara-consent[data-consent-kind='voice']")
-        checks.check("v32-voice", "🎤 말하기 첫 탭 → 마이크 1회 안내(큰 동의 창)·아직 인식 시작 0 + 현재 화면 문맥 인사", consent_first and greet_ok, log_v[-160:].replace("\n", " | "))
+        consent_first = pv.locator("#araLog .ara-consent[data-consent-kind='voice']").count() == 1 and pv.evaluate("window.__speech.started") == 0 and pv.get_attribute("#voiceFull", "data-open") == "0"
+        greet_ok = "로컬 AI 비서 아라입니다" in log_v and "음성 인식은 휴대폰 기본 음성 기능" in pv.inner_text("#araLog .ara-consent[data-consent-kind='voice']")
+        checks.check("v33-voice", "🎤 말하기 첫 탭 → 마이크 1회 안내(큰 동의 창)·아직 인식 시작 0 + 아라 첫 인사(로컬 AI 브랜딩)", consent_first and greet_ok, log_v[-160:].replace("\n", " | "))
         pv.click("#araLog .ara-consent[data-consent-kind='voice'] [data-voice-allow='1']")
-        pv.wait_for_timeout(260)
-        sp_after_allow = pv.evaluate("window.__spoken")
-        sr_after_allow = pv.evaluate("({started: window.__speech.started, lang: window.__speech.lang, pr: document.getElementById('araDockVoice').getAttribute('aria-pressed'), cls: document.getElementById('araDockVoice').className, label: document.getElementById('araDockVoice').getAttribute('aria-label'), dockCls: document.getElementById('araDock').className, recDisp: getComputedStyle(document.getElementById('araDockRec')).display, inputDisp: getComputedStyle(document.getElementById('araDockInput')).display, stopDisp: getComputedStyle(document.querySelector('#araDockVoice .ico-stop')).display, micDisp: getComputedStyle(document.querySelector('#araDockVoice .ico-mic')).display})")
-        checks.check("v32-voice", "허락 1탭 → 문맥 인사 TTS → 자동 음성 인식(ko-KR) + 녹음 중 입력바가 파형·정지 버튼으로 전환", "지금 보고 계신 홈에 대해 설명해 드릴게요" in sp_after_allow and sr_after_allow["started"] >= 1 and sr_after_allow["lang"] == "ko-KR" and sr_after_allow["pr"] == "true" and "listening" in sr_after_allow["cls"] and "녹음 중" in sr_after_allow["label"] and "listening" in sr_after_allow["dockCls"] and sr_after_allow["recDisp"] == "flex" and sr_after_allow["inputDisp"] == "none" and sr_after_allow["stopDisp"] != "none" and sr_after_allow["micDisp"] == "none", f"spoken={sp_after_allow[:60]!r} sr={sr_after_allow}")
-        pv.evaluate("window.__spoken=''; window.__speech.emit('병원 가자')")
-        pv.wait_for_timeout(280)
-        after_voice = pv.inner_text("#araLog")
-        sp_after_q = pv.evaluate("window.__spoken")
-        checks.check("v32-voice", "말한 내용('병원 가자') 즉시 아라 질문 처리 + 답변 자동 TTS 읽기", "여수한국병원으로 가는 콜택시" in after_voice and "여수한국병원" in sp_after_q and pv.locator("#araLog .ara-msg.user").count() >= 1, f"spoken={sp_after_q[:80]!r}")
-        checks.check("v32-voice", "아라 시트 입력창 옆 [🎤 말하기] 버튼(56px↑)", pv.locator("#araVoiceBtn").count() == 1 and "말하기" in pv.inner_text("#araVoiceBtn") and pv.evaluate("document.getElementById('araVoiceBtn').getBoundingClientRect().height") >= 48)
+        pv.wait_for_timeout(400)
+        sr_after_allow = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), started: window.__speech.started, lang: window.__speech.lang, cls: document.getElementById('vfBig').className, pr: document.getElementById('vfBig').getAttribute('aria-pressed'), toggle: document.getElementById('vfToggle').textContent, status: document.getElementById('vfStatus').textContent})")
+        checks.check("v33-voice", "허락 1탭 → 말하기 전체화면 복귀 + 자동 음성 인식(ko-KR) 시작·큰 버튼 '듣는 중' 전환", sr_after_allow["open"] == "1" and sr_after_allow["started"] >= 1 and sr_after_allow["lang"] == "ko-KR" and "listening" in sr_after_allow["cls"] and sr_after_allow["pr"] == "true" and sr_after_allow["toggle"] == "말하기 멈추기" and "듣고 있어요" in sr_after_allow["status"], str(sr_after_allow))
+        shot(pv, "35-voice-full.png")
+        pv.evaluate("window.__spoken=''; window.__speech.emit('에너지바우처 마감 언제야?')")
+        pv.wait_for_timeout(400)
+        vf_res1 = pv.inner_text("#vfResult")
+        checks.check("v33-voice", "말한 내용('에너지바우처 마감 언제야?') → 조회는 자동으로 결과 카드+읽어주기(확인 버튼 없음)", "12월 31일" in vf_res1 and pv.locator("#vfConfirm").count() == 0 and "12월 31일" in pv.evaluate("window.__spoken"), vf_res1[:120].replace("\n", " | "))
+        pv.evaluate("window.__speech.emit('병원 가자')")
+        pv.wait_for_timeout(400)
+        vf_res2 = pv.inner_text("#vfResult")
+        checks.check("v33-voice", "호출·발신은 자동 실행 0 — 확인 1탭 [네, …] 버튼 표시(콜택시)", "여수한국병원으로 가는 콜택시" in vf_res2 and pv.locator("#vfConfirm").count() == 1, vf_res2[:140].replace("\n", " | "))
+        shot(pv, "35b-voice-confirm.png")
+        pv.click("#vfDone"); pv.wait_for_timeout(250)
+        checks.check("v33-voice", "말하기 전체화면 닫기 → 닫힘·탭 다시 보임", pv.get_attribute("#voiceFull", "data-open") == "0" and pv.evaluate("getComputedStyle(document.getElementById('tabbar')).visibility") == "visible")
+        checks.check("v33-voice", "아라 시트 입력창 옆 [🎤 말하기] 버튼(48px↑)", pv.locator("#araVoiceBtn").count() == 1 and "말하기" in pv.inner_text("#araVoiceBtn") and pv.evaluate("document.getElementById('araVoiceBtn').getBoundingClientRect().height") >= 48)
         pv.evaluate("var b=document.getElementById('araGuideBody'); if(b && b.hidden){ document.getElementById('araGuideToggle').click(); } var sc=document.getElementById('araScroll'); if(sc) sc.scrollTop=0;")
         pv.wait_for_timeout(220)
         shot(pv, "35-ara-guide-numbering.png")
@@ -2173,57 +2382,74 @@ def run_browser(checks, port, info, rules, knowledge):
 
         # ---- 아라 화면 안내 스트립 번호 중복 수정 확인 ----
         num_info = pv.evaluate("""(()=>{const ol=document.getElementById('araGuideSteps'); const sn=ol.querySelector('.step-num'); const lis=Array.from(ol.querySelectorAll('li .step-txt')).map(x=>x.textContent); return {ls:getComputedStyle(ol).listStyleType, sn:sn?getComputedStyle(sn).display:'none', lis};})()""")
-        checks.check("v32-voice", "아라 가이드 목록 번호 중복 수정 — <ol> 번호 하나만(step-num 숨김), 텍스트 앞 번호 없음", num_info["ls"] == "decimal" and num_info["sn"] == "none" and all(not __import__("re").match(r"^\d+[\.\)]", t) for t in num_info["lis"]) and len(num_info["lis"]) == 3, str(num_info))
+        checks.check("v33-voice", "아라 가이드 목록 번호 중복 수정 — <ol> 번호 하나만(step-num 숨김), 텍스트 앞 번호 없음", num_info["ls"] == "decimal" and num_info["sn"] == "none" and all(not __import__("re").match(r"^\d+[\.\)]", t) for t in num_info["lis"]) and len(num_info["lis"]) == 3, str(num_info))
         pv.click("#araClose"); pv.wait_for_timeout(150)
 
-        # ---- 통화 모드: 마지막으로 본 항목 포함 문맥 인사 + 연속 대화 + 종료 ----
-        pv.click("#tab-medical"); pv.wait_for_timeout(250)
+        # ---- 권한 거부(not-allowed) 폴백 (말하기 전체화면) ----
+        pv.evaluate("window.__speech.instance = null; window.__geo.mode='ok';")
+        pv.click("#araDockVoice"); pv.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
+        pv.click("#vfBig"); pv.wait_for_timeout(200)
+        pv.evaluate("window.__speech.fail('not-allowed')")
+        pv.wait_for_timeout(200)
+        denied_txt = pv.inner_text("#vfStatus")
+        pv.click("#vfDone"); pv.wait_for_timeout(200)
+        open_ara(pv)
+        pv.fill("#araInput", "에너지바우처 마감 언제야?"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(250)
+        checks.check("v33-voice", "마이크 권한 거부(not-allowed) → 큰 안내 + 글 입력 폴백 유지", "마이크 권한이 거부됐어요" in denied_txt and "12월 31일" in pv.inner_text("#araLog"), denied_txt)
+        pv.click("#araClose"); pv.wait_for_timeout(120)
+
+        # ---- 피클식 통화 풀스크린: 문맥 인사 + 연속 대화 + 종료 ----
+        pv.click("#tab-money"); pv.wait_for_timeout(200)
+        pv.click("#moneysub-medical"); pv.wait_for_timeout(200)
         pv.locator("#page-medical #item-yeosu-kidney .card-sum").click()
         pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
         pv.click("#araClose"); pv.wait_for_timeout(150)
         pv.evaluate("window.__spoken=''; window.__speech.started=0;")
-        before_call = pv.evaluate("window.__speech.started")
         pv.click("#araDockCall")
-        pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
-        pv.wait_for_timeout(260)
-        call_log = pv.inner_text("#araLog")
+        pv.wait_for_selector("#callScreen[data-open='1']", timeout=3000)
+        pv.wait_for_timeout(300)
+        call_log = pv.evaluate("document.getElementById('araLog').textContent")
         call_spoken = pv.evaluate("window.__spoken")
-        call_state = pv.evaluate("({started: window.__speech.started, cont: window.__speech.continuous, pr: document.getElementById('araDockCall').getAttribute('aria-pressed'), cls: document.getElementById('araDockCall').className, label: document.getElementById('araDockCall').getAttribute('aria-label'), scls: document.getElementById('araCallBtn').className, stxt: document.getElementById('araCallBtnText').textContent, call: KongCareCore.getController('ara-ai').isCallMode()})")
-        checks.check("v32-voice", "📞 아라 통화 → 활성 탭(의료비)+마지막 항목(여수시 신장장애인 의료비 지원) 문맥 인사 + TTS + 연속 인식(continuous)", "지금 보고 계신 의료비 혜택 화면의" in call_log and "여수시 신장장애인 의료비 지원" in call_log and "에 대해 설명해 드릴게요. 어떤 점이 궁금하신가요?" in call_log and "지금 보고 계신 의료비 혜택 화면의" in call_spoken and call_state["started"] >= 1 and call_state["cont"] is True and call_state["pr"] == "true" and "in-call" in call_state["cls"] and "in-call" in call_state["scls"] and call_state["stxt"] == "종료" and call_state["call"] is True, f"state={call_state} log={call_log[-120:]!r}")
+        call_state = pv.evaluate("({started: window.__speech.started, cont: window.__speech.continuous, open: document.getElementById('callScreen').getAttribute('data-open'), name: document.getElementById('callName').textContent, timer: document.getElementById('callTimer').textContent, bg: getComputedStyle(document.getElementById('callScreen')).backgroundColor, bgImg: getComputedStyle(document.getElementById('callScreen')).backgroundImage, w: Math.round(document.getElementById('callScreen').getBoundingClientRect().width), h: Math.round(document.getElementById('callScreen').getBoundingClientRect().height), endW: Math.round(document.querySelector('.call-circle-end').getBoundingClientRect().width), call: KongCareCore.getController('ara-ai').isCallMode(), cls: document.getElementById('araDockCall').className})")
+        checks.check("v33-call", "📞 통화 → 피클식 풀스크린(어두운 청록 단색·상태바까지 꽉·이름 '아라'·큰 타이머·종료 원 가장 큼) + 문맥 인사 TTS + 연속 인식", "지금 보고 계신 의료비 혜택 화면의" in call_log and "여수시 신장장애인 의료비 지원" in call_log and "에 대해 설명해 드릴게요. 어떤 점이 궁금하신가요?" in call_log and "지금 보고 계신 의료비 혜택 화면의" in call_spoken and call_state["started"] >= 1 and call_state["cont"] is True and call_state["open"] == "1" and call_state["name"] == "아라" and call_state["bg"] == "rgb(13, 59, 70)" and call_state["bgImg"] == "none" and call_state["w"] == 390 and call_state["h"] == 844 and call_state["endW"] >= 78 and call_state["call"] is True and "in-call" in call_state["cls"], f"state={call_state} log={call_log[-120:]!r}")
         shot(pv, "34-ara-dock-call.png")
         started_before_emit = pv.evaluate("window.__speech.started")
         pv.evaluate("window.__spoken=''; window.__speech.emit('에너지바우처 마감 언제야?')")
         pv.wait_for_timeout(700)
-        call_after = pv.inner_text("#araLog")
+        call_after = pv.evaluate("document.getElementById('araLog').textContent")
         call_spoken2 = pv.evaluate("window.__spoken")
         restarted = pv.evaluate("window.__speech.started")
-        checks.check("v32-voice", "통화 모드 연속 대화: 답변 TTS가 끝나면 자동으로 다시 듣기 시작", "12월 31일" in call_after and "12월 31일" in call_spoken2 and restarted > started_before_emit, f"started {started_before_emit}→{restarted} spoken={call_spoken2[:80]!r}")
-        pv.click("#araCallBtn"); pv.wait_for_timeout(150)
-        end_state = pv.evaluate("({call: KongCareCore.getController('ara-ai').isCallMode(), txt: document.getElementById('araCallBtnText').textContent, pr: document.getElementById('araCallBtn').getAttribute('aria-pressed')})")
-        checks.check("v32-voice", "[통화 중…→종료] 다시 누르면 통화 모드 종료", end_state["call"] is False and end_state["txt"] == "통화" and end_state["pr"] == "false", str(end_state))
-        # 통화 중 입력창(글로) 폴백: 시트 닫고 하단 바 입력창으로 질문
-        pv.click("#araClose"); pv.wait_for_timeout(150)
+        checks.check("v33-call", "통화 중 연속 대화: 답변 TTS가 끝나면 자동으로 다시 듣기 시작", "12월 31일" in call_after and "12월 31일" in call_spoken2 and restarted > started_before_emit, f"started {started_before_emit}→{restarted} spoken={call_spoken2[:80]!r}")
+        # 스피커·음소거·타이머
+        t0 = pv.inner_text("#callTimer")
+        pv.wait_for_timeout(1200)
+        t1 = pv.inner_text("#callTimer")
+        mm0, ss0 = [int(x) for x in t0.split(":")]
+        mm1, ss1 = [int(x) for x in t1.split(":")]
+        checks.check("v33-call", "통화 타이머가 1초마다 올라감(분:초)", (mm1 * 60 + ss1) == (mm0 * 60 + ss0) + 1, f"{t0} → {t1}")
+        pv.click("#callMute"); pv.wait_for_timeout(150)
+        mute_on = pv.evaluate("({pr: document.getElementById('callMute').getAttribute('aria-pressed'), st: document.getElementById('callStatus').textContent})")
+        pv.click("#callMute"); pv.wait_for_timeout(150)
+        mute_off = pv.evaluate("document.getElementById('callMute').getAttribute('aria-pressed')")
+        pv.click("#callSpeaker"); pv.wait_for_timeout(150)
+        spk_off = pv.evaluate("({pr: document.getElementById('callSpeaker').getAttribute('aria-pressed'), st: document.getElementById('callStatus').textContent})")
+        pv.click("#callSpeaker"); pv.wait_for_timeout(120)
+        checks.check("v33-call", "음소거 → 마이크 정지·'음소거됨' 안내, 스피커 끄기 → '스피커 꺼짐' 안내", mute_on["pr"] == "true" and "음소거됨" in mute_on["st"] and mute_off == "false" and spk_off["pr"] == "false" and "스피커 꺼짐" in spk_off["st"], f"mute={mute_on} spk={spk_off}")
+        pv.click("#callEnd"); pv.wait_for_timeout(200)
+        end_state = pv.evaluate("({call: KongCareCore.getController('ara-ai').isCallMode(), open: document.getElementById('callScreen').getAttribute('data-open'), timer: document.getElementById('callTimer').textContent, cls: document.getElementById('araDockCall').className})")
+        checks.check("v33-call", "[종료] 빨간 버튼 → 통화 종료·풀스크린 닫힘·타이머 0:00", end_state["call"] is False and end_state["open"] == "0" and end_state["timer"] == "0:00" and "in-call" not in end_state["cls"], str(end_state))
+        if pv.get_attribute("#araBack", "data-open") == "1":
+            pv.click("#araClose"); pv.wait_for_timeout(120)
+        # 하단 바 입력창으로 질문
         pv.fill("#araDockInput", "에너지바우처 마감 언제야?")
         pv.press("#araDockInput", "Enter")
         pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
         pv.wait_for_timeout(300)
-        checks.check("v32-voice", "하단 통일 바 입력창으로 질문 → 아라 시트 열고 즉시 답변", "12월 31일" in pv.inner_text("#araLog"))
-        # ---- 권한 거부(not-allowed) 폴백 ----
-        pv.evaluate("window.__speech.instance = null;")
-        pv.evaluate("window.__geo.mode='ok';")
-        pv.click("#araClose"); pv.wait_for_timeout(120)
-        pv.click("#araDockVoice"); pv.wait_for_selector("#araBack[data-open='1']")
-        pv.wait_for_timeout(200)
-        pv.evaluate("window.__speech.fail('not-allowed')")
-        pv.wait_for_timeout(200)
-        denied_log = pv.inner_text("#araLog")
-        checks.check("v32-voice", "마이크 권한 거부(not-allowed) → 안내 후 글 입력·질문 단추 폴백 유지", "마이크 권한이 거부됐어요" in denied_log and pv.locator("#araInput").count() == 1, denied_log[-120:].replace("\n", " | "))
-        pv.fill("#araInput", "에너지바우처 마감 언제야?"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(250)
-        checks.check("v32-voice", "권한 거부 뒤에도 입력창 질문 정상 동작", "12월 31일" in pv.inner_text("#araLog"))
+        checks.check("v33-call", "하단 통일 바 입력창으로 질문 → 아라 시트 열고 즉시 답변", "12월 31일" in pv.inner_text("#araLog"))
         pv.click("#araClose"); pv.wait_for_timeout(120)
 
         # ---- 아라 바텀시트 풀스크린(100dvh) + 가이드 박스 접기/펼치기 ----
-        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        open_ara(pv)
         pv.wait_for_timeout(180)
         sheet_geo = pv.evaluate("""(()=>{const s=document.querySelector('.ara-sheet'); const r=s.getBoundingClientRect(); const g=document.getElementById('araGuide'); const gb=document.getElementById('araGuideBody'); const log=document.getElementById('araLog'); const tg=document.getElementById('araGuideToggle'); return {top:Math.round(r.top), h:Math.round(r.height), vh:window.innerHeight, radius:getComputedStyle(s).borderTopLeftRadius, guideInScroll: !!g.closest('#araScroll'), bodyHidden: gb.hidden, toggle: tg.textContent, exp: tg.getAttribute('aria-expanded'), guideH: Math.round(g.getBoundingClientRect().height), logH: Math.round(log.getBoundingClientRect().height)};})()""")
         checks.check("v32-ui", "아라 시트 풀스크린(100dvh·위아래 꽉 참·border-radius 0) + 가이드 기본 접힘(1줄 요약+[펼치기])·본문 스크롤 안", sheet_geo["top"] <= 1 and abs(sheet_geo["h"] - sheet_geo["vh"]) <= 2 and sheet_geo["radius"] == "0px" and sheet_geo["guideInScroll"] is True and sheet_geo["bodyHidden"] is True and sheet_geo["toggle"] == "펼치기" and sheet_geo["exp"] == "false" and sheet_geo["guideH"] < 160 and sheet_geo["logH"] >= 200, str(sheet_geo))
@@ -2236,14 +2462,16 @@ def run_browser(checks, port, info, rules, knowledge):
 
         # ---- 무료 Beta 안내 + [💬 불편한 점 남기기] (로컬 저장 + 문자/공유/복사만, 자동 전송 0) ----
         beta_phrase = "현재 무료 Beta(시험) 버전입니다. 쓰시면서 불편한 점이나 바라는 기능을 알려주시면 계속 개선합니다."
-        pv.click("#tab-home"); pv.wait_for_timeout(200)
-        home_beta_ok = beta_phrase in pv.inner_text("#betaHomePanel") and pv.locator("#betaHomeBtn").count() == 1
-        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pv.click("#tab-settings"); pv.wait_for_timeout(220)
+        pv.evaluate("document.getElementById('setMore').open = true;")
         pv.wait_for_timeout(150)
-        pv.click("#araGuideToggle"); pv.wait_for_timeout(150)
-        ara_beta_ok = beta_phrase in pv.inner_text("#araBetaBlock") and pv.locator("#araBetaBlock [data-act='beta-feedback']").count() == 1
-        checks.check("v32-beta", "홈 Beta 안내 + 아라 시트에 '현재 무료 Beta(시험) 버전…' 문구와 [💬 불편한 점 남기기] 버튼", home_beta_ok and ara_beta_ok)
-        pv.click("#araBetaBlock [data-act='beta-feedback']")
+        settings_beta_ok = "무료 Beta(시험) 버전" in pv.inner_text("#setMore") and pv.locator("#betaMiscBtn").count() == 1
+        open_ara(pv)
+        pv.wait_for_timeout(150)
+        ara_no_beta = pv.locator("#araBetaBlock").count() == 0 and pv.locator("#araFoot").count() == 0
+        checks.check("v33-beta", "Beta 안내는 내 설정 한 곳(접힘)에만 — 홈·아라 시트 상시 문구 제거", settings_beta_ok and ara_no_beta)
+        pv.click("#araClose"); pv.wait_for_timeout(120)
+        pv.click("#betaMiscBtn")
         pv.wait_for_selector("#betaFeedbackText", timeout=3000)
         sheet_open_ok = pv.inner_text("#sheetTitle") == "불편한 점 남기기 (Beta 의견)" and pv.get_attribute("#araBack", "data-open") == "0" and beta_phrase in pv.inner_text("#sheetBody") and "외부 서버로 자동 전송하지 않아요" in pv.inner_text("#sheetBody")
         sr_before = pv.evaluate("window.__speech.started")
@@ -2301,13 +2529,13 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.click("#sheetClose"); pv.wait_for_timeout(120)
 
         # ---- 비서 이름 바꾸기 (kc.assistantName · 비면 기본 '아라') ----
-        pv.click("#araBtn"); pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        open_ara(pv)
         pv.click("#assistantRenameBtn"); pv.wait_for_selector("#assistantNameInput", timeout=3000)
         rename_open = pv.inner_text("#sheetTitle") == "비서 이름 바꾸기"
         pv.fill("#assistantNameInput", "콩이")
         pv.click("#assistantNameSave"); pv.wait_for_timeout(220)
-        ren = pv.evaluate("({ls: localStorage.getItem('kc.assistantName'), title: document.getElementById('araTitleName').textContent, ph: document.getElementById('araDockInput').getAttribute('placeholder'), mic: document.getElementById('araDockVoice').getAttribute('aria-label'), foot: document.getElementById('araFoot').textContent.slice(0,6), sheetOpen: document.getElementById('sheetBack').getAttribute('data-open')})")
-        checks.check("v32-rename", "[비서 이름 바꾸기] '콩이' 저장 → 시트 헤더·하단 바 안내·푸터가 동적으로 바뀜", rename_open and ren["ls"] == "콩이" and ren["title"] == "콩이" and "콩이에게 물어보기" in ren["ph"] and "콩이" in ren["mic"] and ren["foot"].startswith("콩이는") and ren["sheetOpen"] == "0", str(ren))
+        ren = pv.evaluate("({ls: localStorage.getItem('kc.assistantName'), title: document.getElementById('araTitleName').textContent, ph: document.getElementById('araDockInput').getAttribute('placeholder'), mic: document.getElementById('araDockVoice').getAttribute('aria-label'), setNow: document.getElementById('setNameNow').textContent, callName: document.getElementById('callName').textContent, sheetOpen: document.getElementById('sheetBack').getAttribute('data-open')})")
+        checks.check("v33-rename", "[비서 이름 바꾸기] '콩이' 저장 → 시트 헤더·하단 바·내 설정·통화 이름이 동적으로 바뀜", rename_open and ren["ls"] == "콩이" and ren["title"] == "콩이" and ren["ph"] == "무엇이든 말해 보세요" and "콩이" in ren["mic"] and ren["setNow"] == "콩이" and ren["callName"] == "콩이" and ren["sheetOpen"] == "0", str(ren))
         pv.fill("#araInput", "안녕"); pv.press("#araInput", "Enter"); pv.wait_for_timeout(280)
         hello_title = pv.locator("#araLog .ara-msg .bubble .b-title").last.inner_text()
         checks.check("v32-rename", "바뀐 이름이 인사말·말풍선에도 적용('안녕하세요, 콩케어 도우미 콩이예요')", "콩케어 도우미 콩이" in hello_title, hello_title)
@@ -2315,26 +2543,200 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.fill("#assistantNameInput", "")
         pv.click("#assistantNameSave"); pv.wait_for_timeout(200)
         ren2 = pv.evaluate("({ls: localStorage.getItem('kc.assistantName'), title: document.getElementById('araTitleName').textContent, ph: document.getElementById('araDockInput').getAttribute('placeholder')})")
-        checks.check("v32-rename", "빈칸으로 저장 → 기본 이름 '아라' 유지", (ren2["ls"] in (None, "")) and ren2["title"] == "아라" and "아라에게 물어보기" in ren2["ph"], str(ren2))
+        checks.check("v33-rename", "빈칸으로 저장 → 기본 이름 '아라' 유지", (ren2["ls"] in (None, "")) and ren2["title"] == "아라" and ren2["ph"] == "무엇이든 말해 보세요", str(ren2))
         pv.click("#araClose"); pv.wait_for_timeout(120)
         checks.check("v32-ui", "v3.2 흐름 브라우저 오류 0건·외부 요청 0건", len(v_errs) == 0 and len(v_ext) == 0, f"errs={v_errs[:3]} ext={v_ext[:3]}")
         ctx_v.close()
 
         # ---- 음성 미지원 브라우저 폴백 ----
         ctx_u = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
-        ctx_u.add_init_script("try{localStorage.setItem('kc.guideMode','0')}catch(e){}; try{ localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true})); }catch(e){}; try{ window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; }catch(e){}")
+        ctx_u.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}; try{ localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true})); }catch(e){}; try{ window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; }catch(e){}")
         pu = ctx_u.new_page()
         u_errs = []
         pu.on("pageerror", lambda e: u_errs.append(str(e)))
         pu.goto(base_url, wait_until="networkidle")
         pu.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
         pu.click("#araDockVoice")
+        pu.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
+        pu.click("#vfBig"); pu.wait_for_timeout(200)
+        u_txt = pu.inner_text("#vfStatus")
+        pu.click("#vfDone"); pu.wait_for_timeout(150)
+        pu.fill("#araDockInput", "에너지바우처 마감 언제야?"); pu.press("#araDockInput", "Enter")
         pu.wait_for_selector("#araBack[data-open='1']", timeout=3000)
-        pu.wait_for_timeout(250)
-        u_log = pu.inner_text("#araLog")
-        pu.fill("#araInput", "에너지바우처 마감 언제야?"); pu.press("#araInput", "Enter"); pu.wait_for_timeout(300)
-        checks.check("v32-voice", "음성 인식 미지원 브라우저 → 정직 안내 + 입력창·질문 단추 폴백 정상", "말로 묻기를 지원하지 않아요" in u_log and "12월 31일" in pu.inner_text("#araLog") and len(u_errs) == 0, f"errs={u_errs[:2]}")
+        pu.wait_for_timeout(300)
+        checks.check("v33-voice", "음성 인식 미지원 브라우저 → 정직 안내 + 입력창·질문 단추 폴백 정상", "말로 묻기를 지원하지 않아요" in u_txt and "12월 31일" in pu.inner_text("#araLog") and len(u_errs) == 0, f"errs={u_errs[:2]} txt={u_txt[:60]}")
         ctx_u.close()
+
+        # ===================================================================
+        # 11) v3.3 최종판 — 5탭·공간 탈수(148px 이하)·키보드·오늘 카드·목소리 3종·초기 세팅·고지·브랜딩
+        # ===================================================================
+        ctx_w = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_w.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}")
+        pw = ctx_w.new_page()
+        w_errs = []
+        w_ext = []
+        pw.on("pageerror", lambda e: w_errs.append(str(e)))
+        pw.on("console", lambda m: w_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pw.on("request", lambda r: w_ext.append(r.url) if not r.url.startswith(base_url) and not r.url.startswith("data:") else None)
+        pw.goto(base_url, wait_until="networkidle")
+        pw.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pw.wait_for_timeout(750)
+
+        # ---- 5탭 라벨 크기·하단 공간 실측 (기본 / 아주 크게) ----
+        geo0 = pw.evaluate("""(()=>{const tb=document.getElementById('tabbar'), dock=document.getElementById('araDock'); const tr=tb.getBoundingClientRect(), dr=dock.getBoundingClientRect(); const b=tb.querySelector('button'); const lab=tb.querySelector('.tab-lab'); return {font:document.documentElement.getAttribute('data-font'), tabH:Math.round(tr.height), dockH:Math.round(dr.height), chrome:Math.round(window.innerHeight-dr.top), gap:Math.round(tr.top-dr.bottom), tabLabel:getComputedStyle(lab).fontSize, tabIcoW:Math.round(tb.querySelector('.ic .ico').getBoundingClientRect().width), btnH:Math.round(b.getBoundingClientRect().height), btnW:Math.round(b.getBoundingClientRect().width), minTouch:Math.min.apply(null, Array.from(tb.querySelectorAll('button')).map(x=>Math.min(x.getBoundingClientRect().width, x.getBoundingClientRect().height))), cols:getComputedStyle(tb).gridTemplateColumns.split(' ').length, overflow: tb.scrollWidth > tb.clientWidth + 1, dockTop: Math.round(dr.top), viewportH: window.innerHeight}})()""")
+        checks.check("v33-ui", "하단 5탭 — 라벨 15px·아이콘 22px·버튼 50px·5열·터치 48px↑·가로 넘침 0", geo0["cols"] == 5 and geo0["tabLabel"] == "15px" and abs(geo0["tabIcoW"] - 22) <= 1 and geo0["btnH"] == 50 and abs(geo0["btnW"] - 69.8) <= 3 and geo0["minTouch"] >= 48 and not geo0["overflow"], str(geo0))
+        checks.check("v33-ui", "하단 고정 영역(기본) 125px 안팎(≤130)·5탭 바로 위 통일 바·여백 1~5px", geo0["chrome"] <= 130 and 1 <= geo0["gap"] <= 5 and geo0["dockH"] <= 60, str(geo0))
+        shot(pw, "v33-01-home-normal.png")
+
+        pw.click("#fontBtn"); pw.click("#fontBtn"); pw.wait_for_timeout(450)
+        geo1 = pw.evaluate("""(()=>{const tb=document.getElementById('tabbar'), dock=document.getElementById('araDock'); const tr=tb.getBoundingClientRect(), dr=dock.getBoundingClientRect(); const lab=tb.querySelector('.tab-lab'); const b=tb.querySelector('button'); return {font:document.documentElement.getAttribute('data-font'), tabH:Math.round(tr.height), dockH:Math.round(dr.height), chrome:Math.round(window.innerHeight-dr.top), gap:Math.round(tr.top-dr.bottom), tabLabel:getComputedStyle(lab).fontSize, btnH:Math.round(b.getBoundingClientRect().height), btnW:Math.round(b.getBoundingClientRect().width), overflow: tb.scrollWidth > tb.clientWidth + 1, labelClipped: Array.from(tb.querySelectorAll('.tab-lab')).some(x => x.scrollWidth > x.parentElement.clientWidth + 1), cssChrome: getComputedStyle(document.documentElement).getPropertyValue('--bottom-chrome')}})()""")
+        checks.check("v33-ui", "아주 크게 — 라벨 18px·버튼 58px·하단 고정 148px 이하·라벨 잘림 0", geo1["font"] == "xlarge" and geo1["tabLabel"] == "18px" and geo1["btnH"] == 58 and geo1["chrome"] <= 148 and 1 <= geo1["gap"] <= 6 and not geo1["overflow"] and not geo1["labelClipped"], str(geo1))
+        shot(pw, "v33-02-home-xlarge.png")
+        pw.click("#tab-money"); pw.wait_for_timeout(320); shot(pw, "v33-03-money-xlarge.png")
+        pw.click("#tab-go"); pw.wait_for_timeout(320); shot(pw, "v33-03b-go-xlarge.png")
+        pw.click("#tab-settings"); pw.wait_for_timeout(320); shot(pw, "v33-04-settings-xlarge.png")
+        pw.click("#tab-home"); pw.wait_for_timeout(150)
+        pw.click("#fontBtn"); pw.wait_for_timeout(350)
+
+        # ---- 오늘 한 장 카드 (킬러 2) ----
+        td0 = pw.inner_text("#todayCard")
+        checks.check("v33-today", "🏠 오늘 최상단 오늘 한 장 카드 — 브랜딩·날짜·투석일 미설정 안내·오늘 할 일 3줄", "신장·투석 환자 전용 AI 에이전트 '아라'" in td0 and pw.locator("#todayTodo input[type=checkbox]").count() == 3 and "투석 요일" in td0 and "2026." in td0, td0.replace("\n", " | ")[:140])
+        tinfo = pw.evaluate("""(()=>{const W=['SUN','MON','TUE','WED','THU','FRI','SAT']; const d=new Date(); const p=function(n){return (n<10?'0':'')+n;}; const iso=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); const nx=new Date(d.getTime()+2*86400000); const niso=nx.getFullYear()+'-'+p(nx.getMonth()+1)+'-'+p(nx.getDate()); const nw=['일','월','화','수','목','금','토']; let dn=null; for (let i=1;i<=7;i++){ if(['TUE','THU','SAT'].indexOf(W[(d.getDay()+i)%7])>=0){ dn=i; dk=nw[(d.getDay()+i)%7]; break; } } const todayDia=['TUE','THU','SAT'].indexOf(W[d.getDay()])>=0; localStorage.setItem('kc.dialysisProfile', JSON.stringify({homeText:'여수시 쌍봉동 ○○아파트', hospitalText:'여수한국병원', days:['TUE','THU','SAT'], startTime:'09:00', durationMin:240})); localStorage.setItem('kc.transplantSchedule', JSON.stringify([{id:'tp-1', place:'전남대학교병원', date:niso, time:'09:30', kind:'정기검사'}])); return {todayDia: todayDia, dn: dn, dk: dk, iso: iso}; })()""")
+        pw.reload(wait_until="networkidle"); pw.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000); pw.wait_for_timeout(400)
+        td = pw.evaluate("({headline: document.getElementById('todayHeadline').textContent, sub: document.getElementById('todayDialysis').textContent, tp: document.getElementById('todayTransplant').textContent, acts: Array.from(document.querySelectorAll('.today-acts .today-btn')).map(x=>x.innerText.replace(/\\n/g,' ')), href: document.getElementById('todayCallHosp').getAttribute('href'), emergency: document.getElementById('todayCard').innerText, cardH: Math.round(document.getElementById('todayCard').getBoundingClientRect().height)})")
+        exp_head = "오늘은 투석일이에요" if tinfo["todayDia"] else ("투석까지 D-%d (%s요일)" % (tinfo["dn"], tinfo["dk"]))
+        checks.check("v33-today", "투석일·이식 D-day 자동 계산 — 투석 요일(화·목·토) 저장 후 카드 문구가 바뀜", td["headline"] == exp_head and "전남대학교병원 · D-2" in td["tp"] and "시작 오전 9:00" in td["sub"], f"exp={exp_head} got={td['headline']} | tp={td['tp']} | sub={td['sub']}")
+        checks.check("v33-today", "오늘 카드 원터치 3버튼 [집에 가자][병원 전화][가족] + 119 안내", any("집에 가자" in a for a in td["acts"]) and any("병원 전화" in a for a in td["acts"]) and any("가족" in a for a in td["acts"]) and td["href"] == "tel:0616899045" and "119" in td["emergency"], str(td["acts"]))
+        shot(pw, "v33-05-today-card.png")
+        # 오늘 할 일 체크 → 즉시 저장
+        pw.locator("#todayTodo input[type=checkbox]").first.check(); pw.wait_for_timeout(200)
+        chk = json.loads(pw.evaluate("localStorage.getItem('kc.todayCheck')") or "{}")
+        checks.check("v33-today", "오늘 할 일 체크 → 기기 즉시 저장(kc.todayCheck)", chk.get("date") == tinfo["iso"] and chk.get("done") == ["med"], str(chk))
+        pw.reload(wait_until="networkidle"); pw.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000); pw.wait_for_timeout(300)
+        checks.check("v33-today", "새로고침 후 오늘 할 일 체크 유지", pw.locator("#todayTodo input[type=checkbox]").first.is_checked())
+        # [집에 가자] 원터치 → 콜택시 대본(저장 병원 → 집, GPS 없음 폴백)
+        pw.click("#todayGoHome"); pw.wait_for_selector("#taxiFrom", timeout=4000)
+        checks.check("v33-today", "[🏠 집에 가자] 원터치 → 콜택시 대본 ‘저장 병원 → 집’ 열림", pw.input_value("#taxiFrom") == "여수한국병원" and pw.input_value("#taxiTo") == "여수시 쌍봉동 ○○아파트", f"from={pw.input_value('#taxiFrom')!r} to={pw.input_value('#taxiTo')!r}")
+        pw.click("#sheetClose"); pw.wait_for_timeout(150)
+        pw.click("#todayFamily"); pw.wait_for_timeout(300)
+        fam_ok = pw.evaluate("document.querySelector('#page-family').getAttribute('data-active') === '1'")
+        checks.check("v33-today", "[👪 가족] 원터치 → 가족·보호자 화면 열림", fam_ok)
+        pw.click("#tab-home"); pw.wait_for_timeout(200)
+
+        # ---- 내 설정: 초기 세팅(자택·병원·투석 요일·동네) 저장 ----
+        pw.click("#tab-settings"); pw.wait_for_timeout(300)
+        pw.fill("#setHome", "여수시 쌍봉동")
+        pw.fill("#setHospital", "여수한국병원")
+        for dk in ["TUE", "THU", "SAT"]:
+            st = pw.get_attribute('#setDays [data-set-day="%s"]' % dk, "aria-pressed")
+            if st == "true":
+                pw.click('#setDays [data-set-day="%s"]' % dk)
+        for dk in ["TUE", "THU", "SAT"]:
+            pw.click('#setDays [data-set-day="%s"]' % dk)
+        pw.select_option("#setTown", "ssangbong")
+        pw.click("#setSaveBtn"); pw.wait_for_timeout(250)
+        setmsg = pw.inner_text("#setMsg")
+        prof2 = json.loads(pw.evaluate("localStorage.getItem('kc.dialysisProfile')") or "{}")
+        town2 = json.loads(pw.evaluate("localStorage.getItem('kc.town')") or "{}")
+        checks.check("v33-setup", "초기 세팅 저장 → 자택·병원·투석 요일·동네 저장 + '바꾸신 대로 화·목·토 알림을 다시 잡았어요'", setmsg == "바꾸신 대로 화·목·토 알림을 다시 잡았어요" and prof2.get("homeText") == "여수시 쌍봉동" and sorted(prof2.get("days", [])) == ["SAT", "THU", "TUE"] and town2.get("id") == "ssangbong", f"msg={setmsg!r} prof={prof2.get('days')} town={town2.get('id')}")
+        shot(pw, "v33-06-settings-setup.png")
+
+        # ---- 이용 안내 및 주의사항 6섹션 뒤창 (따뜻한 문구·정직 표기) ----
+        pw.click("#openGuideInfoBtn"); pw.wait_for_selector("#sheetBack[data-open='1']", timeout=3000)
+        ginfo = pw.inner_text("#sheetBody")
+        checks.check("v33-info", "이용 안내 및 주의사항 뒤창 — 6섹션 전문·따뜻한 문구·정직한 로컬 표기·차가운 면책 0", pw.inner_text("#sheetTitle") == "이용 안내 및 주의사항" and all(k in ginfo for k in ["1. 콩케어는 이런 도우미예요", "2. 돈·복지는 이렇게 확인해요", "3. 체중·복약 기록은 이렇게 봐요", "4. Beta 안내·의견 보내기", "5. 개인정보", "6. 출처와 확인한 날", "내 정보·기록은 휴대폰 안에만 저장", "음성 인식·읽어주기는 휴대폰 기본 음성 기능", "복지로", "주민센터(129)"]) and not any(w in ginfo for w in ["법적 책임", "면책", "보장하지 않습니다"]), ginfo[:120].replace("\n", " | "))
+        shot(pw, "v33-07-guide-info.png")
+        pw.click("#sheetClose"); pw.wait_for_timeout(150)
+        body_txt = pw.inner_text("body")
+        checks.check("v33-info", "화면 전체에 차가운 면책 문구 0건(법적 책임·면책·보장하지 않습니다)", not any(w in body_txt for w in ["법적 책임을 지지 않습니다", "면책", "보장하지 않습니다", "이의를 제기할 수 없습니다"]), str([w for w in ["법적 책임", "면책", "보장하지 않습니다"] if w in body_txt]))
+
+        # ---- 따뜻한 1줄 고지: 계산기 결과·체중 기록 저장 시점에만 ----
+        pw.click("#tab-money"); pw.wait_for_timeout(250)
+        pw.click("#moneysub-calc"); pw.wait_for_timeout(250)
+        pw.fill("#calcIncome", "80"); pw.click("#calcRun"); pw.wait_for_selector("#calcResult:not([hidden])", timeout=3000)
+        calc_warm = pw.inner_text("#calcDisclaimer")
+        pw.click("#tab-hospital"); pw.wait_for_timeout(250)
+        pw.click("#subtab-visit"); pw.wait_for_timeout(200)
+        pw.fill("#dlPre", "62.0"); pw.fill("#dlPost", "60.8"); pw.click("#dlAdd"); pw.wait_for_timeout(250)
+        dl_warm = pw.inner_text("#dlWarmNote")
+        checks.check("v33-warm", "계산기 결과·체중 기록 저장 시점에만 따뜻한 1줄 고지(차가운 면책 0)", "참고로 계산해 본 거예요. 최종 확정은 복지로·주민센터(129)에서 함께 확인해 주세요." in calc_warm and "오늘 기록을 저장했어요. 몸이 평소와 다르면 병원 선생님과 함께 확인해 주세요." in dl_warm, f"calc={calc_warm!r} dl={dl_warm!r}")
+
+        # ---- 아라 브랜딩·정직한 로컬 표기·'로컬 AI가 뭐야?' ----
+        pw.click("#tab-home"); pw.wait_for_timeout(200)
+        open_ara(pw)
+        first_log = pw.inner_text("#araLog")
+        head_p = pw.inner_text(".ara-head p")
+        checks.check("v33-brand", "아라 첫 인사(로컬 AI 브랜딩) + 시트 헤더 정직 표기(휴대폰 안에만 저장·음성은 휴대폰 기본 음성 기능)", "주인님 휴대폰 안에서만 움직여 개인정보가 밖으로 1도 나가지 않는 전용 로컬 AI 비서 아라입니다" in first_log and "내 정보·기록은 휴대폰 안에만 저장(서버 전송 0)" in head_p and "음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용" in head_p, head_p)
+        pw.fill("#araInput", "로컬 AI가 뭐야?"); pw.press("#araInput", "Enter"); pw.wait_for_timeout(300)
+        loc_bubble = pw.locator("#araLog .ara-msg .bubble").last.inner_text()
+        checks.check("v33-brand", "'로컬 AI가 뭐야?' → 쉬운 설명 + 읽어주기는 휴대폰 기본 음성 기능(정직)", "로컬 AI는 내 휴대폰 안에 들어 있는 작은 AI 비서" in loc_bubble and "음성 인식" in loc_bubble and "휴대폰 기본 음성 기능" in loc_bubble, loc_bubble[:140].replace("\n", " | "))
+        pw.fill("#araInput", "여수시 신장장애인 의료비 지원"); pw.press("#araInput", "Enter"); pw.wait_for_timeout(300)
+        warm_bubble = pw.locator("#araLog .ara-msg .bubble").last.inner_text()
+        checks.check("v33-brand", "의료·복지 답변 말풍선 안 따뜻한 1줄 고지", "일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요" in warm_bubble, warm_bubble[-90:])
+        shot(pw, "v33-08-ara-local.png")
+        pw.click("#araClose"); pw.wait_for_timeout(120)
+
+        # ---- 키보드 열림: 5탭 숨김 + 통일 바만 키보드 위 + 입력창 넓어짐(이중 빼기 방지) ----
+        pw.click("#tab-home"); pw.wait_for_timeout(200)
+        pw.focus("#araDockInput"); pw.wait_for_timeout(300)
+        kbd0 = pw.evaluate("document.body.classList.contains('kbd-open')")
+        pw.set_viewport_size({"width": 390, "height": 544}); pw.wait_for_timeout(450)
+        kbd1 = pw.evaluate("""(()=>{const d=document.getElementById('araDock').getBoundingClientRect(); const i=document.getElementById('araDockInput').getBoundingClientRect(); const t=document.getElementById('tabbar'); return {kbd: document.body.classList.contains('kbd-open'), tabDisplay: getComputedStyle(t).display, dockH: Math.round(d.height), dockBottomGap: Math.round(window.innerHeight - d.bottom), inputW: Math.round(i.width), kbVar: getComputedStyle(document.documentElement).getPropertyValue('--kb-h').trim(), transform: getComputedStyle(document.getElementById('araDock')).transform}})()""")
+        checks.check("v33-kbd", "키보드 열림(390×544) → 5탭 숨김 + 통일 바만 키보드 위(하단 7px·높이 56px)·입력창 250px↑·이중 빼기 없음(transform 0)", kbd1["kbd"] and kbd1["tabDisplay"] == "none" and kbd1["dockH"] <= 70 and 0 <= kbd1["dockBottomGap"] <= 12 and kbd1["inputW"] >= 250 and kbd1["transform"] in ("none", "matrix(1, 0, 0, 1, 0, 0)") and kbd1["kbVar"] == "0px", f"pre={kbd0} {kbd1}")
+        shot(pw, "v33-09-keyboard.png")
+        pw.set_viewport_size({"width": 390, "height": 844}); pw.evaluate("document.getElementById('araDockInput').blur()"); pw.wait_for_timeout(400)
+        kbd2 = pw.evaluate("({kbd: document.body.classList.contains('kbd-open'), tabDisplay: getComputedStyle(document.getElementById('tabbar')).display})")
+        checks.check("v33-kbd", "키보드 닫힘 → 5탭 즉시 복귀", (not kbd2["kbd"]) and kbd2["tabDisplay"] == "grid", str(kbd2))
+        checks.check("v33-ui", "v3.3 흐름 브라우저 오류 0건·외부 요청 0건", len(w_errs) == 0 and len(w_ext) == 0, f"errs={w_errs[:3]} ext={w_ext[:3]}")
+        ctx_w.close()
+
+        # ---- 목소리 3종: ko-KR 1종 폴백(rate/pitch)·샘플 3~4초·다중 음성 매핑(가짜 synth) ----
+        VO_INIT = "try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');}catch(e){};" + """(()=>{
+          window.__voices = [{ name: '한국어 기본 음성', lang: 'ko-KR', voiceURI: 'ko1' }];
+          window.__spoken = [];
+          window.__vcHandlers = [];
+          var fake = {
+            speak: function(u){ window.__spoken.push({ text: u.text, rate: u.rate, pitch: u.pitch, voice: u.voice ? u.voice.name : '', lang: u.lang }); if (u.onend) setTimeout(function(){ try { u.onend(); } catch(e){} }, 5); },
+            cancel: function(){},
+            getVoices: function(){ return window.__voices; },
+            addEventListener: function(ev, fn){ if (ev === 'voiceschanged') window.__vcHandlers.push(fn); }
+          };
+          try { Object.defineProperty(window, 'speechSynthesis', { get: function(){ return fake; }, configurable: true }); } catch (e) {}
+          try { Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: function(t){ this.text = t; this.lang = ''; this.rate = 1; this.pitch = 1; this.onend = null; this.onerror = null; }, configurable: true }); } catch (e2) {}
+          window.__fireVoices = function(){ window.__vcHandlers.forEach(function (f) { try { f(); } catch (e) {} }); };
+        })();"""
+        ctx_o = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_o.add_init_script(VO_INIT)
+        po = ctx_o.new_page()
+        o_errs = []
+        po.on("pageerror", lambda e: o_errs.append(str(e)))
+        po.goto(base_url, wait_until="networkidle")
+        po.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        po.click("#tab-settings"); po.wait_for_timeout(750)
+        o1 = po.evaluate("({chips: Array.from(document.querySelectorAll('#voiceChips .voice-chip')).map(x=>x.textContent), note: document.getElementById('voiceNote').textContent, sampleDis: document.getElementById('voiceSampleBtn').disabled, sampleH: Math.round(document.getElementById('voiceSampleBtn').getBoundingClientRect().height)})")
+        checks.check("v33-voice2", "목소리 3칩 표시 + ko-KR 1종이면 '말 속도와 높낮이로 구분해요' 1줄 안내", o1["chips"] == ["차분한 여성", "믿음직한 남성", "천천히 또렷"] and "목소리가 1가지라 말 속도와 높낮이로 구분" in o1["note"] and o1["sampleDis"] is False and o1["sampleH"] >= 48, str(o1))
+        # 샘플: 기본 '천천히 또렷' rate 0.75 / '차분한 여성' rate .95 pitch 1.08
+        po.evaluate("window.__spoken = []")
+        po.click("#voiceSampleBtn"); po.wait_for_timeout(200)
+        sp1 = po.evaluate("window.__spoken.slice()")
+        po.click('#voiceChips [data-voice-preset="calm-female"]'); po.wait_for_timeout(150)
+        po.click("#voiceSampleBtn"); po.wait_for_timeout(200)
+        sp2 = po.evaluate("window.__spoken.slice()")
+        checks.check("v33-voice2", "🔊 샘플 3~4초 1문장 재생 + 선택한 목소리에 맞는 rate·pitch 적용(천천히 또렷 0.75 / 차분한 여성 0.95·1.08)", len(sp1) >= 1 and "안녕하세요, 아라예요." in sp1[0]["text"] and sp1[0]["rate"] == 0.75 and sp2[-1]["rate"] == 0.95 and sp2[-1]["pitch"] == 1.08 and len(sp1[0]["text"]) <= 60, f"sp1={sp1[:1]} sp2={sp2[-1:]}")
+        # 다중 음성(여/남 이름) 매핑
+        po.evaluate("window.__voices = [{ name: 'Yuna female ko-KR', lang: 'ko-KR' }, { name: 'Gook male ko-KR', lang: 'ko-KR' }]; window.__fireVoices();")
+        po.wait_for_timeout(200)
+        o2 = po.evaluate("({note: document.getElementById('voiceNote').textContent, chips: document.querySelectorAll('#voiceChips .voice-chip').length})")
+        po.evaluate("window.__spoken = []")
+        po.click('#voiceChips [data-voice-preset="calm-female"]'); po.wait_for_timeout(120)
+        po.click("#voiceSampleBtn"); po.wait_for_timeout(200)
+        po.click('#voiceChips [data-voice-preset="trust-male"]'); po.wait_for_timeout(120)
+        po.click("#voiceSampleBtn"); po.wait_for_timeout(200)
+        sp3 = po.evaluate("window.__spoken.slice()")
+        checks.check("v33-voice2", "voiceschanged 후 목소리 2종 인식 → 차분한 여성=여성 음성·믿음직한 남성=남성 음성 매핑", "2가지" in o2["note"] and o2["chips"] == 3 and any(x["voice"] == "Yuna female ko-KR" for x in sp3) and any(x["voice"] == "Gook male ko-KR" for x in sp3), f"note={o2['note'][:40]!r} spoken={[ (x['voice'],x['pitch']) for x in sp3 ]}")
+        shot(po, "v33-10-voice-settings.png")
+        checks.check("v33-voice2", "목소리 화면 브라우저 오류 0건", len(o_errs) == 0, str(o_errs[:2]))
+        ctx_o.close()
 
         ctx.close()
         browser.close()
@@ -2377,11 +2779,14 @@ def main():
             v32_results = page.evaluate(V32_SUITE_JS, {"knowledge": knowledge, "info": info, "taxiLink": load_json("data/taxi_link.json"), "townContacts": load_json("data/town_contacts.json")})
             for item in v32_results:
                 checks.add("v32-unit", item["name"], item["ok"], item["detail"])
+            v33_results = page.evaluate(V33_SUITE_JS, {"knowledge": knowledge, "info": info})
+            for item in v33_results:
+                checks.add("v33-unit", item["name"], item["ok"], item["detail"])
             browser.close()
 
         browser_summary = run_browser(checks, port, info, rules, knowledge)
     except Exception:
-        checks.add("harness", "테스트 실행 예외", False, traceback.format_exc()[-500:])
+        checks.add("harness", "테스트 실행 예외", False, traceback.format_exc()[-1600:])
         browser_summary = {"screenshots": [], "console_errors": [], "external_requests": []}
     finally:
         srv.shutdown()
@@ -2425,9 +2830,9 @@ def main():
     os.makedirs(os.path.dirname(RECEIPT_PATH), exist_ok=True)
     with open(RECEIPT_PATH, "w", encoding="utf-8") as f:
         json.dump(receipt, f, ensure_ascii=False, indent=2)
-    v3_receipt = os.path.join(ROOT, "tests", "receipts", "v3_test_receipt_20261221.json")
-    with open(v3_receipt, "w", encoding="utf-8") as f:
-        json.dump(receipt, f, ensure_ascii=False, indent=2)
+    for alias in ("v3_test_receipt_20261221.json", "v32_test_receipt_20261221.json"):
+        with open(os.path.join(ROOT, "tests", "receipts", alias), "w", encoding="utf-8") as f:
+            json.dump(receipt, f, ensure_ascii=False, indent=2)
 
     print("\n==================================================")
     print(f"결과: {receipt['result']} · {summary['passed']}/{summary['total']} 통과 · RED 변이 {mutated}/{total_mutations} 격파")

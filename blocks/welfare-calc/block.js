@@ -1,4 +1,4 @@
-/* 블록: 복지 계산기 (100% 기기 내 로컬 계산)
+/* 블록: 복지 계산기 (기기 안에서만 계산(서버 전송 0))
  * - 의존: js/calculator.js (window.KongCareCalc), data/welfare_rules.json
  * - 입력값은 메모리에만 있고 저장·전송하지 않습니다.
  */
@@ -123,9 +123,8 @@
 
         var disc = $('#calcDisclaimer');
         api.clearNode(disc);
-        disc.appendChild(api.el('b', { text: '참고용 모의 계산입니다. ' }));
-        disc.appendChild(document.createTextNode(result.disclaimer || ''));
-        if (result.localOnlyNotice) disc.appendChild(document.createTextNode(' ' + result.localOnlyNotice));
+        disc.appendChild(api.el('b', { text: '참고로 계산해 본 거예요. ' }));
+        disc.appendChild(document.createTextNode('최종 확정은 복지로·주민센터(129)에서 함께 확인해 주세요.'));
       }
       function run(silentScroll) {
         var rules = getRules();

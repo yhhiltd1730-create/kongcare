@@ -282,6 +282,8 @@
           if (o.kind) state.kind = o.kind;
           else state.kind = order[0]; /* 우선 선택지 표시일 뿐, 자동 배차나 차량 변경이 아님 */
         }
+        /* v3.3: 이번 달 바우처 기록이 한도에 닿았으면 바우처를 기본 선택으로 두지 않고 우선 선택지(특별교통수단·광역)를 먼저 보여 줍니다. 자동 배차나 차량 변경이 아니라 선택지 표시만 바꿉니다. */
+        if (exhausted && state.kind === 'voucher') state.kind = order[0];
 
         var nodes = [];
         var head = api.el('div', { class: 'taxi-head' }, [

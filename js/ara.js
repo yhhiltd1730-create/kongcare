@@ -1,14 +1,15 @@
-/* 콩케어 v3.2 — 아라(ARA-01) 로컬 복지 도우미 엔진
- * - 100% 기기 내 규칙 + 사전지식(data/ara_knowledge.json + data/info.json)으로만 대답합니다.
+/* 콩케어 v3.3 최종판 — 아라(ARA-01) 로컬 복지 도우미 엔진
+ * - 신장·투석 환자 전용 AI 에이전트 '아라'. 이 기기 안의 규칙 + 사전지식(data/ara_knowledge.json + data/info.json)으로만 대답합니다.
  * - 외부 LLM·서버 호출 없음. 모르는 것은 지어내지 않고 목록/129를 안내합니다.
  * - 의료 진단·처방·약/수치/물 양 안내는 하지 않습니다(가드레일).
  * - v3.1: 가족에게 보내기·AI 연결 요청은 곧바로 보내지 않고 '1방 큰 동의 창'(응답.consent)을 띄웁니다.
  * - v3.2: 콜택시·투석 패턴 의도와 '병원 가자·집에 가자·주민센터 가자·여수시청 가자·전남대병원 가자' 목적지 명령을 인식합니다.
+ * - v3.3: '로컬 AI가 뭐야?' 설명, 의료·복지 단락 따뜻한 1줄(resp.warm), 첫 인사말 브랜딩.
  */
 (function (root) {
   'use strict';
 
-  var VERSION = '3.2.0';
+  var VERSION = '3.3.0';
   var DAY_MS = 86400000;
 
   function compact(s) {
@@ -151,7 +152,8 @@
         note: '',
         links: [],
         chips: [],
-        emergency: false
+        emergency: false,
+        warm: false
       };
     }
 
@@ -177,6 +179,7 @@
       var it = entry.info;
       var k = entry.k;
       var r = baseResponse(intent, itemId);
+      r.warm = true;
       r.title = it.title;
       r.subtitle = knowledge.name + '의 설명 · ' + (it.checkedAt || '-') + ' 확인 기준';
       r.links = linksFor(it);
@@ -307,7 +310,8 @@
         install: '콩케어 설치 안내',
         taxi: '콜택시 불러주기',
         dialysis: '투석 귀가 콜택시 패턴',
-        destination: '콜택시 준비'
+        destination: '콜택시 준비',
+        localAi: '로컬 AI가 뭐야?'
       };
       r.title = titles[key] || '사람과 상담하기';
       r.subtitle = knowledge.tagline || '';
@@ -517,6 +521,7 @@
         if (medicalPatterns[m].re && medicalPatterns[m].re.test(cq)) {
           var mr = baseResponse('medical_guard', null);
           mr.title = '의료진에게 확인해 주세요';
+          mr.warm = true;
           mr.paragraphs.push(medicalPatterns[m].reply);
           mr.note = knowledge.disclaimer || '';
           mr.chips = (medicalPatterns[m].chips || []).map(function (c) {
@@ -527,7 +532,13 @@
         }
       }
 
-      // 2.5) Scope Lock — 콩케어 플러스(신장·투석·장애·기초 복지·복약·진료 요약) 바운더리 밖 질문은 정중히 안내
+      // 2.5) 로컬 AI 설명 — '로컬 AI가 뭐야?' (Scope Lock보다 먼저)
+      var localAiPats = globalPatterns.localAi || [];
+      for (var lai = 0; lai < localAiPats.length; lai++) {
+        if (localAiPats[lai] && localAiPats[lai].test(cq)) return globalResponse('localAi', 'localAi');
+      }
+
+      // 2.6) Scope Lock — 콩케어 플러스(신장·투석·장애·기초 복지·복약·진료 요약) 바운더리 밖 질문은 정중히 안내
       if (scopeOutRe && scopeOutRe.test(cq) && !(scopeAllowRe && scopeAllowRe.test(cq))) {
         return scopeResponse();
       }

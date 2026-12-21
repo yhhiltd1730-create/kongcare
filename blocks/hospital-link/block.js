@@ -234,6 +234,7 @@
             return api.el('button', { type: 'button', class: 'dl-chip small', dataset: { dlTag: t }, attrs: { 'aria-pressed': 'false' }, text: t });
           })),
           api.el('div', { class: 'btn-row' }, [api.el('button', { type: 'button', class: 'btn', id: 'dlAdd', text: '오늘 투석 기록 저장 (1탭)' })]),
+          api.el('p', { class: 'warm-line', id: 'dlWarmNote', attrs: { role: 'status', 'aria-live': 'polite' } }),
           api.el('div', { class: 'dl-list', id: 'dlList' }),
           api.el('p', { class: 'dev-note', text: '본인 기록 참고용 · 의학적 판단 아님. 이 기기에만 저장되고 진료실 1장 요약·오프라인 QR·인쇄 카드에 자동으로 들어가요.' })
         ]);
@@ -357,6 +358,8 @@
           root.querySelectorAll('[data-dl-feel], [data-dl-tag]').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); x.classList.remove('on'); });
           refreshDlList();
           renderSummary();
+          var wn = root.querySelector('#dlWarmNote');
+          if (wn) wn.textContent = '오늘 기록을 저장했어요. 몸이 평소와 다르면 병원 선생님과 함께 확인해 주세요.';
           api.toast('오늘 투석 기록을 저장했어요 (이 기기에만 · 판정 없음).');
         });
         root.querySelector('#dlList').addEventListener('click', function (e) {

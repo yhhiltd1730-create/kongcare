@@ -2,9 +2,9 @@
 <html lang="ko" data-font="normal" data-contrast="normal">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>콩케어 플러스 (KongCare+) — 내 손안의 투석·복지 비서</title>
-<meta name="description" content="콩케어 플러스 (KongCare+) — 내 손안의 투석·복지 비서. 투석·신장이식 환자와 가족을 위한 의료비·생활비·교통·돌봄 지원 정보, 자격 자가계산, 로컬 복지 도우미 아라, 진료실 1장 요약. 확장형 레고 블록 엔진 CareBlock.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>콩케어 플러스 (KongCare+) — 신장·투석 환자 전용 AI 에이전트 '아라'</title>
+<meta name="description" content="콩케어 플러스 (KongCare+) — 신장·투석 환자 전용 AI 에이전트 '아라'. 내 손안의 투석·복지 비서. 투석·신장이식 환자와 가족을 위한 의료비·생활비·교통·돌봄 지원 정보, 자격 자가계산, 로컬 복지 도우미 아라, 진료실 1장 요약. 확장형 레고 블록 엔진 CareBlock.">
 <meta name="theme-color" content="#0b4a63">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 
-<body data-version="3.2.0">
+<body data-version="3.3.0">
 
 <!-- ===== SVG 아이콘 스프라이트 (이모지 대신 일관된 아이콘) ===== -->
 <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -64,13 +64,18 @@
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3M8 13h2M12 13h2M16 13h.01M8 16.5h2M12 16.5h2"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.8 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.2 12 21 12 21Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+  <symbol id="i-hangup" viewBox="0 0 24 24"><path d="M3.6 14.9c5.2-3.3 11.6-3.3 16.8 0l-2.3 3.4-3.9-1.5v-2.1c-1.5-.4-3-.4-4.4 0v2.1l-3.9 1.5-2.3-3.4Z"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-6 6M10 20H4v-6M4 20l6-6"/></symbol>
+  <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
 </svg>
 
 <a class="skip" href="#main">본문으로 바로 가기</a>
 
 <header class="appbar">
   <div class="appbar-inner">
-    <a class="brand" href="?tab=home" data-goto="home" aria-label="콩케어 플러스 홈으로">
+    <a class="brand" href="?tab=home" data-goto="home" aria-label="콩케어 플러스 오늘 화면으로">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
           <path d="M16.4 4.2c5.8-.6 10.9 3.5 11.4 9.4.6 7-5.2 13.6-12.4 13.9-6.2.3-10.9-4.1-11-10C4.3 10.7 9.5 4.9 16.4 4.2Z" fill="#c2412d"/>
@@ -79,19 +84,12 @@
       </span>
       <span class="brand-text">
         <strong>콩케어 플러스</strong>
-        <small>내 손안의 투석·복지 비서</small>
+        <small>신장·투석 환자 전용 AI 에이전트 '아라'</small>
       </span>
     </a>
     <div class="appbar-actions">
-      <button id="araBtn" class="icon-btn ara-btn" type="button" aria-label="아라에게 물어보기" title="아라에게 물어보기">
-        <svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg>
-        <span class="ara-dot" aria-hidden="true"></span>
-      </button>
       <button id="fontBtn" class="icon-btn font-btn" type="button" aria-label="글자 크기 바꾸기: 보통">
         가<small id="fontMark">+</small>
-      </button>
-      <button id="contrastBtn" class="icon-btn" type="button" aria-pressed="false" aria-label="고대비 화면 켜기">
-        <svg class="ico" aria-hidden="true"><use href="#i-contrast"/></svg>
       </button>
     </div>
   </div>
@@ -110,12 +108,7 @@
 
 <main id="main">
 
-  <!-- ===== 병원 시범 테스트(Beta) 배지 · 병원별 맞춤 안내 ===== -->
-  <div class="beta-strip" id="betaBadge" hidden>
-    <svg class="ico ico-sm" aria-hidden="true"><use href="#i-hospital"/></svg>
-    <span id="betaBadgeText">여수 한국병원 시범 테스트 · Beta</span>
-    <span class="beta-note">기본 앱은 전국 공용</span>
-  </div>
+  <!-- ===== 병원별 맞춤 안내 (?hosp=hankook 등 병원 코드를 붙인 경우에만 표시) ===== -->
   <section class="hosp-block" id="hospBlock" hidden aria-label="병원별 맞춤 안내"></section>
 
   <!-- ===== 가족·보호자 모드 켜짐 알림 ===== -->
@@ -125,10 +118,10 @@
     <button type="button" id="guardianOffBtn">끄기</button>
   </div>
 
-  <!-- ===== 지금 화면 안내 바 (설명 + 1·2·3 순번 + 소리로 듣기 + 자동 읽기 + 질문 입력) ===== -->
+  <!-- ===== 지금 화면 안내 바 (설명 + 1·2·3 순번 + 소리로 듣기 + 자동 읽기) — 질문 입력줄은 하단 통일 바로 하나만 ===== -->
   <section class="guide-bar" id="guideBar" aria-label="지금 화면 안내">
     <div class="guide-bar-top">
-      <span class="guide-bar-title"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 지금 화면: <b id="guideBarTitle">홈</b></span>
+      <span class="guide-bar-title"><span class="gbt-label"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 지금 화면:</span> <b id="guideBarTitle">오늘</b></span>
       <div class="guide-bar-tools">
         <button type="button" class="guide-mini-btn" id="guideBarTts">소리로 듣기</button>
         <label class="guide-auto-label"><input type="checkbox" id="guideAuto"> 자동 읽기</label>
@@ -138,47 +131,13 @@
     <div class="guide-bar-body" id="guideBarBody">
       <p class="guide-desc" id="guideBarDesc"></p>
       <ol class="guide-steps" id="guideBarSteps"></ol>
-      <form class="guide-ask-form" id="guideBarAskForm" autocomplete="off">
-        <input id="guideBarAskInput" type="text" placeholder="더 궁금하신 점이 있으세요?" aria-label="더 궁금하신 점이 있으세요?">
-        <button type="submit">아라에게 묻기</button>
-      </form>
     </div>
   </section>
 
-  <!-- ===== 홈 ===== -->
+  <!-- ===== 홈(오늘) ===== -->
   <section class="page" id="page-home" data-active="1" role="tabpanel" aria-labelledby="tab-home">
-    <div class="hero">
-      <p class="hero-kicker"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-drop"/></svg> 여수시·전라남도 · 신장장애인 생활지원</p>
-      <h2>투석·이식 생활,<br><em>받을 수 있는 지원</em>을 한 곳에</h2>
-      <p>병원비부터 전기·가스·교통비까지. 카드를 누르면 <b>아라</b>가 쉽게 설명해 드려요.</p>
-      <div class="hero-meta">
-        <span class="meta-pill" id="checkedStamp"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"/></svg> 확인 기준일 불러오는 중</span>
-        <span class="meta-pill"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 입력·전송 없음</span>
-      </div>
-      <div class="hero-actions">
-        <button type="button" class="btn-hero primary" data-goto="calc">
-          <svg class="ico" aria-hidden="true"><use href="#i-calc"/></svg> 내 지원금 계산
-        </button>
-        <button type="button" class="btn-hero ghost" data-act="open-ara">
-          <svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg> 아라에게 묻기
-        </button>
-      </div>
-      <button type="button" class="hero-howto" id="howtoBtn" data-act="howto">
-        <svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 사용 방법 쉽게 보기
-      </button>
-    </div>
-
-    <!-- v3.2: 투석 가는 날 · 귀가 콜택시 패턴 + 집에 가자 1탭 -->
-    <section class="ride-home" id="dialysisTaxiRoot" aria-label="투석 가는 날 · 귀가 콜택시"></section>
-    <div class="btn-row two-col" id="taxiHomeQuick" style="margin-bottom:.85rem">
-      <button type="button" class="btn ghost" id="taxiHomeQuickBtn"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-taxi"/></svg> 콜택시 불러주기</button>
-      <button type="button" class="btn ghost" data-goto="transport"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-car"/></svg> 교통 탭 보기</button>
-    </div>
-
-    <div class="panel beta-home-panel" id="betaHomePanel">
-      <p class="beta-home-note">현재 무료 Beta(시험) 버전입니다. 쓰시면서 불편한 점이나 바라는 기능을 알려주시면 계속 개선합니다.</p>
-      <button type="button" class="btn ghost" id="betaHomeBtn" data-act="beta-feedback"><span aria-hidden="true">💬</span> 불편한 점 남기기</button>
-    </div>
+    <!-- 킬러 2: 오늘 한 장 카드 (투석일·이식 D-day·오늘 할 일 + 원터치 3버튼) -->
+    <section class="today-card" id="todayCard" aria-label="오늘 한 장 카드"></section>
 
     <div class="urgent" id="urgentBox" hidden>
       <div class="u-ring" aria-hidden="true"><b id="urgentDday">D-0</b><span>마감</span></div>
@@ -193,50 +152,32 @@
       </div>
     </div>
 
-    <div class="feature-row">
-      <button type="button" class="feature-card calc" data-goto="calc" data-block-entry="welfare-calc">
-        <span class="fc-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-calc"/></svg></span>
-        <span class="fc-title">내 지원금 계산</span>
-        <span class="fc-desc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 기기 안에서만 · 외부 전송 0</span>
-      </button>
-      <button type="button" class="feature-card" data-act="open-ara" data-block-entry="ara-ai">
-        <span class="fc-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-chat"/></svg></span>
-        <span class="fc-title">아라에게 물어보기</span>
-        <span class="fc-desc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-spark"/></svg> 탭하면 툭 튀어나와 설명</span>
-      </button>
-      <button type="button" class="feature-card" data-goto="hospital" data-subtab="visit" data-block-entry="hospital-link">
-        <span class="fc-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-clipboard"/></svg></span>
-        <span class="fc-title">병원 1장 보여주기</span>
-        <span class="fc-desc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 진료실 제시 · 오프라인 QR·인쇄</span>
-      </button>
-      <button type="button" class="feature-card" data-goto="hospital" data-subtab="meds" data-block-entry="medication">
-        <span class="fc-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-pill"/></svg></span>
-        <span class="fc-title">복약·생활기록</span>
-        <span class="fc-desc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trend"/></svg> 직접 적고 추이만 보기</span>
-      </button>
+    <div id="homeBody">
+      <div class="sec-head"><h2>자주 쓰는 전화</h2><span class="sec-more">한 번에 연결</span></div>
+      <div class="quick" id="quickCalls"></div>
+
+      <div class="sec-head"><h2>먼저 챙길 것</h2><span class="sec-more">금액이 큰 순서</span></div>
+      <div class="cards" id="homeHighlights"></div>
     </div>
 
-    <div class="speed-grid" id="speedGrid">
-      <a class="speed-tile" href="?tab=medical" data-cat="medical" data-goto="medical">
-        <span class="tile-ic" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-hospital"/></svg></span>
-        <span class="tile-txt"><span class="tile-name">의료비</span><span class="tile-desc">투석·이식 병원비</span></span>
-        <span class="tile-count" id="count-medical">-</span>
-      </a>
-      <a class="speed-tile" href="?tab=living" data-cat="living" data-goto="living">
-        <span class="tile-ic" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-bolt"/></svg></span>
-        <span class="tile-txt"><span class="tile-name">생활비</span><span class="tile-desc">전기·가스·수도·통신</span></span>
-        <span class="tile-count" id="count-living">-</span>
-      </a>
-      <a class="speed-tile" href="?tab=transport" data-cat="transport" data-goto="transport">
-        <span class="tile-ic" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-car"/></svg></span>
-        <span class="tile-txt"><span class="tile-name">교통·차량</span><span class="tile-desc">통행료·세금·이동지원</span></span>
-        <span class="tile-count" id="count-transport">-</span>
-      </a>
-      <a class="speed-tile" href="?tab=care" data-cat="care" data-goto="care">
-        <span class="tile-ic" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-heart"/></svg></span>
-        <span class="tile-txt"><span class="tile-name">돌봄·연금</span><span class="tile-desc">연금·활동지원·긴급복지</span></span>
-        <span class="tile-count" id="count-care">-</span>
-      </a>
+    <div class="sec-head"><h2>소식·바뀐 내용</h2><span class="sec-more" id="newsUpdated"></span></div>
+    <div id="changeLog" class="changelog" hidden>
+      <h2>최근 바뀐 내용</h2>
+      <ul id="changeList"></ul>
+    </div>
+    <div class="news-list" id="newsList"></div>
+
+    <p class="tagline">
+      콩케어는 광고·결제·회원가입·개인정보 수집이 없는 <b>매일의 일상을 돕는 도우미</b>예요.<br>
+      진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.
+    </p>
+  </section>
+
+  <!-- ===== 💰 돈·복지 (의료비·생활비·연금·지원금 계산·내 동네) ===== -->
+  <section class="page" id="page-money" role="tabpanel" aria-labelledby="tab-money">
+    <div class="page-head">
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-coins"/></svg></span>
+      <div><h2>돈·복지</h2><p class="ph-sub">의료비·생활비·연금·지원금 계산·내 동네를 한 곳에 모았어요</p></div>
     </div>
 
     <div class="search">
@@ -249,130 +190,30 @@
       <p class="search-hint">찾는 말을 그대로 적어 보세요. 예: “투석”, “가스”, “기차”, “연금”</p>
     </div>
 
-    <div id="homeBody">
-      <div class="sec-head"><h2>자주 쓰는 전화</h2><span class="sec-more">한 번에 연결</span></div>
-      <div class="quick" id="quickCalls"></div>
-
-      <div id="townContactsRoot"></div>
-
-      <div class="sec-head"><h2>먼저 챙길 것</h2><span class="sec-more">금액이 큰 순서</span></div>
-      <div class="cards" id="homeHighlights"></div>
-
-      <div class="panel family-home" id="familyHomePanel">
-        <h2><svg class="ico" aria-hidden="true"><use href="#i-people"/></svg> 가족과 함께 — 초대 · 오늘 상태 공유</h2>
-        <p>자녀·가족에게 문자로 초대 링크를 보내면 <b>가족·보호자 모드</b>로 부모님 조건의 복지 계산과 서류 체크리스트를 함께 챙길 수 있어요. 보내는 건 내가 누를 때만 이뤄져요.</p>
-        <div class="btn-row">
-          <button type="button" class="btn" id="familyInviteBtn" data-act="family-invite"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> 가족에게 문자로 보내기</button>
-          <button type="button" class="btn ghost" id="familyShareBtn" data-act="family-share"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> 가족에게 오늘 상태 보내기</button>
-          <button type="button" class="btn ghost" data-goto="family"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-people"/></svg> 가족 화면 · 보호자 모드</button>
-        </div>
-        <label class="check-line" for="guardianToggleHome">
-          <input type="checkbox" id="guardianToggleHome">
-          <span>가족·보호자 모드 켜기 (부모님 조건으로 대리 계산 · 서류 챙기기)</span>
-        </label>
+    <div id="moneyBody">
+      <div class="segmented three sub-tabs" id="moneyTabs" role="tablist" aria-label="돈·복지 갈래">
+        <button type="button" id="moneysub-medical" data-moneysub="medical" aria-pressed="true">의료비·이식</button>
+        <button type="button" id="moneysub-living" data-moneysub="living" aria-pressed="false">생활비·연금</button>
+        <button type="button" id="moneysub-calc" data-moneysub="calc" aria-pressed="false">지원금 계산</button>
       </div>
 
-      <div class="panel" style="margin-top:.95rem">
-        <h2><svg class="ico" aria-hidden="true"><use href="#i-install"/></svg> 설치 · 공유 · 앱 정보</h2>
-        <p>병원에 붙은 QR과 같은 주소입니다. 가족·지인 휴대폰에 바로 설치할 수 있고, 앱 버전·개인정보·기준표 출처도 여기서 확인해요.</p>
-        <div class="btn-row" style="grid-template-columns:1fr 1fr">
-          <button class="btn" type="button" data-act="install-sheet">설치 안내 열기</button>
-          <button class="btn ghost" type="button" data-goto="app">앱 정보 · 시작 설정</button>
-        </div>
-        <button class="btn ghost" type="button" data-act="senior-guide" style="width:100%;margin-top:.55rem">큰 글씨·소리로 설치·AI 안내 듣기</button>
-      </div>
-    </div>
-
-    <div id="searchResults" hidden>
-      <div class="sec-head"><h2>검색 결과</h2><span class="sec-more" id="searchCount"></span></div>
-      <div class="cards" id="searchList"></div>
-    </div>
-
-    <div class="sec-head"><h2>소식·바뀐 내용</h2><span class="sec-more" id="newsUpdated"></span></div>
-    <div id="changeLog" class="changelog" hidden>
-      <h2>최근 바뀐 내용</h2>
-      <ul id="changeList"></ul>
-    </div>
-    <div class="news-list" id="newsList"></div>
-
-    <p class="tagline">
-      콩케어는 광고·결제·회원가입·개인정보 수집이 없는 <b>비영리 공익 정보 안내</b>입니다.<br>
-      의료 진단·처방이 아니며, 최종 적용 여부와 금액은 관할 기관이 정합니다.
-    </p>
-  </section>
-
-  <!-- ===== 의료비 ===== -->
-  <section class="page" id="page-medical" role="tabpanel" aria-labelledby="tab-medical">
-    <div class="page-head">
-      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-hospital"/></svg></span>
-      <div><h2>의료비 · 투석·이식</h2><p class="ph-sub">산정특례 → 여수시 신장장애인 의료비 순서로 챙겨보세요</p></div>
-    </div>
+      <!-- 의료비 -->
+      <section class="subpage money-sub" id="page-medical" data-subpage="medical" data-active="1" role="tabpanel" aria-label="의료비·이식">
     <p class="list-hint"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카드를 누르거나 길게 누르면 아라가 설명해 드려요</p>
     <div id="transplantScheduleRoot"></div>
     <div class="cards" id="list-medical"></div>
-  </section>
+      </section>
 
-  <!-- ===== 생활비 ===== -->
-  <section class="page" id="page-living" role="tabpanel" aria-labelledby="tab-living">
-    <div class="page-head">
-      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-bolt"/></svg></span>
-      <div><h2>생활비 · 요금 감면</h2><p class="ph-sub">신청하지 않으면 그냥 나가는 돈이에요</p></div>
-    </div>
+      <!-- 생활비 + 연금·서비스 -->
+      <section class="subpage money-sub" id="page-living" data-subpage="living" data-active="0" role="tabpanel" aria-label="생활비·연금">
     <p class="list-hint"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카드를 누르거나 길게 누르면 아라가 설명해 드려요</p>
     <div class="cards" id="list-living"></div>
-  </section>
-
-  <!-- ===== 교통 ===== -->
-  <section class="page" id="page-transport" role="tabpanel" aria-labelledby="tab-transport">
-    <div class="page-head">
-      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-car"/></svg></span>
-      <div><h2>교통 · 차량</h2><p class="ph-sub">병원 가는 길과 차량 유지비, 여수 이동 지원</p></div>
-    </div>
-    <p class="list-hint"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카드를 누르거나 길게 누르면 아라가 설명해 드려요</p>
-    <div id="taxiLinkRoot"></div>
-    <div class="cards" id="list-transport"></div>
-  </section>
-
-  <!-- ===== 돌봄 ===== -->
-  <section class="page" id="page-care" role="tabpanel" aria-labelledby="tab-care">
-    <div class="page-head">
-      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-heart"/></svg></span>
-      <div><h2>돌봄 · 건강</h2><p class="ph-sub">매일 챙기는 투석 생활과 매달 들어오는 연금·서비스</p></div>
-    </div>
-    <p class="list-hint"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카드를 누르거나 길게 누르면 아라가 설명해 드려요</p>
-    <div class="cards" id="list-health"></div>
-    <div class="sec-head"><h2>연금 · 서비스</h2><span class="sec-more">신청처가 달라요</span></div>
+        <div class="sec-head"><h2>연금 · 서비스</h2><span class="sec-more">신청처가 달라요</span></div>
     <div class="cards" id="list-care"></div>
-  </section>
+      </section>
 
-  <!-- ===== 병원 간편 연계 · 기록 ===== -->
-  <section class="page" id="page-hospital" role="tabpanel" aria-labelledby="tab-hospital">
-    <div class="page-head">
-      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-clipboard"/></svg></span>
-      <div><h2>병원 · 내 기록</h2><p class="ph-sub">진료실 제시용 1장 · 복약 기록 · 생활 추이 (기기 내 저장)</p></div>
-    </div>
-    <div class="segmented three sub-tabs" role="tablist" aria-label="병원 제시와 기록">
-      <button type="button" id="subtab-visit" data-subtab="visit" aria-pressed="true">진료실 1장</button>
-      <button type="button" id="subtab-meds" data-subtab="meds" data-block-entry="medication" aria-pressed="false">복약 기록</button>
-      <button type="button" id="subtab-trends" data-subtab="trends" data-block-entry="lifestyle-trends" aria-pressed="false">생활 추이</button>
-    </div>
-    <div class="subpage" id="subpage-visit" data-subpage="visit" data-active="1">
-      <div id="hospitalBlock"></div>
-    </div>
-    <div class="subpage" id="subpage-meds" data-subpage="meds">
-      <div id="medsBlock"></div>
-    </div>
-    <div class="subpage" id="subpage-trends" data-subpage="trends">
-      <div id="trendsBlock"></div>
-    </div>
-  </section>
-
-  <!-- ===== 자가계산기 ===== -->
-  <section class="page" id="page-calc" role="tabpanel" aria-labelledby="tab-calc">
-    <div class="page-head">
-      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-calc"/></svg></span>
-      <div><h2>내 지원금 자가계산</h2><p class="ph-sub">2026~2027 공개 기준 · 참고용 모의 계산</p></div>
-    </div>
+      <!-- 자가계산기 -->
+      <section class="subpage money-sub" id="page-calc" data-subpage="calc" data-active="0" role="tabpanel" aria-label="지원금 계산">
     <div class="calc-privacy">
       <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
       <div><b>이 기기 안에서만 계산해요.</b> 입력한 소득·재산은 저장하거나 어디에도 보내지 않아요.</div>
@@ -516,17 +357,154 @@
       <p class="small">부모님(어르신) 조건으로 계산한 결과에서 충족·경계·확인 필요 항목의 공개 서류 목록만 모았어요. 체크 표시는 이 기기에 저장돼요.</p>
       <div id="guardianChecklistBody"></div>
     </section>
+      </section>
+
+      <div id="townContactsRoot"></div>
+    </div>
+
+    <div id="searchResults" hidden>
+      <div class="sec-head"><h2>검색 결과</h2><span class="sec-more" id="searchCount"></span></div>
+      <div class="cards" id="searchList"></div>
+    </div>
   </section>
 
-  <!-- ===== 설치·공유 ===== -->
-  <section class="page" id="page-app" role="tabpanel" aria-labelledby="tab-app">
-    <button class="back-btn" type="button" data-goto="home"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-back"/></svg> 홈으로</button>
+  <!-- ===== 🚕 콜·외출 (콜택시·투석 귀가·교통·차량) ===== -->
+  <section class="page" id="page-go" role="tabpanel" aria-labelledby="tab-go">
     <div class="page-head">
-      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-install"/></svg></span>
-      <div><h2>설치 · 공유 · 시작 설정</h2><p class="ph-sub">병원에 붙은 QR과 같은 주소입니다</p></div>
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-car"/></svg></span>
+      <div><h2>콜·외출</h2><p class="ph-sub">콜택시·투석 귀가·기차·통행료까지 외출 준비를 한 곳에</p></div>
     </div>
-    <p class="page-desc">QR을 찍으면 바로 이 화면이 열립니다. 설치하면 인터넷이 느리거나 끊겨도 저장된 내용을 볼 수 있어요.</p>
+    <p class="list-hint"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카드를 누르거나 길게 누르면 아라가 설명해 드려요</p>
+    <div id="dialysisTaxiRoot"></div>
+    <div id="taxiLinkRoot"></div>
+    <div class="sec-head"><h2>교통·차량</h2><span class="sec-more">기차 50% 할인 · 통행료 · 차량세</span></div>
+    <section class="subpage" id="page-transport" data-subpage="transport" data-active="1" role="tabpanel" aria-label="교통·차량">
+      <div class="cards" id="list-transport"></div>
+    </section>
+  </section>
 
+  <!-- ===== 병원 간편 연계 · 기록 ===== -->
+  <section class="page" id="page-hospital" role="tabpanel" aria-labelledby="tab-hospital">
+    <div class="page-head">
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-clipboard"/></svg></span>
+      <div><h2>병원 · 내 기록</h2><p class="ph-sub">진료실 제시용 1장 · 복약 기록 · 생활 추이 (기기 내 저장)</p></div>
+    </div>
+    <div class="segmented three sub-tabs" role="tablist" aria-label="병원 제시와 기록">
+      <button type="button" id="subtab-visit" data-subtab="visit" aria-pressed="true">진료실 1장</button>
+      <button type="button" id="subtab-meds" data-subtab="meds" data-block-entry="medication" aria-pressed="false">복약 기록</button>
+      <button type="button" id="subtab-trends" data-subtab="trends" data-block-entry="lifestyle-trends" aria-pressed="false">생활 추이</button>
+    </div>
+    <div class="subpage" id="subpage-visit" data-subpage="visit" data-active="1">
+      <div id="hospitalBlock"></div>
+    </div>
+    <div class="subpage" id="subpage-meds" data-subpage="meds">
+      <div id="medsBlock"></div>
+    </div>
+    <div class="subpage" id="subpage-trends" data-subpage="trends">
+      <div id="trendsBlock"></div>
+    </div>
+    <div class="sec-head"><h2>투석 생활 · 식사</h2><span class="sec-more">매일 챙기는 건강 관리</span></div>
+    <div class="cards" id="list-health"></div>
+  </section>
+
+  <!-- ===== 👤 내 설정 (카드 6개 이하) ===== -->
+  <section class="page" id="page-settings" role="tabpanel" aria-labelledby="tab-settings">
+    <div class="beta-strip" id="betaBadge" hidden>
+      <svg class="ico ico-sm" aria-hidden="true"><use href="#i-hospital"/></svg>
+      <span id="betaBadgeText">여수 한국병원 시범 테스트 · Beta</span>
+      <span class="beta-note">기본 앱은 전국 공용</span>
+    </div>
+    <div class="page-head">
+      <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-shield"/></svg></span>
+      <div><h2>내 설정</h2><p class="ph-sub">글자·고대비·초기 세팅·비서 목소리·가족 초대·이용 안내</p></div>
+    </div>
+
+    <!-- 1. 빠른 조정 -->
+    <div class="panel set-card" id="setQuick">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-contrast"/></svg> 빠른 조정</h2>
+      <div class="segmented three font-set" role="group" aria-label="글자 크기">
+        <button type="button" id="fontSetNormal" data-setfont="normal" aria-pressed="true">보통</button>
+        <button type="button" id="fontSetLarge" data-setfont="large" aria-pressed="false">크게</button>
+        <button type="button" id="fontSetXlarge" data-setfont="xlarge" aria-pressed="false">아주 크게</button>
+      </div>
+      <button type="button" class="btn ghost set-contrast" id="contrastBtn" aria-pressed="false" aria-label="고대비 화면 켜기">
+        <svg class="ico ico-sm" aria-hidden="true"><use href="#i-contrast"/></svg> 고대비 화면 켜기
+      </button>
+    </div>
+
+    <!-- 2. 초기 세팅 -->
+    <div class="panel set-card" id="setSetup">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg> 초기 세팅</h2>
+      <p class="small">한 번만 적어 두면 오늘 카드·투석일·귀가 콜택시가 맞춰져요. 이 기기에만 저장돼요.</p>
+      <div class="field-grid stack">
+        <div class="field"><label for="setHome">자택 주소 (동네까지만)</label><input id="setHome" class="text-input" type="text" maxlength="120" placeholder="예: 여수시 쌍봉동" autocomplete="off"></div>
+        <div class="field"><label for="setHospital">투석 병원</label><input id="setHospital" class="text-input" type="text" maxlength="80" placeholder="예: 여수한국병원" autocomplete="off"></div>
+        <div class="field"><span class="f-label">투석 요일</span><div class="dia-days" id="setDays" role="group" aria-label="투석 요일"></div></div>
+        <div class="field"><label for="setTown">내 동네 (주민센터 전화)</label><select id="setTown" class="select-input"></select></div>
+      </div>
+      <div class="btn-row"><button type="button" class="btn" id="setSaveBtn">초기 세팅 저장</button></div>
+      <p class="set-msg" id="setMsg" role="status" aria-live="polite"></p>
+    </div>
+
+    <!-- 3. 비서 이름·목소리 -->
+    <div class="panel set-card" id="setAssistant">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> 비서 이름·목소리</h2>
+      <div class="set-name-row">
+        <span>비서 이름: <b id="setNameNow">아라</b></span>
+        <button type="button" class="btn ghost" id="setRenameBtn" data-act="rename-assistant">✏️ 이름 바꾸기</button>
+      </div>
+      <div class="voice-chips" id="voiceChips" role="radiogroup" aria-label="비서 목소리 선택"></div>
+      <p class="voice-note" id="voiceNote" role="status" aria-live="polite"></p>
+      <div class="btn-row"><button type="button" class="btn" id="voiceSampleBtn" disabled>🔊 샘플 들어보기</button></div>
+      <p class="small" id="voiceHint">목소리 고르기는 아라가 말로 답할 때 읽어주기에만 쓰여요. 말하기 인식에는 영향이 없어요.</p>
+    </div>
+
+    <!-- 4. 가족 초대·보호자 -->
+    <div class="panel set-card" id="setFamily">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-people"/></svg> 가족 초대·보호자</h2>
+      <p class="small">자녀·가족에게 문자로 초대 링크를 보내면 <b>가족·보호자 모드</b>로 부모님 조건의 복지 계산과 서류 체크리스트를 함께 챙길 수 있어요. 보내는 건 내가 누를 때만 이뤄져요.</p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="familyInviteBtn" data-act="family-invite"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> 가족에게 문자로 보내기</button>
+        <button type="button" class="btn ghost" id="familyShareBtn" data-act="family-share"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> 가족에게 오늘 상태 보내기</button>
+        <button type="button" class="btn ghost" id="familyPageBtn" data-goto="family"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-people"/></svg> 가족 화면 · 보호자 모드</button>
+      </div>
+      <label class="check-line" for="guardianToggleHome">
+        <input type="checkbox" id="guardianToggleHome">
+        <span>가족·보호자 모드 켜기 (부모님 조건으로 대리 계산 · 서류 챙기기)</span>
+      </label>
+    </div>
+
+    <!-- 5. 이용 안내 및 주의사항 -->
+    <div class="panel set-card" id="setGuideInfo">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg> 이용 안내 및 주의사항</h2>
+      <p class="small">콩케어가 어떤 도우미인지, 돈·복지는 어디서 확인하는지, 기록과 개인정보를 어떻게 다루는지 한 번에 볼 수 있어요.</p>
+      <div class="btn-row"><button type="button" class="btn" id="openGuideInfoBtn"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 이용 안내 전문 보기</button></div>
+    </div>
+
+    <!-- 6. Beta 의견·설치·버전·자세한 설정 (접힘) -->
+    <details class="panel set-card set-more" id="setMore">
+      <summary><strong>💬 Beta 의견 · 📱 설치 QR · 버전 · 자세한 설정</strong></summary>
+      <p class="beta-more-note">콩케어는 지금 <b>무료 Beta(시험) 버전</b>이에요. 쓰시면서 불편한 점이나 바라는 기능을 알려 주시면 더 좋게 고칠게요.</p>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="betaMiscBtn" data-act="beta-feedback"><span aria-hidden="true">💬</span> 불편한 점 남기기</button>
+        <button type="button" class="btn ghost" id="setInstallBtn"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-qr"/></svg> 설치 QR 보기</button>
+        <button type="button" class="btn ghost" id="setSeniorBtn" data-act="senior-guide"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-volume"/></svg> 소리로 설치·AI 안내 듣기</button>
+      </div>
+          <div class="panel">
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg> 앱 정보</h2>
+      <ul class="meta-list">
+        <li><b>앱 버전</b><span id="metaApp">-</span></li>
+        <li><b>정보 버전</b><span id="metaData">-</span></li>
+        <li><b>기준표 버전</b><span id="metaRules">-</span></li>
+        <li><b>확인 기준일</b><span id="metaChecked">-</span></li>
+        <li><b>업데이트</b><span id="metaUpdate">새 버전을 자동으로 확인합니다</span></li>
+      </ul>
+      <div class="btn-row">
+        <button class="btn ghost" type="button" id="checkUpdate"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> 업데이트 확인</button>
+      </div>
+    </div>
+      <details class="set-advanced" id="setAdvanced">
+        <summary>자세한 설정 — 설치 QR · AI 연결 · 블록 관리 · 화면 안내 · 병원별 안내 · 데이터 출처</summary>
     <div class="panel">
       <h2><svg class="ico" aria-hidden="true"><use href="#i-install"/></svg> 홈 화면에 설치하기</h2>
       <p id="installState">아래 QR을 찍거나, 이 화면에서 바로 설치할 수 있습니다.</p>
@@ -568,7 +546,7 @@
 
     <div class="panel">
       <h2><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> 아라와 계산기는 어떻게 동작하나요?</h2>
-      <p><b>아라(ARA-01)</b>는 <b>AI 보조 도우미</b>로, 이 앱 안에 들어 있는 규칙과 복지 사전지식으로만 답해요. 인터넷이나 외부 AI 서버로 질문을 보내지 않는 <b>100% 기기 내 로컬 동작</b>입니다. 앱에 없는 내용은 지어내지 않고 129·주민센터·의료진을 안내해요.</p>
+      <p><b>아라(ARA-01)</b>는 <b>신장·투석 환자 전용 AI 에이전트</b>로, 이 앱 안에 들어 있는 규칙과 복지 사전지식으로만 답해요. 질문과 기록을 외부 AI 서버로 보내지 않아요. <b>내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용</b>이에요. 앱에 없는 내용은 지어내지 않고 129·주민센터·의료진을 안내해요.</p>
       <p><b>자격 자가계산기</b>도 기기 안에서만 계산하고, 입력한 소득·재산을 저장하거나 전송하지 않아요.</p>
       <p class="small">앞으로 무료 AI를 선택적으로 붙이는 방법을 검토한다면: ① 기기 내 소형 모델(WebLLM)은 폰 성능·수백 MB 저장공간이 필요하고, ② 외부 무료 API는 질문이 밖으로 나가므로 개인정보를 넣지 않을 때만 동의 후 사용해야 해요. 현재 버전은 ①·② 모두 꺼 둔 로컬 전용입니다.</p>
     </div>
@@ -620,20 +598,6 @@
     </div>
 
     <div class="panel">
-      <h2><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg> 앱 정보</h2>
-      <ul class="meta-list">
-        <li><b>앱 버전</b><span id="metaApp">-</span></li>
-        <li><b>정보 버전</b><span id="metaData">-</span></li>
-        <li><b>기준표 버전</b><span id="metaRules">-</span></li>
-        <li><b>확인 기준일</b><span id="metaChecked">-</span></li>
-        <li><b>업데이트</b><span id="metaUpdate">새 버전을 자동으로 확인합니다</span></li>
-      </ul>
-      <div class="btn-row">
-        <button class="btn ghost" type="button" id="checkUpdate"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> 업데이트 확인</button>
-      </div>
-    </div>
-
-    <div class="panel">
       <h2><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg> 데이터·개인정보</h2>
       <p>콩케어는 회원가입과 로그인이 없고, 이름·전화번호·주민등록번호·위치를 <b>수집하거나 저장하지 않습니다.</b> 글자 크기와 고대비 같은 화면 설정만 이 기기에 저장됩니다.</p>
       <p>자가계산기에 입력한 소득·재산은 <b>화면을 닫으면 사라지며</b> 어디에도 저장·전송되지 않습니다.</p>
@@ -642,9 +606,10 @@
 
     <div class="panel">
       <h2><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg> 기준표·공식 출처</h2>
-      <p class="small" id="ruleDisclaimer">2026~2027년 공개 기준에 따른 모의 계산(참고용)이며 최종 판정은 복지로·주민센터 확인이 필요합니다.</p>
       <div id="ruleSources" class="dev-note"></div>
     </div>
+      </details>
+    </details>
   </section>
 
   <!-- ===== 가족 · 보호자 모드 (탭바에는 없고 홈·?role=family 로 열림) ===== -->
@@ -708,27 +673,21 @@
   </section>
 </main>
 
-<nav class="tabbar" role="tablist" aria-label="주요 화면">
-  <button type="button" role="tab" id="tab-home" data-tab="home" aria-selected="true" aria-controls="page-home">
-    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-home"/></svg></span><span>홈</span>
+<nav class="tabbar" id="tabbar" role="tablist" aria-label="주요 화면 (5개)">
+  <button type="button" role="tab" id="tab-home" data-tab="home" aria-selected="true" aria-controls="page-home" aria-label="오늘 탭">
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-home"/></svg></span><span class="tab-lab">오늘</span>
   </button>
-  <button type="button" role="tab" id="tab-medical" data-tab="medical" aria-selected="false" aria-controls="page-medical">
-    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-hospital"/></svg></span><span>의료비</span>
+  <button type="button" role="tab" id="tab-money" data-tab="money" aria-selected="false" aria-controls="page-money" aria-label="돈·복지 탭">
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-coins"/></svg></span><span class="tab-lab">돈·복지</span>
   </button>
-  <button type="button" role="tab" id="tab-living" data-tab="living" aria-selected="false" aria-controls="page-living">
-    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-bolt"/></svg></span><span>생활비</span>
+  <button type="button" role="tab" id="tab-go" data-tab="go" aria-selected="false" aria-controls="page-go" aria-label="콜·외출 탭">
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-taxi"/></svg></span><span class="tab-lab">콜·외출</span>
   </button>
-  <button type="button" role="tab" id="tab-transport" data-tab="transport" aria-selected="false" aria-controls="page-transport">
-    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-car"/></svg></span><span>교통</span>
+  <button type="button" role="tab" id="tab-hospital" data-tab="hospital" aria-selected="false" aria-controls="page-hospital" aria-label="병원·약 탭">
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-pill"/></svg></span><span class="tab-lab">병원·약</span>
   </button>
-  <button type="button" role="tab" id="tab-care" data-tab="care" aria-selected="false" aria-controls="page-care">
-    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-heart"/></svg></span><span>돌봄</span>
-  </button>
-  <button type="button" role="tab" id="tab-hospital" data-tab="hospital" aria-selected="false" aria-controls="page-hospital" data-block-entry="hospital-link">
-    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-clipboard"/></svg></span><span>병원</span>
-  </button>
-  <button type="button" role="tab" id="tab-calc" data-tab="calc" aria-selected="false" aria-controls="page-calc" data-block-entry="welfare-calc">
-    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-calc"/></svg></span><span>계산기</span>
+  <button type="button" role="tab" id="tab-settings" data-tab="settings" aria-selected="false" aria-controls="page-settings" aria-label="내 설정 탭">
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></span><span class="tab-lab">내 설정</span>
   </button>
 </nav>
 
@@ -742,7 +701,7 @@
 <div class="ara-dock" id="araDock" aria-label="아라에게 물어보기">
   <button type="button" class="ara-dock-plus" id="araDockPlus" aria-label="더 보기 — 사진·서류 첨부, 콜택시, 불편한 점" aria-expanded="false" aria-controls="araDockMenu"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
   <form class="ara-dock-form" id="araDockForm" autocomplete="off">
-    <input id="araDockInput" type="text" placeholder="아라에게 물어보기…" aria-label="아라에게 물어보기 (입력)">
+    <input id="araDockInput" type="text" placeholder="무엇이든 말해 보세요" aria-label="아라에게 물어보기 (입력)" enterkeyhint="send">
     <div class="ara-dock-rec" id="araDockRec" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   </form>
   <button type="button" class="ara-dock-mic" id="araDockVoice" aria-label="아라에게 말로 물어보기" aria-pressed="false">
@@ -760,7 +719,7 @@
       <span class="ara-avatar" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-spark"/></svg></span>
       <div class="ara-head-txt">
         <h2 id="araTitle"><span id="araTitleName">아라</span> <span class="ara-code">ARA-01</span></h2>
-        <p><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 기기 내 로컬 · 외부 전송 0</p>
+        <p><svg class="ico ico-sm" aria-hidden="true"><use href="#i-lock"/></svg> 내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용</p>
         <button type="button" class="ara-rename-btn" id="assistantRenameBtn" data-act="rename-assistant">✏️ 비서 이름 바꾸기</button>
       </div>
       <button class="sheet-close" id="araClose" type="button" aria-label="아라 닫기">
@@ -782,10 +741,6 @@
           </div>
           <ol class="ara-guide-steps" id="araGuideSteps"></ol>
           <button type="button" class="ara-howto-btn" id="araHowto" data-act="howto"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 사용 방법 쉽게 보기</button>
-          <div class="ara-beta-block" id="araBetaBlock">
-            <p class="beta-note-text">현재 무료 Beta(시험) 버전입니다. 쓰시면서 불편한 점이나 바라는 기능을 알려주시면 계속 개선합니다.</p>
-            <button type="button" class="btn ghost beta-feedback-btn" data-act="beta-feedback"><span aria-hidden="true">💬</span> 불편한 점 남기기</button>
-          </div>
         </div>
       </div>
       <div class="ara-log" id="araLog" aria-live="polite"></div>
@@ -799,7 +754,87 @@
       <button type="button" class="ara-voice-btn" id="araVoiceBtn" aria-label="아라에게 말로 물어보기" aria-pressed="false"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-mic"/></svg><span id="araVoiceText">말하기</span></button>
       <button type="button" class="ara-voice-btn ara-call-btn" id="araCallBtn" aria-label="아라와 음성 통화" aria-pressed="false"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-phone"/></svg><span id="araCallBtnText">통화</span></button>
     </div>
-    <p class="ara-foot" id="araFoot">아라는 AI 보조 도우미예요 · 의료 진단·처방·수치 판정 아님 · 최종 확인은 129·주민센터</p>
+  </div>
+</div>
+
+<!-- ===== 최초 1회 따뜻한 3줄 안내 (버전 오를 때 1회) ===== -->
+<div class="sheet-back notice-back" id="noticeBack" data-open="0" aria-hidden="true">
+  <div class="sheet notice-sheet" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <h2 id="noticeTitle">반가워요, 콩케어예요</h2>
+    <ol class="notice-lines">
+      <li>콩케어는 매일의 일상을 돕는 <b>도우미</b>예요.</li>
+      <li>돈·복지 안내와 기록은 참고용이에요. 진료나 혜택 확정은 <b>병원 선생님·주민센터(129)와 함께 확인해 주세요</b>.</li>
+      <li>입력한 내용은 <b>휴대폰 안에만 저장돼요</b>. 말하기·읽어주기는 휴대폰의 음성 서비스를 이용해요.</li>
+    </ol>
+    <button type="button" class="btn notice-ok" id="noticeOk">확인했어요</button>
+  </div>
+</div>
+
+<!-- ===== 피클식 통화 풀스크린 (어두운 청록 단색 · 중앙 아바타·이름·타이머 · 하단 스피커/종료/음소거) ===== -->
+<div class="call-screen" id="callScreen" data-open="0" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="callName">
+  <div class="call-top">
+    <button type="button" class="call-round" id="callMin" aria-label="통화 화면 접기 (통화는 계속 이어져요)">
+      <svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>
+    </button>
+    <button type="button" class="call-round" id="callExpand" aria-label="통화 화면 크게 보기" aria-pressed="false">
+      <svg class="ico" aria-hidden="true"><use href="#i-expand"/></svg>
+    </button>
+  </div>
+  <div class="call-center">
+    <span class="call-avatar" aria-hidden="true">
+      <svg viewBox="0 0 96 96" class="call-char">
+        <circle cx="48" cy="48" r="44" fill="#ffffff"/>
+        <circle cx="37" cy="43" r="4.6" fill="#16424f"/>
+        <circle cx="59" cy="43" r="4.6" fill="#16424f"/>
+        <path d="M35 58c4.6 5.6 21.4 5.6 26 0" fill="none" stroke="#16424f" stroke-width="4.4" stroke-linecap="round"/>
+        <circle cx="68" cy="68" r="16" fill="#0e4f63" stroke="#ffffff" stroke-width="4"/>
+        <path d="M60.5 69.5c4.4-2.4 10.6-2.4 15 0l-2 2.9-3.3-1.2v-1.7c-1.3-.3-2.6-.3-4 0v1.7l-3.3 1.2-2.4-2.9Z" fill="#ffffff"/>
+      </svg>
+    </span>
+    <h2 class="call-name" id="callName">아라</h2>
+    <div class="call-timer" id="callTimer">0:00</div>
+    <p class="call-status" id="callStatus" aria-live="polite">연결 중…</p>
+  </div>
+  <div class="call-consent" id="callConsent" hidden>
+    <p>말로 통화하려면 마이크를 한 번만 허락해 주세요. 음성 인식은 휴대폰 기본 음성 기능을 이용해요.</p>
+    <button type="button" class="call-big-yes" id="callConsentAllow">네, 말해볼게요</button>
+    <button type="button" class="call-big-no" id="callConsentDeny">아니요, 글로 할게요</button>
+  </div>
+  <div class="call-actions">
+    <button type="button" class="call-act" id="callSpeaker" aria-pressed="true" aria-label="스피커 — 아라 목소리 켜기/끄기">
+      <span class="call-circle call-circle-speaker" aria-hidden="true"><svg class="ico"><use href="#i-volume"/></svg></span>
+      <span class="call-lab">스피커</span>
+    </button>
+    <button type="button" class="call-act call-act-end" id="callEnd" aria-label="통화 종료">
+      <span class="call-circle call-circle-end" aria-hidden="true"><svg class="ico"><use href="#i-hangup"/></svg></span>
+      <span class="call-lab">종료</span>
+    </button>
+    <button type="button" class="call-act" id="callMute" aria-pressed="false" aria-label="마이크 음소거">
+      <span class="call-circle call-circle-mute" aria-hidden="true"><svg class="ico"><use href="#i-mute"/></svg></span>
+      <span class="call-lab">음소거</span>
+    </button>
+  </div>
+</div>
+
+<!-- ===== 말하기 전체화면 모드 (200px 원형 버튼 · 23.5px 글씨 · 조회·기록 자동, 호출·발신·전송은 확인 1탭) ===== -->
+<div class="voice-full" id="voiceFull" data-open="0" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="voiceFullTitle">
+  <div class="vf-top">
+    <h2 id="voiceFullTitle">말로 물어보기</h2>
+    <button type="button" class="vf-close" id="vfClose" aria-label="말하기 닫기"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="vf-center">
+    <button type="button" class="vf-big" id="vfBig" aria-label="말하기 시작" aria-pressed="false">
+      <svg class="ico vf-big-ico" aria-hidden="true"><use href="#i-mic"/></svg>
+      <span class="vf-big-stop" aria-hidden="true"></span>
+    </button>
+    <p class="vf-status" id="vfStatus" aria-live="polite">동그란 버튼을 누르고 하고 싶은 말을 해 주세요</p>
+    <p class="vf-heard" id="vfHeard" aria-live="polite"></p>
+  </div>
+  <div class="vf-result" id="vfResult" hidden></div>
+  <div class="vf-actions">
+    <button type="button" class="btn vf-toggle" id="vfToggle">말하기 시작</button>
+    <button type="button" class="btn ghost" id="vfDone">닫기</button>
   </div>
 </div>
 
