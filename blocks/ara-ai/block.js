@@ -38,6 +38,7 @@
       var pendingVfStart = false;
       var speakFailsafe = null;
       var WARM_LINE = '일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.';
+      var VF_WARM_LINE = '확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.';
       /* v3.3 통화 풀스크린 상태 */
       var callTimerId = null, callSeconds = 0, callSpeakerOn = true, callMuted = false, callMinimized = false;
       /* v3.3 말하기 전체화면 상태 */
@@ -556,7 +557,7 @@
         if (resp.money) box.appendChild(api.el('p', { class: 'vf-res-p', text: '받는 금액: ' + resp.money }));
         if (resp.where) box.appendChild(api.el('p', { class: 'vf-res-p', text: '어디서: ' + resp.where }));
         (resp.bullets || []).slice(0, 5).forEach(function (b) { if (b) box.appendChild(api.el('p', { class: 'vf-res-li', text: '• ' + b })); });
-        if (resp.warm) box.appendChild(api.el('p', { class: 'vf-res-warm', text: WARM_LINE }));
+        if (resp.warm) box.appendChild(api.el('p', { class: 'vf-res-warm', text: VF_WARM_LINE }));
         var telChip = null, taxiChip = null, homeChip = null;
         (resp.chips || []).forEach(function (c) {
           if (!c) return;

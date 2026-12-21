@@ -2759,7 +2759,7 @@ def run_browser(checks, port, info, rules, knowledge):
         open_ara(pw)
         first_log = pw.inner_text("#araLog")
         head_p = pw.inner_text(".ara-head p")
-        checks.check("v33-brand", "아라 첫 인사(정직한 도우미 소개·과장 로컬 표기 0) + 시트 헤더 정직 표기(휴대폰에만 저장·말하기는 휴대폰 기본 음성 기능)", "안녕하세요, 콩케어 도우미 아라예요" in first_log and "말하기·읽어주기는 휴대폰 기본 음성 기능" in first_log and "1도 나가지" not in first_log and "주인님" not in first_log and "내 기록은 휴대폰에만 저장" in head_p and "말하기·읽어주기는 휴대폰 기본 음성 기능" in head_p, head_p)
+        checks.check("v33-brand", "아라 첫 인사(정직한 도우미 소개·과장 로컬 표기 0) + 시트 헤더 정직 표기(휴대폰에만 저장·말하기는 휴대폰 음성 기능, 본문 중복 0)", "안녕하세요, 콩케어 도우미 아라예요" in first_log and "말하기·읽어주기는 휴대폰 기본 음성 기능" in first_log and "내 기록은 이 휴대폰에만 저장" not in first_log and "1도 나가지" not in first_log and "주인님" not in first_log and "내 기록은 휴대폰에만 저장" in head_p and "말하기·읽어주기는 휴대폰 음성 기능" in head_p, head_p)
         chip_geo = pw.evaluate("(()=>{const c=document.getElementById('araChips'); const vw=window.innerWidth; const xs=Array.from(c.children).map(x=>x.getBoundingClientRect()); return {n:c.children.length, overflow:c.scrollWidth>c.clientWidth+1, off:xs.some(r=>r.right>vw+1||r.left<-1)};})()")
         checks.check("v33-brand", "빠른 질문 칩 줄바꿈 — 가로 스크롤·화면 밖 잘림 0", chip_geo["n"] >= 2 and not chip_geo["overflow"] and not chip_geo["off"], str(chip_geo))
         pw.fill("#araInput", "로컬 AI가 뭐야?"); pw.press("#araInput", "Enter"); pw.wait_for_timeout(300)

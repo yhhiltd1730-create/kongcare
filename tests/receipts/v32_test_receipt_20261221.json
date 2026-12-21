@@ -1,7 +1,7 @@
 {
   "receipt": "KONGCARE-V3-SELFTEST",
-  "generatedAt": "2026-12-21T22:13:59.892724+09:00",
-  "durationSeconds": 163.07,
+  "generatedAt": "2026-12-21T22:19:21.317312+09:00",
+  "durationSeconds": 145.97,
   "result": "PASS",
   "summary": {
     "total": 311,
@@ -263,7 +263,7 @@
     "external_requests": []
   },
   "sha256": {
-    "index.html": "3a8320d04707f5caffd4b5b7b2c9426403c421d80ff07928055aa5128ce9f68c",
+    "index.html": "e2dae4973bbf08ea472fc5f5c38ffcfafe7254309d539c7923b790a8efb4b773",
     "assets/styles.css": "13adf704b9a4903799f510be354003fae17be4b485567ac06f159ee67f876122",
     "js/core.js": "e215401f9b85cf9198e217cde121dbdd18380891c66a9eb6691d9f50c4e89161",
     "js/family.js": "095287ef4388c6f154eecd58073189879f8c54dca9744e27e13d1d265bc0ccac",
@@ -272,7 +272,7 @@
     "js/calculator.js": "0186f389e31542929c04e41ca559b4ba62092f623c829abcb97b8b14e74ae3e3",
     "blocks/manifest.json": "1411e6585d8a59d4f9183c694c9bb422dd9b98e84d233ecbe083104a42dfbc03",
     "blocks/welfare-calc/block.js": "c9249c307b0948b078d7f0e7a1088dfcc67e3300625906774ec18888e6960d0b",
-    "blocks/ara-ai/block.js": "f2871dd472efcec08d8fdb45e221fec9a0007f332703871bd118ddb1419f5672",
+    "blocks/ara-ai/block.js": "24704434f50d9dffa7776f7a912c2bf3f206edbcfeab748d747029493e961a40",
     "blocks/hospital-link/block.js": "23333795e92a60c4fde7e8064dff08af7d1e4f120ba5c02da0b59d1d6f1208e6",
     "blocks/medication/block.js": "e4a71615db853a7a14ca3b2a85891af46cf843e032569b0f3b488807a46e141f",
     "blocks/lifestyle-trends/block.js": "c8761c257256a3c9c7266aa9cb4a6b17c3cb64cc3be80434ddad56a3f2a539c5",
@@ -282,7 +282,7 @@
     "blocks/town-contacts/block.js": "82cee4c8fa252674fa05ffbd8fc5675b903ed7025f14bb4eb4a56d7fe2ec4769",
     "data/info.json": "7315956582540f04a52dac17e8c854d56f380ec30c6def3ccbc623ea359706f4",
     "data/welfare_rules.json": "69cafba4f2cd95e271d6ef5e7db2f828557d4516330912f21c54c7681546b5d6",
-    "data/ara_knowledge.json": "13716d2e882cbb984fc699f3a6c3000ac7321daaf628daf75778cf34b8e93c25",
+    "data/ara_knowledge.json": "727bd1731c3e83cfe78287c88e9ec2f2e3c34f5f41ffc590f74cf5d6ca599b66",
     "data/news.json": "efedbb9ae81a7a36aae3b8cb3893da42c308bca03b63b903eab0d3bb6c058f32",
     "data/hospitals.json": "78cd5a641b5b143717cc3b7926a7634c9a459f40e7b93b3ecd0f5b829aef8c6f",
     "data/taxi_link.json": "1f43d7ed5034b5c8635a96d80985164561fdb553ad6d5f048a441bc1678e6574",
@@ -1041,7 +1041,7 @@
       "group": "privacy",
       "name": "계산기 입력값을 localStorage에 저장하지 않음",
       "ok": true,
-      "detail": "['kc.guideMode', 'kc.taxiLink', 'kc.blocksManifest', 'kc.noticeVer', 'kc.font', 'kc.contrast', 'kc.townContacts', 'kc.news', 'kc.info', 'kc.hospitals', 'kc.ara', 'kc.tab', 'kc.rules', 'kc.infoVer', 'kc.moneySub']"
+      "detail": "['kc.guideMode', 'kc.taxiLink', 'kc.blocksManifest', 'kc.noticeVer', 'kc.font', 'kc.contrast', 'kc.townContacts', 'kc.info', 'kc.news', 'kc.hospitals', 'kc.ara', 'kc.tab', 'kc.rules', 'kc.infoVer', 'kc.moneySub']"
     },
     {
       "group": "calc-ui",
@@ -1185,7 +1185,7 @@
       "group": "ai-connect",
       "name": "① 피클 선택 → 기기 저장 + 공식 스토어 링크만 표시",
       "ok": true,
-      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T13:12:04.852Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
+      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T13:17:26.343Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
     },
     {
       "group": "ai-connect",
@@ -1629,7 +1629,7 @@
       "group": "v32-ui",
       "name": "콜택시 선택 카드 ①~④ · 특별교통수단 고지 · 3/4 카드 1899-1110 · 5분 알림 · 바우처 +1 · 통화 메모",
       "ok": true,
-      "detail": "special=True inter=True timer={'until': 1797859074351, 'minutes': 5} rides=1 log=1"
+      "detail": "special=True inter=True timer={'until': 1797859395671, 'minutes': 5} rides=1 log=1"
     },
     {
       "group": "v32-ui",
@@ -1695,7 +1695,7 @@
       "group": "v32-ui",
       "name": "아라 '병원 가자' → 저장된 병원으로 목적지 인식 + 콜택시 선택칩",
       "ok": true,
-      "detail": "에만 저장되고, 말하기·읽어주기는 휴대폰 기본 음성 기능을 이용해요. 복지 카드를 누르면 서류·신청처·금액·마감을 쉽게 알려 드려요. ‘로컬 AI가 뭐야?’처럼 물어보셔도 돼요. |  | 병원 가자 | 콜택시 준비 — 여수한국병원 |  | 여수한국병원으로 가는 콜택시를 준비할게요. 저장된 내 병원이에요."
+      "detail": "' |  | 반가워요! 말하기·읽어주기는 휴대폰 기본 음성 기능을 이용해요. 복지 카드를 누르면 서류·신청처·금액·마감을 쉽게 알려 드려요. ‘로컬 AI가 뭐야?’처럼 물어보셔도 돼요. |  | 병원 가자 | 콜택시 준비 — 여수한국병원 |  | 여수한국병원으로 가는 콜택시를 준비할게요. 저장된 내 병원이에요."
     },
     {
       "group": "v32-ui",
@@ -1797,7 +1797,7 @@
       "group": "v33-voice",
       "name": "말한 내용('에너지바우처 마감 언제야?') → 조회는 자동으로 결과 카드+읽어주기(확인 버튼 없음)",
       "ok": true,
-      "detail": "에너지바우처 — 올해 신청은 12월 31일까지 |  | 마감일은 2026년 12월 31일이고, 오늘(2026-12-21) 기준 10일 남았어요. 서두르세요! |  | 일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센"
+      "detail": "에너지바우처 — 올해 신청은 12월 31일까지 |  | 마감일은 2026년 12월 31일이고, 오늘(2026-12-21) 기준 10일 남았어요. 서두르세요! |  | 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요."
     },
     {
       "group": "v33-voice",
@@ -1881,7 +1881,7 @@
       "group": "v32-ui",
       "name": "아라 시트 풀스크린(100dvh·위아래 꽉 참·border-radius 0) + 가이드 기본 접힘(1줄 요약+[펼치기])·본문 스크롤 안",
       "ok": true,
-      "detail": "{'top': 0, 'h': 844, 'vh': 844, 'radius': '0px', 'guideInScroll': True, 'bodyHidden': True, 'toggle': '펼치기', 'exp': 'false', 'guideH': 61, 'logH': 3561}"
+      "detail": "{'top': 0, 'h': 844, 'vh': 844, 'radius': '0px', 'guideInScroll': True, 'bodyHidden': True, 'toggle': '펼치기', 'exp': 'false', 'guideH': 61, 'logH': 3536}"
     },
     {
       "group": "v32-ui",
@@ -1905,7 +1905,7 @@
       "group": "v32-beta",
       "name": "불편한 점 이 기기에 저장(kc.betaFeedback) — 저장만으로는 공유·전송 0",
       "ok": true,
-      "detail": "[{'id': 'bf-1797858806732', 'at': '2026-12-21T13:13:26.732Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
+      "detail": "[{'id': 'bf-1797859128120', 'at': '2026-12-21T13:18:48.120Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
     },
     {
       "group": "v32-beta",
@@ -2083,9 +2083,9 @@
     },
     {
       "group": "v33-brand",
-      "name": "아라 첫 인사(정직한 도우미 소개·과장 로컬 표기 0) + 시트 헤더 정직 표기(휴대폰에만 저장·말하기는 휴대폰 기본 음성 기능)",
+      "name": "아라 첫 인사(정직한 도우미 소개·과장 로컬 표기 0) + 시트 헤더 정직 표기(휴대폰에만 저장·말하기는 휴대폰 음성 기능, 본문 중복 0)",
       "ok": true,
-      "detail": "내 기록은 휴대폰에만 저장 · 말하기·읽어주기는 휴대폰 기본 음성 기능"
+      "detail": "내 기록은 휴대폰에만 저장 · 말하기·읽어주기는 휴대폰 음성 기능"
     },
     {
       "group": "v33-brand",
