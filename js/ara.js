@@ -1,4 +1,4 @@
-/* 콩케어 v3.4.1 — 아라(ARA-01) 로컬 복지 도우미 엔진
+/* 콩케어 v3.6.0 — 아라(ARA-01) 로컬 복지 도우미 엔진 + 대화 흐름 엔진
  * - 신장·투석 환자 전용 AI 에이전트 '아라'. 이 기기 안의 규칙 + 사전지식(data/ara_knowledge.json + data/info.json)으로만 대답합니다.
  * - 외부 LLM·서버 호출 없음. 모르는 것은 지어내지 않고 목록/129를 안내합니다.
  * - 의료 진단·처방·약/수치/물 양 안내는 하지 않습니다(가드레일).
@@ -16,11 +16,18 @@
  *   무조건 1~2문장(≤90자) 핵심만 따뜻한 구어체로 먼저 말하고 자연스럽게 되묻습니다
  *   ("더 자세히 들려드릴까요?", "번호 바로 눌러 드릴까요?"). 사용자가 "응/그래" 하면 남은 본문을
  *   다음 1~2문장으로 이어 말합니다.
+ * - v3.6.0: 일상 대화 흐름(chatFlow) + 대화 직전 3턴 기억(recentTurns) —
+ *   '그러면…'·'글쎄'·'응'·'고마워'·'힘드네' 같은 말꼬리·흐린 말, 일상 안부, 투석 전후 컨디션,
+ *   여수 병원·일자리·콜택시 맥락을 직전 3턴 문맥으로 따뜻하게 받아칩니다(≤120자 1~2문장 + 되묻기).
+ *   의학적 진단·처방·약 용량·투석량/시간/횟수 조절 질문만 따뜻하게 병원 안내로 돌립니다.
+ *   못 알아들은 질문은 resp.shadow=true 로 표시해 익명 1KB 패턴 큐(KongCareShadowQueue)에 모을 수 있게 합니다.
+ *   무료 AI 대화 두뇌(js/ai-brain.js)는 대화 흐름(smalltalk·chatFlow·unknown)일 때만 선택적으로 쓰고,
+ *   꺼져 있거나 실패하면 이 로컬 엔진이 바로 이어 대답합니다.
  */
 (function (root) {
   'use strict';
 
-  var VERSION = '3.5.1';
+  var VERSION = '3.6.0';
   var DAY_MS = 86400000;
 
   function compact(s) {
@@ -57,6 +64,7 @@
      ("더 자세히 들려드릴까요?", "번호 바로 눌러 드릴까요?").
      사용자가 "응/그래" 하고 답하면 남은 본문을 다음 1~2문장으로 이어서 말합니다. */
   var SHORT_MAX = 90;
+  var CHAT_MAX = 120;
   var ASK_MORE = '더 자세히 들려드릴까요?';
   var ASK_TEL = '번호 바로 눌러 드릴까요?';
   var ASK_DONE = '또 궁금한 거 있으세요?';
@@ -244,6 +252,10 @@
     var lead = '', ask = '', kind = tel ? 'tel' : 'detail', noRest = false;
 
     if (intent === 'smalltalk') {
+      lead = authored || paras[0] || '';
+      noRest = true; kind = 'done';
+    } else if (intent === 'chatFlow') {
+      /* v3.6 대화 흐름 — 저자가 쓴 따뜻한 1~2문장 그대로. (번호 되묻기 ASK_TEL 을 붙이지 않습니다) */
       lead = authored || paras[0] || '';
       noRest = true; kind = 'done';
     } else if (intent === 'callName') {
@@ -473,7 +485,8 @@
         links: [],
         chips: [],
         emergency: false,
-        warm: false
+        warm: false,
+        shadow: false
       };
     }
 
@@ -784,11 +797,185 @@
       return r;
     }
 
+    /* ===== v3.6 대화 흐름 확장(chatFlow) — 말꼬리·흐린 말·일상 안부·투석 전후 컨디션·여수 생활을
+       대화 직전 3턴 문맥(recentTurns · lastItemId · lastTopic · lastPlace)으로 이어서 받아칩니다.
+       따뜻한 구어체 1~2문장(≤120자) + 되묻기/공감. 의료 판단은 하지 않고, 위험 신호는 바로 안내합니다. */
+    var CRISIS_RE = /(죽고\s*싶|자살|사라지고\s*싶|죽어\s*버리고\s*싶|살기\s*싫)/;
+    var ALARM_RE = /(어지럽|어지러|토할\s*것|구역질|메스꺼|식은땀|떨려|떨림|근육이\s*당|경련|기운이\s*없|기운\s*없|힘이\s*없|몸이\s*무거|쉽게\s*피곤|피곤해|피곤하|지쳐|지쳤|너무\s*아파|아파요|아프다|쑤셔|머리가\s*아|두통|잠이\s*안\s*와|입맛이\s*없|우울해|외로워|적적해|걱정돼|불안해|힘드네|힘들어|힘들다|힘들고|버거워|벅차|힘에\s*부쳐)/;
+    var FILLER_RE = /^(그러면|그럼|그래서|그래도|그렇다면|글쎄|글쎄요|글쎄다|음+|음\.+|어+|응+|네+|예+|그래+|그렇구나|그렇지|그런가|그려|그랴|그야|맞아|맞아요|알겠어|알겠어요|오케이|좋아|좋아요|괜찮아|괜찮아요|다행이야|다행이에요|아+|아이고|에휴|휴+|몰라|몰라요|모르겠어|모르겠어요|그냥|뭐|뭐지|뭐야|왜|왜요|정말|정말요|진짜|저기|저기요|있잖아|있잖아요|아무튼|참|하아|그게|그거|이거|그건|아\s*그래|아그래|그래그래|응응|어어|네네|거기|거기서|그쪽|그러니까|그니까|하여튼|암튼|그렇겠네|그렇겠어)[\s.!?~…,]*$/;
+    var FILLER_Q_RE = /^(그러면|그럼|그래서|그렇다면|그래도)\s*(어떻게|어떡하지|어떡해|어쩌지|뭐야|뭐지|뭐|왜|언제|어디|얼마|몇\s*시)\??$/;
+    var WEEK_KO = ['일', '월', '화', '수', '목', '금', '토'];
+
+    function chatFlowResponse(q, context, phase) {
+      var raw = String(q == null ? '' : q).trim();
+      var c = compact(raw);
+      if (!c) return null;
+      var ctx = context || {};
+      var recent = Array.isArray(ctx.recentTurns) ? ctx.recentTurns.slice(-3) : [];
+      var itemKey = ctx.lastItemId && itemMap[ctx.lastItemId] ? ctx.lastItemId : (ctx.lastTopic && itemMap[ctx.lastTopic] ? ctx.lastTopic : null);
+      var lastTopic = itemKey || ctx.lastTopic || null;
+      var lastPlace = ctx.lastPlace || '';
+      function make(title, text, callText, chips, topic) {
+        var r = baseResponse('chatFlow', itemKey || null);
+        r.warm = true;
+        r.title = title;
+        r.paragraphs.push(text);
+        r.callReply = callText || text;
+        r.chips = chips || [];
+        if (topic) r.topic = topic;
+        return r;
+      }
+
+      /* ---------- early: 복지 항목 매칭보다 먼저 받아치는 감정·컨디션·일상·병원·일자리 ---------- */
+      if (phase !== 'late') {
+        /* 1) 마음이 많이 힘든 말 — 혼자 견디지 않도록 바로 사람·119로 연결 */
+        if (CRISIS_RE.test(c)) {
+          return make('많이 힘드셨겠어요',
+            '지금 많이 힘드시다면 혼자 견디지 마시고 109(자살예방상담)나 119, 가족에게 바로 알려 주세요. 제가 여기 있을게요.',
+            '많이 힘드셨겠어요. 지금 109나 119에 전화해 보시겠어요?',
+            [chipTel('109 자살예방상담', '109'), chipTel('119 응급', '119')]);
+        }
+
+        /* 2) 투석 전후 컨디션 (힘들다는 말보다 먼저) */
+        if (/(투석)/.test(c) && /(다녀왔|다녀오|갔다\s*와|갔다왔|오고\s*왔|가기\s*싫|가기\s*귀찮|힘들|힘드|전인데|후인데|하기\s*싫|받기\s*싫|끝났|끝나|끝났어|끝났다)/.test(c)) {
+          if (/(가기\s*싫|가기\s*귀찮|힘들|힘드|하기\s*싫|받기\s*싫)/.test(c)) {
+            return make('정말 힘드시죠',
+              '정말 힘드시죠, 매번 투석 가는 길이 쉽지 않으세요. 그래도 잘 버텨 주셔서 고맙다는 말씀 드려요. 지금 어디가 제일 힘드세요?',
+              '정말 힘드시죠, 매번 가는 길이 쉽지 않으세요. 지금 어디가 제일 힘드세요?',
+              [chipAsk('오늘 투석 일정 알려줘')], 'dialysis');
+          }
+          if (/(다녀왔|다녀오|갔다\s*와|갔다왔|오고\s*왔|끝났|끝나|끝났어|끝났다)/.test(c)) {
+            return make('수고 많으셨어요',
+              '수고 많으셨어요, 투석 다녀오시느라 정말 힘드셨겠어요. 지금은 좀 쉬시면서 어떠세요?',
+              '수고 많으셨어요. 지금은 좀 쉬시면서 어떠세요?',
+              [chipAsk('투석 끝나고 택시')], 'dialysis');
+          }
+          return make('투석 전후 컨디션',
+            '투석 전후로는 몸이 예민하기 쉬워요. 오늘 컨디션은 어떠세요? 많이 피곤하시면 푹 쉬세요.',
+            '투석 전후로는 몸이 예민하기 쉬워요. 오늘 컨디션은 어떠세요?',
+            [], 'dialysis');
+        }
+
+        /* 3) 몸이 힘들다는 말 — 진단하지 않고 쉼·병원 연락으로 안내 */
+        if (ALARM_RE.test(c)) {
+          return make('많이 힘드셨겠어요',
+            '그렇게 힘드시면 무리하지 마시고 푹 쉬세요. 증상이 계속되거나 심해지면 투석실·담당 의료진에게 바로 연락해 주세요. 지금은 좀 어떠세요?',
+            '무리하지 마시고 푹 쉬세요. 계속 힘들면 투석실·의료진에게 연락해 주세요. 좀 어떠세요?',
+            [chipTel('119 응급', '119'), chipAsk('오늘 투석 일정 알려줘')]);
+        }
+
+        /* 4) 일상 안부·잡담 확장 */
+        if (/(밥|식사|아침|점심|저녁).{0,6}(먹었|먹어|뭐\s*먹|차렸|했어|드셨|드셨어)/.test(c)) {
+          return make('식사 챙기셨어요',
+            '저는 밥 대신 전기 충전 중이에요! 그쪽은 뭐 드셨어요? 맛있게 드시는 게 제일이에요.',
+            '저는 전기 충전 중이에요! 그쪽은 뭐 드셨어요?', []);
+        }
+        if (/(잘\s*잤|잠은|자고\s*일어|숙면)/.test(c)) {
+          return make('잘 주무셨어요',
+            '네, 푹 잤어요! 잘 주무셨어요? 오늘 개운하세요?',
+            '네, 푹 잤어요! 잘 주무셨어요?', []);
+        }
+        if (/^(지금\s*)?(어디야|어디\s*있어|어디\s*계세요|어디\s*있어요|어디에\s*있어)[\s!?.~]*$/.test(c)) {
+          return make('저는 여기 있어요',
+            '저는 휴대폰 안에 살고 있지요! 지금은 어디 계세요?',
+            '저는 휴대폰 안에 살고 있지요! 지금은 어디 계세요?', []);
+        }
+        if (/(지금\s*)?몇\s*시|무슨\s*요일|오늘\s*며칠|며칠이야|오늘\s*무슨\s*요일/.test(c)) {
+          var hh = today.getHours(), mm = today.getMinutes();
+          var ampm = hh < 12 ? '오전' : '오후';
+          var h12 = hh % 12; if (h12 === 0) h12 = 12;
+          var mm2 = (mm < 10 ? '0' : '') + mm;
+          var wk = WEEK_KO[today.getDay()];
+          var clockText = '지금은 ' + ampm + ' ' + h12 + '시 ' + mm2 + '분이에요. 오늘은 ' + wk + '요일이에요. 무슨 일 보실 거예요?';
+          return make('지금 시각', clockText, '지금은 ' + ampm + ' ' + h12 + '시 ' + mm2 + '분이에요. 오늘은 ' + wk + '요일이에요. 무슨 일 보실 거예요?', []);
+        }
+        if (/^(지금\s*)?뭐\s*(먹을까|먹지|볼까|할까|할까요)[\s!?.~]*$/.test(c)) {
+          return make('같이 생각해 봐요',
+            '같이 생각해 봐요! 오늘은 따뜻한 국이나 부드러운 밥이 생각나세요?',
+            '같이 생각해 봐요! 오늘은 뭐가 드시고 싶으세요?', []);
+        }
+        if (/^(미안|미안해|미안해요|미안합니다|죄송|죄송해요|죄송합니다)/.test(c)) {
+          return make('괜찮아요',
+            '괜찮아요, 전혀 미안하실 일 없어요. 편하게 자주 말 걸어 주세요.',
+            '괜찮아요, 전혀 미안하실 일 없어요. 편하게 말 걸어 주세요.', []);
+        }
+        if (/^(오늘|지금|요즘)\s*(어때|어떠세요|어떠셨어|어떄)[\s!?.~]*$/.test(c)) {
+          return make('오늘 기분은요',
+            '저는 오늘도 컨디션이 좋아요! 그쪽은 오늘 기분이 어떠세요?',
+            '저는 오늘 컨디션이 좋아요. 기분은 어떠세요?', []);
+        }
+        if (/(오늘|지금).{0,6}(뭐\s*했|뭐\s*하셨|뭐하고\s*지냈|어떻게\s*보냈|잘\s*보냈)/.test(c)) {
+          return make('오늘 하루',
+            '저는 오늘도 말씀 기다리고 있었어요! 그쪽은 오늘 하루 어떻게 보내셨어요?',
+            '저는 기다리고 있었어요! 오늘 하루 어떻게 보내셨어요?', []);
+        }
+        if (/(별일\s*없|잘\s*있었|어떻게\s*지내)/.test(c)) {
+          return make('잘 지내고 있어요',
+            '네, 잘 지내고 있어요! 그쪽은 별일 없으셨어요?',
+            '네, 잘 지내고 있어요! 별일 없으셨어요?', []);
+        }
+        if (/^(좋아|좋아요|기분\s*좋아|기분이\s*좋아|기뻐|기뻐요|오늘\s*좋아|기분\s*좋네)$/.test(c)) {
+          return make('다행이에요',
+            '다행이에요, 기분 좋으시다니 저도 좋아요! 오늘 어떤 좋은 일 있으셨어요?',
+            '다행이에요, 기분 좋으시다니 저도 좋아요! 좋은 일 있으셨어요?', []);
+        }
+
+        /* 6) 여수 병원·일자리 맥락 (복지 항목 매칭보다 먼저) */
+        if (/(여수한국병원|한국병원|전남대학교병원|전남대병원)/.test(c) && !/(가자|가줘|까지)/.test(c)) {
+          if (/한국병원/.test(c)) {
+            return make('여수한국병원', '여수한국병원은 여천체육공원길 10(신기동)에 있고, 인공신장실은 061-689-9045예요. 병원 가실 때 콜택시 준비도 도와드릴까요?', '여수한국병원 인공신장실은 061-689-9045예요. 콜택시 준비도 도와드릴까요?', [chipTel('인공신장실 061-689-9045', '061-689-9045'), chipAsk('병원 가자')]);
+          }
+          return make('전남대학교병원', '전남대학교병원은 광주라서 콜택시 예약을 하루 전에 해야 해요. 장기이식센터는 062-220-5094예요. 언제 가실 예정이세요?', '전남대학교병원은 하루 전 예약이 필요해요. 언제 가실 예정이세요?', [chipAsk('전남대병원 가자')]);
+        }
+        if (/(여수|신기동|쌍봉동|소호동).{0,8}(일자리|취업|인턴|공공일자리)|(일자리|취업|인턴).{0,8}(있어|알려|어때|뭐|어디)/.test(c)) {
+          return make('여수시 장애인 일자리',
+            '여수시 장애인 일자리는 돈·복지 탭의 일자리 카드에서 지금 접수 중인 공고와 공식 창구 전화를 볼 수 있어요. 마감이 가까운 공고도 있으니 기간을 꼭 확인해 주세요.',
+            '돈·복지 탭 일자리 카드에서 접수 중인 공고와 창구 전화를 볼 수 있어요. 같이 확인해 드릴까요?',
+            [chipAction('내 자격 계산해 보기', 'open-calc', {})]);
+        }
+        return null;
+      }
+
+      /* ---------- late: 전역 의도(전화·계산·설치 등)가 없다고 판명된 뒤의 말꼬리·흐린 말 ---------- */
+      if (FILLER_RE.test(c) || FILLER_Q_RE.test(c)) {
+        if (itemKey && itemMap[itemKey]) {
+          var it = itemMap[itemKey].info;
+          var ttl = String(it.title || '').split(' — ')[0].split(' - ')[0];
+          var chips5 = standardFollowChips(itemMap[itemKey], null).slice(0, 2);
+          var qText = (ttl.length <= 16 ? ttl + ' 말씀이시죠? ' : '') + '마감·서류·얼마·전화 중에 어떤 걸 더 들려드릴까요?';
+          return make(ttl || '이야기 이어서', '아, ' + ttl + ' 말씀이시죠? 마감·서류·얼마·전화 중에 어떤 걸 더 들려드릴까요?', qText, chips5);
+        }
+        if (lastTopic === 'taxi') {
+          return make('콜택시',
+            '콜택시 얘기 이어서 해 볼게요. 어디로 가시는지 말씀해 주시면 대본을 준비해 드릴게요. 어디로 가세요?',
+            '어디로 가시는지 말씀해 주시면 콜택시 대본을 준비할게요. 어디로 가세요?',
+            [chipAsk('콜택시 알려줘')]);
+        }
+        if (lastTopic === 'destination' && lastPlace) {
+          return make(lastPlace, lastPlace + ' 쪽 얘기였죠. 콜택시 준비를 다시 도와드릴까요? 지금 출발하실 건가요?', lastPlace + ' 얘기였죠. 콜택시 준비 다시 도와드릴까요?', []);
+        }
+        if (lastTopic === 'dialysis') {
+          return make('투석 이야기',
+            '투석 얘기 이어서요. 지금은 좀 어떠세요? 오늘 투석 시간이 궁금하시면 말씀해 주세요.',
+            '투석 얘기 이어서요. 지금은 좀 어떠세요?',
+            [chipAsk('오늘 투석 일정 알려줘'), chipAsk('투석 끝나고 택시')], 'dialysis');
+        }
+        if (recent.length && recent[recent.length - 1] && recent[recent.length - 1].intent === 'smalltalk') {
+          return make('이야기해요', '네, 저 여기 있어요. 오늘 하루는 어떻게 보내고 계세요?', '네, 여기 있어요. 오늘 하루 어떠세요?', []);
+        }
+        return make('이야기해요', '네, 말씀하세요. 오늘 컨디션은 어떠세요? 어디가 불편하시면 편하게 말씀해 주세요.', '네, 말씀하세요. 오늘 컨디션은 어떠세요?', []);
+      }
+
+      return null;
+    }
+
     function fallbackResponse() {
       var r = baseResponse('unknown', null);
       r.warm = true;
+      r.shadow = true;
       r.title = '그건 제가 잘 모르는 내용이에요';
       r.paragraphs.push('그건 제가 잘 모르는 내용이라 지어내지 않을게요. 투석 일정이나 복지, 병원 전화, 콜택시 중에서 물어봐 주세요!');
+      r.paragraphs.push('편하게 이야기해 주시면 제가 아는 선에서 도와드릴게요. 어떤 이야기인지 조금 더 들려주실래요?');
       r.note = '더 자세한 건 129·주민센터에 확인해 주세요. ' + (knowledge.disclaimer || '');
       var picks = ['energy-voucher', 'pension', 'nps-disability', 'yeosu-kidney', 'electricity', 'emergency'];
       r.chips = picks.filter(function (id) { return itemMap[id]; }).slice(0, 5).map(function (id) {
@@ -957,7 +1144,7 @@
       return rc;
     }
 
-    function finalize(resp, context) {
+    function finalize(resp, context, userText) {
       if (!resp) return resp;
       var isFollowDetail = (resp.intent === 'followup-detail' || resp.intent === 'followup-tel' || resp.intent === 'followup-stop');
       if (isFollowDetail) {
@@ -968,6 +1155,12 @@
         resp.pendingDetail = (vr.rest.length || vr.kind === 'tel') ? { chunks: vr.rest || [], index: 0, kind: vr.kind, tel: vr.tel || '' } : null;
       }
       var ctx = context || {};
+      /* v3.6 대화 직전 3턴 기억 — 말꼬리·흐린 말을 문맥으로 이어 받기 위한 최소 기록(기기 안 문맥에만 존재) */
+      if (!Array.isArray(ctx.recentTurns)) ctx.recentTurns = [];
+      if (userText) {
+        ctx.recentTurns.push({ q: String(userText).slice(0, 60), intent: resp.intent || 'unknown', topic: resp.itemId || resp.topic || null });
+        if (ctx.recentTurns.length > 3) ctx.recentTurns = ctx.recentTurns.slice(-3);
+      }
       var isFollow = String(resp.intent || '').indexOf('followup-') === 0;
       if (isFollow) {
         ctx.lastIntent = resp.intent;
@@ -992,6 +1185,8 @@
         lastTel: ctx.lastTel || null,
         lastPlace: ctx.lastPlace || null,
         lastItemId: ctx.lastItemId || null,
+        turns: (ctx.recentTurns || []).length,
+        recentTurns: (ctx.recentTurns || []).map(function (t) { return { q: t.q, intent: t.intent, topic: t.topic }; }),
         pendingDetail: ctx.pendingDetail ? ((ctx.pendingDetail.chunks || []).length - (ctx.pendingDetail.index || 0)) : 0
       };
       return resp;
@@ -1072,7 +1267,7 @@
     function ask(text, ctx) {
       var q = String(text == null ? '' : text).trim();
       var context = ctx || {};
-      function finish(resp) { return finalize(resp, context); }
+      function finish(resp) { return finalize(resp, context, q); }
       if (!q) {
         return finish(globalResponse('help', 'help'));
       }
@@ -1163,6 +1358,10 @@
         }
       }
 
+      // 2.9) v3.6 대화 흐름(early) — 감정·투석 전후 컨디션·일상 안부·여수 병원·일자리를 복지 항목보다 먼저 받아칩니다.
+      var chatEarly = chatFlowResponse(q, context, 'early');
+      if (chatEarly) return finish(chatEarly);
+
       // 3) 복지 항목 매칭
       var match = matchItem(q);
       var newItemId = match.score > 0 ? match.id : null;
@@ -1192,6 +1391,10 @@
           }
         }
       }
+
+      // 5.5) v3.6 대화 흐름(late) — 말꼬리·흐린 말을 대화 직전 3턴 기억(recentTurns)으로 이어 받아칩니다.
+      var chat = chatFlowResponse(q, context, 'late');
+      if (chat) return finish(chat);
 
       // 6) 모르는 질문
       return finish(fallbackResponse());

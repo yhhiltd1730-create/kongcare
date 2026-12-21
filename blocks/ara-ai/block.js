@@ -20,6 +20,11 @@
  *   "더 자세히 들려드릴까요?"·"번호 바로 눌러 드릴까요?"로 되묻고, "응/그래" 하면 다음 1~2문장을 이어 말합니다.
  *   ② 집 PC AI 두뇌 + 1.2배속 사람 목소리(Supertonic 3) 브리지(선택·기본 OFF) — 켰을 때만 1.5초 안에
  *   오디오·공감 응답을 받아 재생하고, 꺼짐·오프라인·타임아웃·실패 시 0ms 추가 지연 없이 로컬 아라로 안전 복귀합니다.
+ * - v3.6.0: ① 무료 AI 대화 두뇌(js/ai-brain.js · Cloudflare Worker 무료 브릿지, 선택·기본 OFF·동의 게이트) —
+ *   일상 수다·흐린 말·못 알아들은 말(smalltalk·chatFlow·unknown)일 때만 2.5초 안에 무료 AI 대화를 받아 오고,
+ *   실패·오프라인·꺼짐이면 확장된 로컬 대화 흐름(3턴 문맥)으로 바로 이어 대답합니다.
+ *   ② 못 알아들은 질문은 개인정보를 가린 익명 1KB 패턴으로만 KongCareShadowQueue(기기 안)에 모읍니다(외부 전송 0).
+ *   ③ 말하기 창(#voiceFull) 하단을 전화 통화 UI 로 교체 — 동그란 전화/말하기 버튼 + 옆에 동그란 ✕(통화 끊기·닫기).
  */
 (function () {
   'use strict';
@@ -161,6 +166,102 @@
         if (voiceBridge && typeof voiceBridge.reset === 'function') { try { voiceBridge.reset(); } catch (e) { /* ignore */ } }
       }
       function resetBridgeHistory() { bridgeHistory = []; }
+      /* ===== v3.6 무료 AI 대화 두뇌 (선택 · 기본 OFF · 동의 게이트 · PII 마스킹 · 실패 시 로컬 즉시) ===== */
+      var AIB_CFG_KEY = 'kc.aiBrain';
+      var AIB_CONSENT_KEY = 'kc.aiBrainConsent';
+      var aiBrain = null;
+      var brainHistory = [];
+      var aiBrainLast = { source: null, reason: '', ms: 0, replyText: '', circuit: 'closed', at: 0, provider: '' };
+
+      function readAiBrainCfg() {
+        try {
+          var o = JSON.parse(api.store(AIB_CFG_KEY) || 'null');
+          if (o && typeof o === 'object') return { enabled: !!o.enabled, url: String(o.url || ''), token: String(o.token || '') };
+        } catch (e) { /* ignore */ }
+        return { enabled: false, url: '', token: '' };
+      }
+      function aiBrainConsentOk() {
+        try { var o = JSON.parse(api.store(AIB_CONSENT_KEY) || 'null'); return !!(o && o.granted === true); } catch (e) { return false; }
+      }
+      function aiBrainActive() {
+        var c = readAiBrainCfg();
+        return !!(c.enabled && c.url && aiBrainConsentOk());
+      }
+      function ensureAiBrain() {
+        if (!window.KongCareAiBrain || typeof window.KongCareAiBrain.create !== 'function') return null;
+        var c = readAiBrainCfg();
+        if (!aiBrain) aiBrain = window.KongCareAiBrain.create({ baseUrl: c.url, token: c.token, enabled: !!c.enabled });
+        else aiBrain.configure({ baseUrl: c.url, token: c.token, enabled: !!c.enabled });
+        return aiBrain;
+      }
+      function resetAiBrainRuntime() {
+        brainHistory = [];
+        aiBrainLast = { source: null, reason: '', ms: 0, replyText: '', circuit: 'closed', at: 0, provider: '' };
+        if (aiBrain && typeof aiBrain.reset === 'function') { try { aiBrain.reset(); } catch (e) { /* ignore */ } }
+      }
+      function pushBrainHistory(u, a) {
+        brainHistory.push({ role: 'user', content: String(u || '').slice(0, 512) });
+        brainHistory.push({ role: 'assistant', content: String(a || '').slice(0, 512) });
+        if (brainHistory.length > 6) brainHistory = brainHistory.slice(-6);
+      }
+      function isConversationalIntent(intent) {
+        return intent === 'smalltalk' || intent === 'chatFlow' || intent === 'unknown';
+      }
+      function enqueueShadow(q, src) {
+        try {
+          if (!window.KongCareShadowQueue || typeof window.KongCareShadowQueue.enqueue !== 'function') return;
+          window.KongCareShadowQueue.enqueue(q, { src: src || 'local' });
+          if (typeof api.emit === 'function') api.emit('shadowqueue:changed', {});
+        } catch (e) { /* ignore */ }
+      }
+      function removeNode(n) { try { if (n && n.parentNode) n.parentNode.removeChild(n); } catch (e) { /* ignore */ } }
+      function appendThinkingBubble() {
+        var bubble = api.el('div', { class: 'bubble b-thinking' }, [api.el('p', { class: 'b-note', text: '잠깐 생각해 보고 있어요…' })]);
+        var msg = api.el('div', { class: 'ara-msg' }, [api.el('span', { class: 'msg-avatar', 'aria-hidden': 'true' }, [api.icon('i-spark', 'ico-sm')]), bubble]);
+        $('#araLog').appendChild(msg);
+        scrollLog();
+        return msg;
+      }
+      function buildBrainResponse(localResp, reply, meta) {
+        var san = (window.KongCareAiBrain && typeof window.KongCareAiBrain.sanitizeReply === 'function')
+          ? window.KongCareAiBrain.sanitizeReply(reply) : { text: String(reply || ''), guard: 'ok' };
+        var txt = (san && san.text) ? san.text : String(reply || '');
+        var lr = localResp || {};
+        return {
+          intent: lr.intent || 'smalltalk', itemId: lr.itemId || null,
+          title: lr.title || '아라', subtitle: '',
+          paragraphs: [txt], bulletLabel: '', bullets: [], money: '', where: '', links: [],
+          note: (san && san.guard && san.guard !== 'ok') ? '진단·처방은 담당 의료진에게 확인해 주세요.' : '무료 AI 두뇌가 함께한 답이에요.',
+          chips: lr.chips || [], emergency: false, warm: false, brain: true, callReply: txt
+        };
+      }
+      /* 대화 흐름(smalltalk·chatFlow·unknown)일 때만 무료 AI 두뇌에 묻고, 실패·꺼짐이면 로컬 응답으로 이어 대답합니다. */
+      function aiBrainTurn(q, localResp, done) {
+        var brain = ensureAiBrain();
+        if (!brain) { done(localResp, 'local', { reason: 'disabled' }); return; }
+        var started = Date.now();
+        brain.ask(q, {
+          history: brainHistory.slice(-6),
+          context: { lastTopic: callCtx.lastTopic || null, lastIntent: callCtx.lastIntent || null }
+        }).then(function (res) {
+          if (res && res.source === 'cloud' && res.reply) {
+            aiBrainLast = { source: 'cloud', reason: '', ms: Date.now() - started, replyText: res.reply, circuit: res.circuit || 'closed', at: Date.now(), provider: res.provider || '' };
+            pushBrainHistory(q, res.reply);
+            var out = buildBrainResponse(localResp, res.reply, res);
+            localizeResp(out);
+            done(out, 'cloud', res);
+            return;
+          }
+          aiBrainLast = { source: 'local', reason: (res && res.reason) || 'error', ms: Date.now() - started, replyText: '', circuit: (res && res.circuit) || 'closed', at: Date.now(), provider: '' };
+          if (localResp && localResp.intent === 'unknown') enqueueShadow(q, 'brain-fallback');
+          done(localResp, 'local', res || { reason: 'error' });
+        });
+      }
+      function appendBrainVfText(text) {
+        var box = document.getElementById('vfResult'); if (!box || !text) return;
+        box.appendChild(api.el('p', { class: 'vf-res-bridge', text: '✨ 무료 AI 두뇌: ' + text }));
+        if (box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
+      }
       function stopBridgeAudio() {
         try {
           if (bridgeAudioEl) { bridgeAudioEl.onended = null; bridgeAudioEl.onerror = null; if (bridgeAudioEl.pause) bridgeAudioEl.pause(); }
@@ -209,6 +310,32 @@
         var localShort = callReplyText(resp);
         var bridge = bridgeActive() ? ensureBridge() : null;
         if (!bridge) {
+          /* v3.6: 집 PC 브리지가 꺼져 있어도 무료 AI 대화 두뇌가 켜져 있으면 대화 흐름만 무료 AI로 받아 옵니다. */
+          if (resp && isConversationalIntent(resp.intent) && aiBrainActive() && ensureAiBrain()) {
+            var ab = ensureAiBrain();
+            var tb = Date.now();
+            ab.ask(q, {
+              history: brainHistory.slice(-6),
+              context: { lastTopic: callCtx.lastTopic || null, lastIntent: callCtx.lastIntent || null }
+            }).then(function (bres) {
+              if (bres && bres.source === 'cloud' && bres.reply) {
+                aiBrainLast = { source: 'cloud', reason: '', ms: Date.now() - tb, replyText: bres.reply, circuit: bres.circuit || 'closed', at: Date.now(), provider: bres.provider || '' };
+                pushBrainHistory(q, bres.reply);
+                if (mode === 'vf') { appendBrainVfText(bres.reply); speakVf(bres.reply); return; }
+                appendVoiceNotice('✨ 무료 AI 두뇌: ' + bres.reply);
+                var okb = speakResponse({ callReply: bres.reply, intent: 'chatFlow' }, onDone);
+                if (!okb && typeof onDone === 'function') onDone();
+                return;
+              }
+              aiBrainLast = { source: 'local', reason: (bres && bres.reason) || 'error', ms: Date.now() - tb, replyText: localShort, circuit: (bres && bres.circuit) || 'closed', at: Date.now(), provider: '' };
+              if (resp && resp.intent === 'unknown') enqueueShadow(q, 'brain-fallback');
+              if (mode === 'vf') { speakVf(localShort); return; }
+              var spoke1 = speakResponse(resp, onDone);
+              if (!spoke1 && typeof onDone === 'function') onDone();
+            });
+            return;
+          }
+          if (resp && resp.intent === 'unknown') enqueueShadow(q, 'voice'); /* 무료 AI 꺼짐·비활성 → 로컬 폴백일 때만 익명 큐 적재 */
           bridgeLast = { source: 'local', reason: 'disabled', ms: 0, replyText: localShort, circuit: 'closed', at: Date.now(), engines: null };
           if (mode === 'vf') { speakVf(localShort); return; }
           var spoke0 = speakResponse(resp, onDone);
@@ -841,9 +968,13 @@
         if (eq) eq.classList.toggle('listening', !!listening);
         var tg = vfEl('vfToggle');
         if (tg) {
+          var lab = listening ? '말하기 멈추기' : '말하기 시작';
           tg.classList.toggle('listening', !!listening);
           tg.setAttribute('aria-pressed', listening ? 'true' : 'false');
-          tg.textContent = listening ? '말하기 멈추기' : '말하기 시작';
+          tg.setAttribute('aria-label', listening ? '듣는 중 — 말하기 멈추기' : '말하기 시작');
+          tg.setAttribute('title', listening ? '듣는 중 — 말하기 멈추기' : '말하기 시작');
+          var lsp = vfEl('vfToggleLabel');
+          if (lsp) lsp.textContent = lab;
         }
       }
       function setVfPrompt(text) { var h = vfEl('vfHeard'); if (h) h.textContent = text || ''; }
@@ -1349,11 +1480,29 @@
         }
         if (!engine) initEngine();
         if (!engine) { api.toast('아라를 준비하고 있어요.'); return null; }
-        appendUserBubble(q);
         callCtx.lastItemId = lastItemId || callCtx.lastItemId || null;
         var resp = engine.ask(q, callCtx);
         localizeResp(resp);
         if (resp.itemId) { lastItemId = resp.itemId; callCtx.lastItemId = resp.itemId; }
+        /* v3.6: 글 대화에서 대화 흐름(smalltalk·chatFlow·unknown)이고 무료 AI 두뇌가 켜져 있으면
+           무료 AI 답을 먼저 시도하고, 실패하면 이미 계산해 둔 로컬 응답을 그대로 보여 줍니다. */
+        if (!(opts && opts.viaVoice) && aiBrainActive() && isConversationalIntent(resp.intent)) {
+          appendUserBubble(q);
+          var thinkNode = appendThinkingBubble();
+          if (typeof api.emit === 'function') api.emit('ara:opened', { itemId: resp.itemId || null, consent: null });
+          aiBrainTurn(q, resp, function (outResp, source, meta) {
+            removeNode(thinkNode);
+            if (source !== 'cloud' && resp.intent === 'unknown' && !(meta && meta.reason === 'disabled')) {
+              /* aiBrainTurn 이 이미 큐에 넣었으므로 중복 방지 */
+            }
+            appendAraBubble(outResp);
+            setChips(outResp.chips || []);
+            scrollLog();
+          });
+          return resp;
+        }
+        if (resp.intent === 'unknown' && !(opts && opts.viaVoice)) enqueueShadow(q, 'local'); /* 음성은 voiceTurn 이 폴백일 때만 적재 */
+        appendUserBubble(q);
         appendAraBubble(resp);
         setChips(resp.chips || []);
         if (typeof api.emit === 'function') {
@@ -1522,6 +1671,7 @@
       api.on('data:changed', function () { initEngine(); });
       api.on('assistant:renamed', function () { initEngine(); updateVoiceUI(voiceListening); });
       api.on('voicebridge:changed', function () { resetBridgeRuntime(); if (bridgeActive()) ensureBridge(); });
+      api.on('aiBrain:changed', function () { resetAiBrainRuntime(); if (aiBrainActive()) ensureAiBrain(); });
       initEngine();
 
       return {
@@ -1563,6 +1713,13 @@
           return { active: bridgeActive(), last: bridgeLast, circuit: st ? st.circuit : 'closed', failures: st ? st.failures : 0, lastStatus: bridgeLastStatus };
         },
         resetBridge: function () { resetBridgeRuntime(); },
+        getAiBrainState: function () {
+          var st = null; try { st = aiBrain && aiBrain.getState ? aiBrain.getState() : null; } catch (e) { st = null; }
+          var sq = (window.KongCareShadowQueue && typeof window.KongCareShadowQueue.stats === 'function') ? window.KongCareShadowQueue.stats() : null;
+          return { active: aiBrainActive(), last: aiBrainLast, circuit: st ? st.circuit : 'closed', failures: st ? st.failures : 0, shadow: sq };
+        },
+        resetAiBrain: function () { resetAiBrainRuntime(); },
+        getBrainHistory: function () { return brainHistory.slice(); },
         recoverVoiceOnResume: recoverVoiceOnResume,
         stopRec: stopRec,
         callReplyOf: function (resp) { return callReplyText(resp); }

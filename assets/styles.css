@@ -1887,8 +1887,8 @@ body.vf-open .appbar, body.vf-open .tabbar, body.vf-open .ara-dock, body.vf-open
   0%,100%{ transform:scaleY(.26); }
   50%{ transform:scaleY(.56); }
 }
-/* 하단 멈추기/닫기 버튼 — 터치 56dp(3.5rem) 이상 · 대비 7:1+ 유지 */
-.vf-toggle.listening{ background:#124a58; color:#f4fbf9; border-color:rgba(143,227,208,.75); box-shadow:0 0 0 3px rgba(143,227,208,.16); }
+/* 하단 전화 통화 버튼(v3.6) — 터치 56dp 이상 · 대비 7:1+ 유지 */
+.vf-toggle.listening{ background:#e6c77a; color:#0a2320; }
 @media (prefers-reduced-motion:reduce){
   .kc-critter .kc-critter-svg, .kc-critter .kc-head, .kc-critter .kc-eye, .kc-critter .kc-mouth,
   .kc-critter-wave, .kc-critter-wave::after{ animation:none !important; }
@@ -1905,9 +1905,19 @@ body.vf-open .appbar, body.vf-open .tabbar, body.vf-open .ara-dock, body.vf-open
 .vf-res-warm{ margin:.45rem 0 0; font-size:.86rem; font-weight:700; color:#e6c77a; }
 .vf-hint{ margin:.45rem 0; font-size:.84rem; font-weight:700; color:#e6c77a; }
 .vf-confirm{ width:100%; min-height:3.6rem; font-size:1.02rem; font-weight:900; background:#e6c77a; color:#0a2320; border:1px solid #f0d797; display:flex; align-items:center; justify-content:center; }
-.vf-actions{ display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
-.vf-actions .btn{ min-height:3.5rem; font-size:1rem; font-weight:900; }
+/* v3.6 전화 통화 UI — 하단 중앙 동그란 전화/말하기 버튼 + 옆에 동그란 ✕(통화 끊기·창 닫기) 버튼 */
+.vf-actions.vf-callbar{ display:flex; justify-content:center; align-items:center; gap:1.15rem; padding:.25rem 0 calc(env(safe-area-inset-bottom, 0px)); }
+.vf-call-btn{ width:5.2rem; height:5.2rem; min-width:56px; min-height:56px; border-radius:50%; border:0; background:#f4fbf9; color:#0b3a44; display:grid; place-items:center; cursor:pointer; box-shadow:0 8px 20px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.8); }
+.vf-call-btn .ico{ width:2.3rem; height:2.3rem; }
+.vf-call-btn.listening{ background:#e6c77a; color:#0a2320; box-shadow:0 0 0 6px rgba(230,199,122,.22), 0 8px 20px rgba(0,0,0,.28); }
+.vf-hang-btn{ width:4rem; height:4rem; min-width:56px; min-height:56px; border-radius:50%; border:0; background:#a81f18; color:#ffffff; display:grid; place-items:center; cursor:pointer; box-shadow:0 8px 18px rgba(0,0,0,.28); }
+.vf-hang-btn .ico{ width:1.9rem; height:1.9rem; }
+.vf-call-btn:focus-visible, .vf-hang-btn:focus-visible{ outline:3px solid #8fe3d0; outline-offset:3px; }
 .voice-full .btn.ghost{ background:rgba(255,255,255,.08); color:#e8f6f2; border-color:rgba(143,227,208,.35); }
+.sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.ai-brain-box{ margin-top:.9rem; }
+.shadow-queue{ margin-top:.6rem; padding-top:.5rem; border-top:1px dashed rgba(11,74,99,.18); }
+.shadow-queue .small{ font-size:.86rem; font-weight:700; }
 
 /* ===== v3.4 [피클 비서에게 바로 부탁하기] 카드 (#61374) ===== */
 .pickle-cta{

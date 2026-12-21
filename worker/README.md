@@ -1,0 +1,45 @@
+# 콩케어 무료 AI 대화 두뇌 — Cloudflare Worker 브릿지
+
+`worker/kongcare-ai-worker.js` **1개 파일**로 바로 배포하는 무료 AI 브릿지입니다.
+Gemini / NVIDIA NIM / Mistral 무료 티어를 순서대로 시도하고, 모두 실패하면 앱의 로컬 아라가 대신 답합니다.
+
+## 배포 (유료 0원)
+
+```bash
+npm i -g wrangler
+wrangler login
+wrangler deploy worker/kongcare-ai-worker.js --name kongcare-ai --compatibility-date 2026-12-01
+wrangler secret put GEMINI_API_KEY     # 무료 키: https://aistudio.google.com/apikey
+wrangler secret put NVIDIA_API_KEY     # 선택(무료): https://build.nvidia.com
+wrangler secret put MISTRAL_API_KEY    # 선택(무료): https://console.mistral.ai
+wrangler secret put BRIDGE_TOKEN       # 선택: 앱 설정의 '브리지 토큰'과 같은 값을 적으면 그 값이 없는 요청을 막아요.
+```
+
+배포 후 나오는 주소(예: `https://kongcare-ai.<하위도메인>.workers.dev`)를 콩케어
+**내 설정 → 비서 이름·목소리 → 아라 무료 AI 대화 두뇌 (선택)** 에 넣고 `[연결 테스트]` → `[저장]`을 누릅니다.
+(켜는 순간 외부 전송 동의 창이 한 번 뜨고, 허락해야만 켜져요.)
+
+## 선택 설정 (환경 변수)
+
+| 이름 | 기본값 | 뜻 |
+|---|---|---|
+| `PROVIDER_ORDER` | `gemini,nvidia,mistral` | 무료 AI를 시도할 순서 |
+| `GEMINI_MODEL` | `gemini-flash-lite-latest` | Gemini 무료 모델 |
+| `NVIDIA_MODEL` | `poolside/laguna-xs-2.1` | NVIDIA NIM 무료 모델 |
+| `MISTRAL_MODEL` | `mistral-small-latest` | Mistral 무료 모델 |
+| `BRIDGE_TOKEN` | (없음) | 설정하면 `Authorization: Bearer <토큰>` 필수 |
+| `ALLOWED_ORIGINS` | `*` | 허용할 웹 출처(쉼표 구분). 예: `https://kongcare.vercel.app` |
+| `RATE_LIMIT_PER_MIN` | `30` | IP당 분당 요청 상한 |
+
+## 계약 (앱과 1:1)
+
+- `GET /health` → `{ ok, name, version, providers, maxChars, masked }`
+- `POST /chat` ← `{ text, history:[{role,content}], context:{lastTopic,lastIntent} }` (요청 본문 **≤1024바이트**)
+- → `{ ok:true, reply, provider, model, ms, safety }` (reply ≤120자, 1~2문장, 한국어)
+
+## 안전
+
+- 받은 요청은 **저장·로깅하지 않습니다**(stateless).
+- 클라이언트가 이름·전화번호·주소·주민번호를 `[이름]`·`[전화번호]`·`[주소]`·`[주민번호]`로 가린 뒤 보내고, 워커에서도 한 번 더 가립니다.
+- 진단·처방·약 용량·투석량/시간/횟수 조절·수치 판정 질문은 상류 AI를 부르지 않고 `"그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요."`로 답합니다.
+- 응급 증상은 `"지금 바로 119에 전화하세요."`로 답합니다.

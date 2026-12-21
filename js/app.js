@@ -1,4 +1,4 @@
-/* 콩케어 플러스 v3.5.1 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
+/* 콩케어 플러스 v3.6.0 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
  * - 의존성 없는 Vanilla JS. 모든 텍스트는 textContent 로만 그립니다.
  * - 자가계산기 입력값은 저장하지 않습니다.
  * - v3.4.0: [피클 비서에게 바로 부탁하기] 원터치 연동(문구 복사 → pickle:// → 1.2초 뒤 안내 시트),
@@ -12,7 +12,7 @@
   var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
   var FAMILY_URL = INSTALL_URL + '&role=family';
   var VERSION_URL = 'version.json';
-  var APP_VERSION = '3.5.1';
+  var APP_VERSION = '3.6.0';
   /* v3.3.1: 3.3.0에서 이미 본 3줄 고지는 패치 업로드 때 다시 띄우지 않습니다 */
   var NOTICE_VERSION = '3.3.0';
   var CHROME_INTENT_URL = 'intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end';
@@ -27,7 +27,8 @@
     guideAuto: 'kc.guideAuto', guideMode: 'kc.guideMode', guideFold: 'kc.guideFold',
     betaFeedback: 'kc.betaFeedback', assistantName: 'kc.assistantName',
     noticeVer: 'kc.noticeVer', voicePreset: 'kc.voicePreset', todayCheck: 'kc.todayCheck', moneySub: 'kc.moneySub',
-    voiceBridge: 'kc.voiceBridge', bridgeConsent: 'kc.bridgeConsent'
+    voiceBridge: 'kc.voiceBridge', bridgeConsent: 'kc.bridgeConsent',
+    aiBrain: 'kc.aiBrain', aiBrainConsent: 'kc.aiBrainConsent'
   };
   /* v3.3: 하단 5탭 — 오늘 · 돈·복지 · 콜·외출 · 병원·약 · 내 설정 (+ 탭 밖 가족 화면) */
   var TAB_ORDER = ['home', 'money', 'go', 'hospital', 'settings', 'family'];
@@ -3260,6 +3261,162 @@
     });
   }
 
+  /* ===== v3.6: 아라 무료 AI 대화 두뇌 (선택 · 기본 OFF · 외부 전송 동의 게이트 · PII 마스킹) =====
+     - 켜지 않으면 지금처럼 로컬 아라만 씁니다(외부 전송 0).
+     - 처음 켤 때는 반드시 '무료 AI로 질문을 보내도 될까요?' 동의 창을 거칩니다.
+     - 보내기 전에 이름·전화번호·주소·주민번호를 [이름]·[전화번호]·[주소]·[주민번호]로 가린
+       ≤1KB 패킷(질문 + 최근 대화 3턴)만 내가 적은 주소로 보냅니다. */
+  function readAiBrainConfig() {
+    try {
+      var o = JSON.parse(store(LS.aiBrain) || 'null');
+      if (o && typeof o === 'object') return { enabled: !!o.enabled, url: String(o.url || ''), token: String(o.token || '') };
+    } catch (e) { /* ignore */ }
+    return { enabled: false, url: '', token: '' };
+  }
+  function saveAiBrainConfig(cfg) {
+    store(LS.aiBrain, JSON.stringify({ enabled: !!cfg.enabled, url: String(cfg.url || ''), token: String(cfg.token || '') }));
+  }
+  function hasAiBrainConsent() {
+    try { var o = JSON.parse(store(LS.aiBrainConsent) || 'null'); return !!(o && o.granted === true); } catch (e) { return false; }
+  }
+  function normalizeAiBrainUrl(raw) {
+    var u = String(raw || '').trim();
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    return u.replace(/\/+$/, '');
+  }
+  function setAiBrainMsg(text) { var m = $('#aiBrainMsg'); if (m) m.textContent = text || ''; }
+  function renderShadowQueueInfo() {
+    var el = $('#shadowQueueInfo');
+    if (!el) return;
+    if (window.KongCareShadowQueue && typeof window.KongCareShadowQueue.stats === 'function') {
+      var st = window.KongCareShadowQueue.stats();
+      el.textContent = '익명 질문 패턴 ' + st.count + '개 · ' + st.bytes + '바이트(1KB 이하) · 개인정보 0 · 외부 전송 안 함';
+    } else {
+      el.textContent = '익명 질문 패턴 0개 · 0바이트(1KB 이하) · 개인정보 0 · 외부 전송 안 함';
+    }
+  }
+  function renderAiBrainSettings() {
+    var cfg = readAiBrainConfig();
+    var tg = $('#aiBrainToggle'), url = $('#setAiBrainUrl'), tok = $('#setAiBrainToken'), warn = $('#aiBrainWarn'), msg = $('#aiBrainMsg');
+    if (tg) tg.checked = !!cfg.enabled;
+    if (url && document.activeElement !== url && !url.value) url.value = cfg.url || '';
+    if (tok && document.activeElement !== tok && !tok.value) tok.value = cfg.token || '';
+    var u = normalizeAiBrainUrl((url && url.value) || cfg.url || '');
+    if (warn) {
+      if (u && isMixedContentBlocked(u)) {
+        warn.hidden = false;
+        warn.textContent = 'HTTPS 화면에서는 http:// 주소를 브라우저가 막아요(혼합 콘텐츠). https:// Worker 주소를 넣어 주세요. http://localhost는 이 기기에서만 열려요.';
+      } else { warn.hidden = true; warn.textContent = ''; }
+    }
+    if (msg && !msg.textContent) msg.textContent = cfg.enabled ? '무료 AI 두뇌 켜짐 — 일상 대화가 더 자연스러워져요' : '기본 꺼짐 — 휴대폰 안의 로컬 아라만 써요';
+    renderShadowQueueInfo();
+  }
+  function applyAiBrainConfig(patch) {
+    var cfg = readAiBrainConfig();
+    if (patch) for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) cfg[k] = patch[k];
+    saveAiBrainConfig(cfg);
+    if (window.KongCareCore && typeof KongCareCore.emit === 'function') KongCareCore.emit('aiBrain:changed', { enabled: !!cfg.enabled });
+    return cfg;
+  }
+  function aiBrainConsentSheet() {
+    var nodes = [
+      el('p', { class: 'small', text: '무료 AI 대화 두뇌를 켜면 질문(최대 512자)과 최근 대화 3턴이 내가 적은 무료 AI 주소(Cloudflare Worker 또는 집 PC)로만 전송돼요. 이름·전화번호·주소·주민번호는 보내기 전에 [이름]·[전화번호]·[주소]·[주민번호]로 가려요.' }),
+      el('p', { class: 'small', text: '켜지 않거나 2.5초 안에 답이 없으면 지금처럼 휴대폰 안의 로컬 아라가 바로 이어 대답해요. 진단·처방·투석량 조절 질문은 보내지 않습니다.' }),
+      el('div', { class: 'btn-row' }, [
+        el('button', { type: 'button', class: 'btn', id: 'aiBrainConsentAllow' }, ['네, 무료 AI로 보낼게요']),
+        el('button', { type: 'button', class: 'btn ghost', id: 'aiBrainConsentDeny' }, ['아니요, 휴대폰 안 아라만 쓸게요'])
+      ])
+    ];
+    openSheet('무료 AI로 질문을 보내도 될까요?', nodes, 'ai-brain-consent');
+    var allow = $('#aiBrainConsentAllow'), deny = $('#aiBrainConsentDeny');
+    if (allow) allow.addEventListener('click', function () {
+      store(LS.aiBrainConsent, JSON.stringify({ granted: true, at: new Date().toISOString() }));
+      var url = normalizeAiBrainUrl((($('#setAiBrainUrl') || {}).value) || '');
+      applyAiBrainConfig({ enabled: true, url: url, token: ((($('#setAiBrainToken') || {}).value) || '').trim() });
+      closeSheet();
+      var tg = $('#aiBrainToggle'); if (tg) tg.checked = true;
+      setAiBrainMsg('무료 AI 두뇌를 켰어요 — 주소를 확인하고 [연결 테스트]를 눌러 보세요');
+      renderAiBrainSettings();
+      toast('무료 AI 대화 두뇌를 켰어요');
+    });
+    if (deny) deny.addEventListener('click', function () {
+      closeSheet();
+      var tg = $('#aiBrainToggle'); if (tg) tg.checked = false;
+      setAiBrainMsg('괜찮아요 — 이 휴대폰 안의 로컬 아라만 써요');
+      renderAiBrainSettings();
+    });
+  }
+  function onAiBrainToggle() {
+    var tg = $('#aiBrainToggle');
+    if (!tg) return;
+    var url = normalizeAiBrainUrl((($('#setAiBrainUrl') || {}).value) || '');
+    var tok = ((($('#setAiBrainToken') || {}).value) || '').trim();
+    if (tg.checked) {
+      if (!hasAiBrainConsent()) { tg.checked = false; aiBrainConsentSheet(); return; }
+      if (!url) { tg.checked = false; setAiBrainMsg('무료 AI 브릿지 주소를 먼저 적어 주세요'); return; }
+      applyAiBrainConfig({ enabled: true, url: url, token: tok });
+      renderAiBrainSettings();
+      setAiBrainMsg('무료 AI 두뇌를 켰어요 — [연결 테스트]로 확인해 보세요');
+      toast('무료 AI 대화 두뇌를 켰어요');
+    } else {
+      applyAiBrainConfig({ enabled: false });
+      renderAiBrainSettings();
+      setAiBrainMsg('무료 AI 두뇌를 껐어요 — 휴대폰 안의 로컬 아라만 써요');
+      toast('무료 AI 두뇌를 껐어요');
+    }
+  }
+  function onAiBrainSave() {
+    var url = normalizeAiBrainUrl((($('#setAiBrainUrl') || {}).value) || '');
+    var tok = ((($('#setAiBrainToken') || {}).value) || '').trim();
+    var tg = $('#aiBrainToggle');
+    var wantOn = tg ? !!tg.checked : false;
+    if (!url) { setAiBrainMsg('무료 AI 브릿지 주소를 적어 주세요(예: https://kongcare-ai.내하위도메인.workers.dev)'); return; }
+    if (!/^https?:\/\//i.test(url)) { setAiBrainMsg('주소는 http:// 또는 https://로 시작해야 해요'); return; }
+    if (wantOn && !hasAiBrainConsent()) {
+      saveAiBrainConfig({ enabled: false, url: url, token: tok });
+      renderAiBrainSettings();
+      aiBrainConsentSheet();
+      return;
+    }
+    applyAiBrainConfig({ enabled: wantOn, url: url, token: tok });
+    renderAiBrainSettings();
+    setAiBrainMsg('무료 AI 설정을 저장했어요' + (isMixedContentBlocked(url) ? ' — HTTPS 화면에서는 이 http 주소가 막혀요' : ''));
+    toast('무료 AI 설정을 저장했어요');
+  }
+  function onAiBrainTest() {
+    var url = normalizeAiBrainUrl((($('#setAiBrainUrl') || {}).value) || readAiBrainConfig().url || '');
+    var tok = ((($('#setAiBrainToken') || {}).value) || '').trim();
+    if (!url) { setAiBrainMsg('무료 AI 브릿지 주소를 먼저 적어 주세요'); return; }
+    if (isMixedContentBlocked(url)) { setAiBrainMsg('HTTPS 화면에서는 http:// 주소가 막혀요. https:// Worker 주소를 넣어 주세요.'); return; }
+    setAiBrainMsg('연결을 확인하고 있어요…');
+    var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) { /* ignore */ } }, 1500) : null;
+    var headers = {};
+    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+    var opts = { method: 'GET', headers: headers };
+    if (ctrl) opts.signal = ctrl.signal;
+    var started = Date.now();
+    fetch(url + '/health', opts).then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+    }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok || !r.data || r.data.ok !== true) { setAiBrainMsg('응답이 이상해요 — 로컬 아라로 안전하게 이어가요'); return; }
+      var d = r.data;
+      var provs = Array.isArray(d.providers) && d.providers.length ? d.providers.join('·') : '대기';
+      setAiBrainMsg('연결됐어요 · 무료 AI 두뇌 ' + provs + ' · v' + (d.version || '-') + ' · ' + (Date.now() - started) + 'ms');
+      toast('무료 AI 브릿지에 연결됐어요');
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      setAiBrainMsg('연결되지 않아요 — 꺼져 있으면 말하기·대화는 로컬 아라로 안전하게 이어가요');
+    });
+  }
+  function onShadowQueueClear() {
+    if (window.KongCareShadowQueue && typeof window.KongCareShadowQueue.clear === 'function') window.KongCareShadowQueue.clear();
+    renderShadowQueueInfo();
+    toast('익명 질문 패턴을 비웠어요');
+  }
+
   /* ===== v3.3: 내 설정 (초기 세팅 · 목소리 · 이용 안내 뒤창) ===== */
   var setDaysSel = [];
   function renderSetupForm() {
@@ -3318,6 +3475,7 @@
     renderSetupForm();
     renderVoiceSettings();
     renderBridgeSettings();
+    renderAiBrainSettings();
   }
   function openGuideInfoSheet() {
     var checked = (state.info && state.info.meta && state.info.meta.checkedAt) || '-';
@@ -3525,6 +3683,20 @@
     if (bridgeTest) bridgeTest.addEventListener('click', onBridgeTest);
     var bridgeUrl = $('#setBridgeUrl');
     if (bridgeUrl) bridgeUrl.addEventListener('input', renderBridgeSettings);
+    /* v3.6 무료 AI 대화 두뇌 설정 */
+    var aiBrainToggle = $('#aiBrainToggle');
+    if (aiBrainToggle) aiBrainToggle.addEventListener('change', onAiBrainToggle);
+    var aiBrainSave = $('#aiBrainSaveBtn');
+    if (aiBrainSave) aiBrainSave.addEventListener('click', onAiBrainSave);
+    var aiBrainTest = $('#aiBrainTestBtn');
+    if (aiBrainTest) aiBrainTest.addEventListener('click', onAiBrainTest);
+    var aiBrainUrl = $('#setAiBrainUrl');
+    if (aiBrainUrl) aiBrainUrl.addEventListener('input', renderAiBrainSettings);
+    var shadowClear = $('#shadowQueueClearBtn');
+    if (shadowClear) shadowClear.addEventListener('click', onShadowQueueClear);
+    if (window.KongCareCore && typeof KongCareCore.on === 'function') {
+      KongCareCore.on('shadowqueue:changed', renderShadowQueueInfo);
+    }
     var openGuideInfo = $('#openGuideInfoBtn');
     if (openGuideInfo) openGuideInfo.addEventListener('click', openGuideInfoSheet);
     var setInstall = $('#setInstallBtn');

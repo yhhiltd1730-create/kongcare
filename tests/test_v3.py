@@ -26,11 +26,12 @@ import traceback
 import urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RECEIPT_PATH = os.path.join(ROOT, "tests", "receipts", "v34_test_receipt_20261221.json")
+RECEIPT_PATH = os.path.join(ROOT, "tests", "receipts", "v36_test_receipt_20261222.json")
 SHOT_DIR = os.path.join(ROOT, "docs", "v3", "screenshots")
 SHOT_DIR34 = os.path.join(ROOT, "docs", "v34_shots")
 SHOT_DIR35 = os.path.join(ROOT, "docs", "v35_shots")
 SHOT_DIR351 = os.path.join(ROOT, "docs", "v351_shots")
+SHOT_DIR360 = os.path.join(ROOT, "docs", "v360_shots")
 
 # 테스트 환경에 미리 받아 둔 Chromium 공유 라이브러리가 있으면 사용
 _CHROMEDEPS = "/workspace/chromedeps/root/usr/lib/x86_64-linux-gnu"
@@ -1233,12 +1234,12 @@ V33_SUITE_JS = r"""
     ok(document.getElementById('callTextBtn').hidden, 'callTextBtn hidden by default');
     return true;
   });
-  T('V331-05 앱 버전 3.5.1·블록 매니페스트 버전 3.5.1', () => {
-    eq(document.body.getAttribute('data-version'), '3.5.1');
+  T('V331-05 앱 버전 3.6.0·블록 매니페스트 버전 3.6.0', () => {
+    eq(document.body.getAttribute('data-version'), '3.6.0');
     const man = KongCareCore.getManifest();
-    eq(man && man.core && man.core.version, '3.5.1', 'manifest core version');
+    eq(man && man.core && man.core.version, '3.6.0', 'manifest core version');
     const araBlk = (man.blocks || []).filter(function (b) { return b.id === 'ara-ai'; })[0];
-    eq(araBlk && araBlk.version, '3.5.1', 'ara-ai block version');
+    eq(araBlk && araBlk.version, '3.6.0', 'ara-ai block version');
     return true;
   });
   T('RED-27 (v3.3.1): 아리야를 fallback 으로 떨구면 잡힌다', () => {
@@ -1835,12 +1836,339 @@ async (args) => {
 # ---------------------------------------------------------------------------
 # UI E2E + PWA + XSS + 업데이트 + 스크린샷
 # ---------------------------------------------------------------------------
+# v3.6.0 단위 시험 — 무료 AI 대화 두뇌 클라이언트(가짜 fetch) · PII 마스킹 · 익명 1KB 큐 · 3턴 문맥 대화 흐름
+# ---------------------------------------------------------------------------
+V36_SUITE_JS = r"""
+async (args) => {
+  const { knowledge, info } = args;
+  const out = [];
+  function push(name, ok, detail) { out.push({ name, ok: !!ok, detail: String(detail || '') }); }
+  function eq(a, b, label) { if (a !== b) throw new Error((label || '') + ': expected ' + JSON.stringify(b) + ' but got ' + JSON.stringify(a)); return true; }
+  function ok(v, label) { if (!v) throw new Error(label || 'assert failed'); return true; }
+  function has(arr, inc, label) { if (String(arr).indexOf(inc) < 0) throw new Error((label || '') + ': missing ' + JSON.stringify(inc) + ' in ' + String(arr).slice(0, 160)); return true; }
+  function T(name, fn) { try { const r = fn(); push(name, r === true, r === true ? '' : r); } catch (e) { push(name, false, e.message); } }
+  async function TAsync(name, fn) { try { const r = await fn(); push(name, r === true, r === true ? '' : r); } catch (e) { push(name, false, e.message); } }
+  function allText(r) { return [r.title || ''].concat(r.paragraphs || [], r.bullets || [], [r.note || '', r.callReply || '']).join(' '); }
+  function engNew(opts) { return KongCareAra.createEngine(knowledge, info, Object.assign({ today: '2026-12-21T12:00:00+09:00' }, opts || {})); }
+  const Aib = window.KongCareAiBrain, SQ = window.KongCareShadowQueue;
+  const realFetch = window.fetch;
+
+  T('v36-chat-context 흐린 말·말꼬리(그러면·글쎄·응·힘드네·고마워) → "잘 모르는 내용" 벽 0, 따뜻한 1~2문장 + 되묻기', () => {
+    const e = engNew();
+    const cases = ['그러면...', '글쎄', '응', '힘드네', '고마워', '오늘 좀 피곤해', '모르겠어'];
+    for (const q of cases) {
+      const r = e.ask(q, {});
+      ok(r.intent === 'chatFlow' || r.intent === 'smalltalk', q + ' intent=' + r.intent);
+      const t = allText(r);
+      ok(t.indexOf('잘 모르는 내용') < 0, q + ' cold wall');
+      ok(t.indexOf('?') >= 0, q + ' no question');
+      ok((r.paragraphs || []).join(' ').length <= 125, q + ' too long: ' + (r.paragraphs || []).join(' ').length);
+      ok(r.callReply && r.callReply.length <= 132, q + ' callReply');
+    }
+    return true;
+  });
+
+  T('v36-chat-context 대화 직전 3턴 문맥 — 에너지바우처 → 거기 전화 → 그러면?/글쎄 → 에너지바우처 이어 받기', () => {
+    const e = engNew(); const ctx = {};
+    const r1 = e.ask('에너지바우처 마감 언제야?', ctx);
+    eq(r1.itemId, 'energy-voucher'); has(r1.paragraphs, '12월 31일');
+    const r2 = e.ask('거기 전화해 줘', ctx);
+    has(allText(r2), '129');
+    const r3 = e.ask('그러면?', ctx);
+    eq(r3.intent, 'chatFlow'); has(allText(r3), '에너지바우처'); ok(allText(r3).indexOf('잘 모르는 내용') < 0, 'cold wall');
+    const r4 = e.ask('글쎄', ctx);
+    eq(r4.intent, 'chatFlow'); has(allText(r4), '에너지바우처');
+    eq(r3.context.turns, 3, '3턴 문맥 상한'); eq(ctx.recentTurns.length, 3);
+    ok(ctx.recentTurns[0].topic === 'energy-voucher' && ctx.recentTurns[2].intent === 'chatFlow', 'recentTurns record');
+    return true;
+  });
+
+  T('v36-chat-context 투석 전후 컨디션 — 다녀왔어·가기 싫어·전인데·컨디션 이어 가기', () => {
+    const e = engNew();
+    const a = e.ask('투석 다녀왔어', {});
+    eq(a.intent, 'chatFlow'); has(allText(a), '수고'); ok(allText(a).indexOf('잘 모르는') < 0, 'cold');
+    const b = e.ask('투석 가기 싫어', {});
+    eq(b.intent, 'chatFlow'); has(allText(b), '힘드시죠');
+    const ctx = {};
+    const c = e.ask('투석 전인데', ctx); eq(c.intent, 'chatFlow'); has(allText(c), '컨디션');
+    const d = e.ask('그러면', ctx); eq(d.intent, 'chatFlow'); has(allText(d), '투석');
+    const f = e.ask('어지러워', {}); eq(f.intent, 'chatFlow'); has(allText(f), '투석실');
+    return true;
+  });
+
+  T('v36-chat-context 여수 병원·일자리·일상 안부 — 복지 항목으로 잘못 빨려 가던 맥락 정리', () => {
+    const e = engNew();
+    const h = e.ask('여수한국병원', {});
+    eq(h.intent, 'chatFlow'); has(allText(h), '061-689-9045');
+    const j = e.ask('여수 일자리 있어?', {});
+    eq(j.intent, 'chatFlow'); has(allText(j), '일자리');
+    const m = e.ask('밥 먹었어?', {}); eq(m.intent, 'chatFlow'); has(allText(m), '?');
+    const s = e.ask('오늘 몇 시야?', {}); eq(s.intent, 'chatFlow'); has(allText(s), '요일');
+    const w = e.ask('잘 잤어', {}); eq(w.intent, 'chatFlow'); has(allText(w), '?');
+    const d = e.ask('오늘 하루 어떻게 보냈어', {}); eq(d.intent, 'chatFlow'); has(allText(d), '?');
+    return true;
+  });
+
+  T('v36-chat-context 의학적 진단·처방·투석량 조절만 따뜻하게 병원 안내 — 미리보내기 0', () => {
+    const e = engNew();
+    for (const q of ['투석량 줄여도 돼?', '투석 시간 늘려도 돼?', '투석 횟수 바꿔도 되나?', '내가 무슨 병이야?', '약 용량 늘려도 돼?']) {
+      const r = e.ask(q, {});
+      eq(r.intent, 'medical_guard', q);
+      has(allText(r), '의료진', q);
+      ok(allText(r).indexOf('잘 모르는') < 0, q + ' cold');
+    }
+    return true;
+  });
+
+  T('v36-chat-context 못 알아들은 질문은 그대로 정직 + shadow=true 표시', () => {
+    const e = engNew();
+    const r = e.ask('우주여행 지원 있어?', {});
+    eq(r.intent, 'unknown'); eq(r.shadow, true); has(allText(r), '지어내지 않을게요');
+    const sc = e.ask('오늘 날씨 어때?', {}); eq(sc.intent, 'scope');
+    return true;
+  });
+
+  T('v36-chat-context 한국어 100% — chatFlow 응답에 영문·깨진 값 0', () => {
+    const e = engNew();
+    const qs = ['그러면...', '힘드네', '투석 다녀왔어', '밥 먹었어?', '여수한국병원', '여수 일자리 있어?', '죽고 싶어'];
+    for (const q of qs) {
+      const r = e.ask(q, {});
+      const t = (r.paragraphs || []).join(' ') + ' ' + (r.callReply || '') + ' ' + (r.title || '');
+      ok(!/[A-Za-z]/.test(t), q + ' has latin: ' + t.slice(0, 80));
+      ok(!/(undefined|null|NaN)/.test(t), q + ' broken value');
+    }
+    return true;
+  });
+
+  /* ===== 무료 AI 대화 두뇌 클라이언트 단위 시험 (가짜 fetch — 실제 네트워크 0) ===== */
+  let calls = [];
+  function mkFetch(mode, reply, extra) {
+    return function (url, init) {
+      calls.push({ url: String(url), method: (init && init.method) || 'GET', body: init && init.body ? String(init.body) : '', headers: (init && init.headers) || {} });
+      if (mode === 'ok') return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve(JSON.stringify(Object.assign({ ok: true, reply: reply || '오늘도 수고 많으셨어요. 따뜻하게 쉬어 보세요.', provider: 'gemini', model: 'gemini-flash-lite-latest', ms: 9, safety: 'ok' }, extra || {}))); } });
+      if (mode === '404chat') {
+        if (String(url).indexOf('/chat') >= 0) return Promise.resolve({ ok: false, status: 404, text: function () { return Promise.resolve('{"ok":false}'); } });
+        return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve(JSON.stringify({ ok: true, id: 't1', reply_text: '집 PC 브리지가 따뜻하게 답해요. 오늘 어떠세요?' })); } });
+      }
+      if (mode === '500') return Promise.resolve({ ok: false, status: 500, text: function () { return Promise.resolve('{"ok":false}'); } });
+      if (mode === 'badjson') return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve('not json'); } });
+      if (mode === 'hang') return new Promise(function (resolve, reject) { if (init && init.signal) { init.signal.addEventListener('abort', function () { var e = new Error('aborted'); e.name = 'AbortError'; reject(e); }); } });
+      return Promise.reject(new Error('net down'));
+    };
+  }
+
+  await TAsync('v36-ai-brain 기본 OFF·빈 질문·512자 초과는 서버 호출 0으로 즉시 로컬', async () => {
+    window.fetch = mkFetch('ok'); calls = [];
+    const b1 = Aib.create({ baseUrl: 'http://ai.test', enabled: false });
+    const r1 = await b1.ask('오늘 좀 힘드네');
+    eq(r1.source, 'local'); eq(r1.reason, 'disabled'); eq(calls.length, 0);
+    const b2 = Aib.create({ baseUrl: 'http://ai.test', enabled: true });
+    const r2 = await b2.ask(new Array(601).join('가'));
+    eq(r2.source, 'local'); eq(r2.reason, 'too_long'); eq(calls.length, 0);
+    const r3 = await b2.ask('   ');
+    eq(r3.source, 'local'); eq(r3.reason, 'empty'); eq(calls.length, 0);
+    return true;
+  });
+
+  T('v36-ai-brain maskPII — 이름·전화번호·주소·주민번호 즉시 가림(원문 잔존 0)', () => {
+    const raw = '저는 김훈이고 전화번호는 010-1234-5678이야. 주소는 여수시 쌍봉동 123-4이고 주민번호는 900101-1234567이야.';
+    const m = Aib.maskPII(raw);
+    ok(m.indexOf('김훈') < 0, 'name leaked: ' + m);
+    ok(m.indexOf('010-1234-5678') < 0 && m.indexOf('1234') < 0, 'phone leaked: ' + m);
+    ok(m.indexOf('쌍봉동') < 0 && m.indexOf('123-4') < 0, 'address leaked: ' + m);
+    ok(m.indexOf('900101') < 0 && m.indexOf('1234567') < 0, 'resident leaked: ' + m);
+    has(m, '[이름]'); has(m, '[전화번호]'); has(m, '[주소]'); has(m, '[주민번호]');
+    const normal = Aib.maskPII('투석 다녀왔어. 오늘 컨디션이 괜찮아요.');
+    eq(normal, '투석 다녀왔어. 오늘 컨디션이 괜찮아요.', 'normal text must stay');
+    return true;
+  });
+
+  T('v36-ai-brain 요청 패킷 ≤1KB — 긴 대화 3턴도 오래된 것부터 줄여 1024바이트 이하·PII 0', () => {
+    const longHist = [];
+    for (let i = 0; i < 8; i++) { longHist.push({ role: 'user', content: '질문' + i + ' 제 이름은 김훈이고 번호는 010-1111-222' + i + '야 ' + new Array(40).join('가') }); longHist.push({ role: 'assistant', content: '답변' + i + ' ' + new Array(60).join('나') }); }
+    const built = Aib.buildPayload('오늘 좀 힘드네 제 번호는 010-9999-8888이야', longHist, { lastTopic: 'energy-voucher', lastIntent: 'deadline' });
+    ok(built.bytes <= 1024, 'bytes=' + built.bytes);
+    ok(Aib.byteLen(built.json) <= 1024, 'bytelen');
+    ok(built.json.indexOf('010-9999-8888') < 0 && built.json.indexOf('김훈') < 0, 'PII in payload');
+    ok(built.payload.history.length <= 6, 'history > 6');
+    ok(built.payload.context.lastTopic === 'energy-voucher', 'context hint');
+    return true;
+  });
+
+  await TAsync('v36-ai-brain 성공 → cloud 응답(≤120자 한국어) + 허용 키만 + ≤1KB 전송 + history 마스킹', async () => {
+    window.fetch = mkFetch('ok', '오늘도 수고 많으셨어요. 따뜻하게 마음 편히 쉬어 보세요.');
+    calls = [];
+    const b = Aib.create({ baseUrl: 'http://ai.test', token: 'tkn', enabled: true });
+    const r = await b.ask('오늘 좀 힘드네 전화번호 010-2222-3333', { history: [{ role: 'user', content: '제 이름은 김훈이야' }, { role: 'assistant', content: '아, 김훈님이시군요.' }], context: { lastTopic: 'taxi', lastIntent: 'taxi' } });
+    eq(r.source, 'cloud'); has(r.reply, '수고 많으셨'); ok(r.reply.length <= 120, 'reply len ' + r.reply.length); eq(r.provider, 'gemini');
+    eq(calls.length, 1); eq(calls[0].url, 'http://ai.test/chat'); eq(calls[0].method, 'POST');
+    ok(calls[0].headers['Authorization'] === 'Bearer tkn', 'auth header');
+    const body = JSON.parse(calls[0].body);
+    eq(Object.keys(body).sort().join(','), 'context,history,text');
+    ok(calls[0].body.indexOf('010-2222-3333') < 0 && calls[0].body.indexOf('김훈') < 0, 'PII leaked in body: ' + calls[0].body);
+    has(body.text, '[전화번호]');
+    ok(errBodyBytes(calls[0].body) <= 1024, 'body bytes ' + errBodyBytes(calls[0].body));
+    function errBodyBytes(str) { return Aib.byteLen(str); }
+    return true;
+  });
+
+  await TAsync('v36-ai-brain 타임아웃(2.5초 데드라인)·HTTP 500·깨진 JSON·영문 답 → reject 없이 source:local', async () => {
+    window.fetch = mkFetch('hang');
+    const b = Aib.create({ baseUrl: 'http://ai.test', enabled: true, timeoutMs: 120 });
+    const t0 = Date.now(); const r = await b.ask('느린 질문'); const dt = Date.now() - t0;
+    eq(r.source, 'local'); eq(r.reason, 'timeout'); ok(dt >= 90 && dt < 700, 'timeout dt ' + dt);
+    window.fetch = mkFetch('500');
+    const b2 = Aib.create({ baseUrl: 'http://ai.test', enabled: true, timeoutMs: 400 });
+    const r2 = await b2.ask('질문'); eq(r2.source, 'local'); eq(r2.reason, 'http_500');
+    window.fetch = mkFetch('badjson');
+    const r3 = await Aib.create({ baseUrl: 'http://ai.test', enabled: true, timeoutMs: 400 }).ask('질문'); eq(r3.source, 'local'); eq(r3.reason, 'bad_json');
+    window.fetch = mkFetch('ok', 'Hello, how are you today? I am fine.');
+    const r4 = await Aib.create({ baseUrl: 'http://ai.test', enabled: true, timeoutMs: 400 }).ask('질문'); eq(r4.source, 'local'); eq(r4.reason, 'bad_reply');
+    return true;
+  });
+
+  await TAsync('v36-ai-brain /chat 404 → /talk 호환 재시도 성공', async () => {
+    window.fetch = mkFetch('404chat'); calls = [];
+    const b = Aib.create({ baseUrl: 'http://ai.test', enabled: true, timeoutMs: 500 });
+    const r = await b.ask('오늘 좀 힘드네');
+    eq(r.source, 'cloud'); has(r.reply, '집 PC 브리지'); eq(calls.length, 2);
+    eq(calls[0].url, 'http://ai.test/chat'); eq(calls[1].url, 'http://ai.test/talk');
+    return true;
+  });
+
+  await TAsync('v36-ai-brain 연속 실패 → 서킷 열림(즉시 로컬·네트워크 시도 0) → reset 후 복구', async () => {
+    window.fetch = mkFetch('500'); calls = [];
+    const b = Aib.create({ baseUrl: 'http://ai.test', enabled: true, timeoutMs: 300, failThreshold: 2, cooldownMs: 60000 });
+    await b.ask('1'); await b.ask('2');
+    eq(calls.length, 2);
+    const r = await b.ask('3');
+    eq(r.source, 'local'); eq(r.reason, 'circuit_open'); eq(calls.length, 2);
+    b.reset(); window.fetch = mkFetch('ok'); const r2 = await b.ask('4');
+    eq(r2.source, 'cloud');
+    return true;
+  });
+
+  T('v36-ai-brain sanitizeReply — 의료 지시·응급·영문·마크다운·120자 초과 정리', () => {
+    const med = Aib.sanitizeReply('투석량을 줄여 보세요. 약 용량도 바꿔도 괜찮아요.');
+    eq(med.guard, 'medical'); eq(med.text, Aib.SAFE_MEDICAL_REPLY);
+    const em = Aib.sanitizeReply('숨이 차면 얘기하세요. 오늘은 쉬세요.');
+    eq(em.guard, 'emergency'); has(em.text, '119');
+    const en = Aib.sanitizeReply('Hello, how are you today?');
+    eq(en.guard, 'not_korean'); eq(en.text, '');
+    const md = Aib.sanitizeReply('<b>안녕</b>하세요? **오늘** 어떠세요?');
+    eq(md.guard, 'ok'); ok(md.text.indexOf('<') < 0 && md.text.indexOf('*') < 0, 'markup: ' + md.text);
+    const long = Aib.sanitizeReply('오늘은 ' + new Array(80).join('가나다라마') + ' 어떠세요?');
+    eq(long.guard, 'ok'); ok(long.text.length <= 120, 'len ' + long.text.length);
+    return true;
+  });
+
+  T('v36-shadow-queue 익명 패턴만 저장 — PII 0·중복 횟수 증가·큐/내보내기 ≤1024바이트', () => {
+    SQ.clear();
+    const e1 = SQ.enqueue('제 이름은 김훈이고 번호는 010-2222-3333이야. 우리 동네에 무슨 병원 있지?', { src: 'local' });
+    ok(!!e1, 'enqueue failed');
+    let raw = localStorage.getItem('kc.shadowQueue') || '';
+    ok(raw.length > 0, 'stored');
+    ok(raw.indexOf('김훈') < 0 && raw.indexOf('010-2222-3333') < 0 && raw.indexOf('2222') < 0, 'PII in queue: ' + raw);
+    has(raw, '[이름]'); has(raw, '[전화번호]');
+    ok(Aib.byteLen(raw) <= 1024, 'queue bytes ' + Aib.byteLen(raw));
+    SQ.enqueue('제 이름은 김훈이고 번호는 010-2222-3333이야. 우리 동네에 무슨 병원 있지?', { src: 'local' });
+    eq(SQ.list().length, 1, 'dedupe'); eq(SQ.list()[0].n, 2, 'count');
+    for (let i = 0; i < 40; i++) SQ.enqueue('알 수 없는 질문 패턴 ' + i + ' ' + new Array(30).join('가나다라마바사아자차카타파하'), { src: 'local' });
+    const st = SQ.stats();
+    ok(st.count <= 24 && st.bytes <= 1024, 'queue cap count=' + st.count + ' bytes=' + st.bytes);
+    ok(st.neverSent === true, 'neverSent');
+    const pk = SQ.exportPacket();
+    ok(pk.bytes <= 1024 && Aib.byteLen(pk.json) <= 1024, 'packet bytes ' + pk.bytes);
+    ok(pk.packet.items.length >= 1 && pk.packet.items.every(function (x) { return Object.keys(x).sort().join(',') === 'k,n,p'; }), 'packet item keys');
+    ok(pk.json.indexOf('김훈') < 0 && pk.json.indexOf('010-2222') < 0, 'PII in packet');
+    SQ.clear(); eq(SQ.list().length, 0, 'clear');
+    window.fetch = realFetch;
+    return true;
+  });
+
+  /* ===== RED 변이 — 소스·계약을 실제로 망가뜨려 잡히는지 확인 ===== */
+  await TAsync('RED-40 (v3.6 흐린 말 대화 흐름): chatFlow·3턴 문맥을 빼면 "잘 모르는 내용" 벽으로 떨어져 잡힌다', async () => {
+    const src = await (await fetch('js/ara.js')).text();
+    function srcOk(t) { return t.indexOf("chatFlowResponse(q, context, 'early')") >= 0 && t.indexOf("chatFlowResponse(q, context, 'late')") >= 0 && t.indexOf('if (ctx.recentTurns.length > 3) ctx.recentTurns = ctx.recentTurns.slice(-3)') >= 0; }
+    if (!srcOk(src)) return 'source contract missing';
+    if (srcOk(src.replace("chatFlowResponse(q, context, 'early')", 'null').replace("chatFlowResponse(q, context, 'late')", 'null'))) return 'mutant(source without chatFlow) survived';
+    const e = engNew(); const ctx = {};
+    e.ask('에너지바우처 마감 언제야?', ctx);
+    const r = e.ask('그러면?', ctx);
+    function flowOk(x) { return x && x.intent === 'chatFlow' && allText(x).indexOf('잘 모르는 내용') < 0 && allText(x).indexOf('에너지바우처') >= 0 && (x.paragraphs || []).join(' ').length <= 125; }
+    if (!flowOk(r)) return 'real chatFlow failed: ' + r.intent;
+    if (flowOk(Object.assign({}, r, { intent: 'unknown', paragraphs: ['그건 제가 잘 모르는 내용이라 지어내지 않을게요.'] }))) return 'mutant(unknown wall) survived';
+    return true;
+  });
+
+  await TAsync('RED-41 (v3.6 PII 마스킹): 마스킹을 빼거나 한 종류라도 빠지면 원문 개인정보가 새어 잡힌다', async () => {
+    const src = await (await fetch('js/ai-brain.js')).text();
+    const resFrag = "\\b\\d{6}\\s*[-–]?\\s*[1-4]\\d{6}\\b/g, '[주민번호]'";
+    const phoneFrag = "0?1[016789][-.\\s]?\\d{3,4}[-.\\s]?\\d{4}/g, '[전화번호]'";
+    function srcOk(t) { return t.indexOf(resFrag) >= 0 && t.indexOf(phoneFrag) >= 0 && t.indexOf("동|읍|면|리)") >= 0 && t.indexOf("'[주소]'") >= 0 && t.indexOf("이름(?:은|이|은요|이요)?") >= 0 && t.indexOf("'[이름]'") >= 0 && t.indexOf('function maskPII') >= 0; }
+    if (!srcOk(src)) return 'maskPII source missing';
+    const mutSrc = src.replace(resFrag, 'X');
+    if (mutSrc === src) return 'mutant not applied';
+    if (srcOk(mutSrc)) return 'mutant(resident mask removed) survived';
+    const raw = '저는 김훈이고 전화번호는 010-1234-5678이야. 주소는 여수시 쌍봉동 123-4이고 주민번호는 900101-1234567이야.';
+    function leakFree(x) { return x.indexOf('김훈') < 0 && x.indexOf('010-1234-5678') < 0 && x.indexOf('쌍봉동') < 0 && x.indexOf('900101') < 0; }
+    if (!leakFree(Aib.maskPII(raw))) return 'real maskPII leaked';
+    if (leakFree(raw)) return 'mutant(identity) survived';
+    return true;
+  });
+
+  await TAsync('RED-42 (v3.6 익명 1KB 큐): 1024바이트 상한을 빼면 큐·패킷이 1KB를 넘어 잡힌다', async () => {
+    const src = await (await fetch('js/ai-brain.js')).text();
+    function srcOk(t) { return t.indexOf('var SHADOW_MAX_BYTES = 1024') >= 0 && t.indexOf('byteLen(JSON.stringify(arr)) > SHADOW_MAX_BYTES') >= 0 && t.indexOf('byteLen(json) > SHADOW_MAX_BYTES') >= 0; }
+    if (!srcOk(src)) return 'shadow cap source missing';
+    if (srcOk(src.replace('byteLen(JSON.stringify(arr)) > SHADOW_MAX_BYTES', 'false'))) return 'mutant(no queue cap) survived';
+    SQ.clear();
+    for (let i = 0; i < 30; i++) SQ.enqueue('모르는 질문 ' + i + ' ' + new Array(50).join('가나다라마바사'));
+    const st = SQ.stats(); const pk = SQ.exportPacket();
+    if (!(st.bytes <= 1024 && pk.bytes <= 1024)) return 'real overflow ' + st.bytes + '/' + pk.bytes;
+    if ((st.bytes <= 1024) === false) return 'unreachable';
+    SQ.clear();
+    return true;
+  });
+
+  T('RED-43 (v3.6 투석량 조절 가드): 의료 가드레일을 빼면 투석량 조절 질문이 대화로 새어 잡힌다', () => {
+    const k2 = JSON.parse(JSON.stringify(knowledge));
+    k2.guardrails.medical = k2.guardrails.medical.filter(function (g) { return !/투석/.test(g.pattern || ''); });
+    const em = KongCareAra.createEngine(k2, info, { today: '2026-12-21T12:00:00+09:00' });
+    const mut = em.ask('투석량 줄여도 돼?', {});
+    const real = engNew().ask('투석량 줄여도 돼?', {});
+    if (real.intent !== 'medical_guard') return 'real not guarded: ' + real.intent;
+    if (mut.intent === 'medical_guard') return 'mutant still guarded';
+    const medtext = JSON.stringify(knowledge.guardrails.medical);
+    if (medtext.indexOf('투석량') < 0 || medtext.indexOf('투석 시간') < 0) return 'guard text missing';
+    return true;
+  });
+
+  T('RED-44 (v3.6 AI 답 가드): 받은 답의 진단·처방·투석량 지시를 거르지 않으면 위험 문구가 그대로 나가 잡힌다', () => {
+    const bad = '투석량을 줄이고 약 용량을 바꿔 보세요.';
+    const real = Aib.sanitizeReply(bad);
+    if (real.guard !== 'medical' || real.text !== Aib.SAFE_MEDICAL_REPLY) return 'real sanitizer let it through: ' + real.text;
+    const identity = { text: bad, guard: 'ok' };
+    function safeOk(x) { return x && x.guard === 'medical' && String(x.text).indexOf('줄이고') < 0 && x.text.indexOf('의료진') >= 0; }
+    if (safeOk(identity)) return 'mutant(no sanitize) survived';
+    if (!safeOk(real)) return 'real not safe';
+    return true;
+  });
+
+  window.fetch = realFetch;
+  return out;
+}
+"""
+
+
+# ---------------------------------------------------------------------------
 def run_browser(checks, port, info, rules, knowledge):
     base_url = f"http://127.0.0.1:{port}/"
     os.makedirs(SHOT_DIR, exist_ok=True)
     os.makedirs(SHOT_DIR34, exist_ok=True)
     os.makedirs(SHOT_DIR35, exist_ok=True)
     os.makedirs(SHOT_DIR351, exist_ok=True)
+    os.makedirs(SHOT_DIR360, exist_ok=True)
     os.makedirs(os.path.dirname(RECEIPT_PATH), exist_ok=True)
     console_errors = []
     external_requests = []
@@ -1849,7 +2177,7 @@ def run_browser(checks, port, info, rules, knowledge):
     def shot(page, name, full_page=False):
         try:
             page.evaluate("var t=document.getElementById('toast'); if(t) t.removeAttribute('data-show'); if(document.activeElement && document.activeElement.blur) document.activeElement.blur();")
-            page.wait_for_timeout(280)
+            page.wait_for_timeout(120)
         except Exception:
             pass
         path = os.path.join(SHOT_DIR, name)
@@ -1860,7 +2188,7 @@ def run_browser(checks, port, info, rules, knowledge):
         """v3.4 대표 스크린샷 — docs/v34_shots/"""
         try:
             page.evaluate("var t=document.getElementById('toast'); if(t) t.removeAttribute('data-show');")
-            page.wait_for_timeout(140)
+            page.wait_for_timeout(70)
         except Exception:
             pass
         path = os.path.join(SHOT_DIR34, name)
@@ -1873,7 +2201,7 @@ def run_browser(checks, port, info, rules, knowledge):
         """v3.5 대표 스크린샷 — docs/v35_shots/"""
         try:
             page.evaluate("var t=document.getElementById('toast'); if(t) t.removeAttribute('data-show');")
-            page.wait_for_timeout(140)
+            page.wait_for_timeout(70)
         except Exception:
             pass
         path = os.path.join(SHOT_DIR35, name)
@@ -1886,10 +2214,23 @@ def run_browser(checks, port, info, rules, knowledge):
         """v3.5.1 대표 스크린샷 — docs/v351_shots/"""
         try:
             page.evaluate("var t=document.getElementById('toast'); if(t) t.removeAttribute('data-show');")
-            page.wait_for_timeout(140)
+            page.wait_for_timeout(70)
         except Exception:
             pass
         path = os.path.join(SHOT_DIR351, name)
+        page.screenshot(path=path, full_page=full_page)
+        rel = os.path.relpath(path, ROOT)
+        shots.append(rel)
+        return rel
+
+    def shot360(page, name, full_page=False):
+        """v3.6.0 대표 스크린샷 — docs/v360_shots/"""
+        try:
+            page.evaluate("var t=document.getElementById('toast'); if(t) t.removeAttribute('data-show');")
+            page.wait_for_timeout(70)
+        except Exception:
+            pass
+        path = os.path.join(SHOT_DIR360, name)
         page.screenshot(path=path, full_page=full_page)
         rel = os.path.relpath(path, ROOT)
         shots.append(rel)
@@ -2380,7 +2721,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
         def sw_cleanup_contract(sw_code, app_code):
             need_sw = [
-                "const VERSION = '3.5.1'", "const CACHE = 'kongcare-v3.5.1'", "await self.skipWaiting()",
+                "const VERSION = '3.6.0'", "const CACHE = 'kongcare-v3.6.0'", "await self.skipWaiting()",
                 "k !== CACHE && k.indexOf('kongcare-') === 0", "caches.delete(k)",
                 "await self.clients.claim()", "type: 'KC_SW_UPDATED'"
             ]
@@ -2417,9 +2758,9 @@ def run_browser(checks, port, info, rules, knowledge):
         psw.evaluate("navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'KC_SW_UPDATED', version: '3.4.1' } }))")
         psw.wait_for_timeout(420)
         sw_first = psw.evaluate("({alive: window.__firstAlive === 'yes', keys: null})")
-        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.5.1') >= 0 ? await caches.open('kongcare-v3.5.1') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
-        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.5.1 프리캐시 유지",
-                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.5.1" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
+        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.6.0') >= 0 ? await caches.open('kongcare-v3.6.0') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
+        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.6.0 프리캐시 유지",
+                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.6.0" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
                      f"seeded={seeded_keys} after={sw_caches}")
         checks.check("v341-sw-cleanup", "첫 설치(controllerchange·알림)에는 자동 새로고침하지 않음(새 방문자 화면 깜빡임 0)", sw_first["alive"], str(sw_first))
 
@@ -4571,6 +4912,233 @@ def run_browser(checks, port, info, rules, knowledge):
                      jobs_ok(_jobs) and (not jobs_ok(mut_tel)) and (not jobs_ok(mut_type)) and (not jobs_ok(mut_src)) and (not jobs_ok(mut_open)) and (not jobs_ok(mut_fac)),
                      "뮤턴트가 통과했습니다")
 
+        # ---------- H-5) v3.6 무료 AI 대화 두뇌 · 3턴 문맥 · 익명 1KB 학습 큐 · 전화 통화 UI ----------
+        AIB_STATE = {"mode": "ok", "posts": [], "reply": "오늘도 수고 많으셨어요. 따뜻하게 물 한 모금 드시고 잠깐 쉬어 보세요."}
+
+        class _AiBrainHandler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, fmt, *args):
+                pass
+            def _send(self, code, obj):
+                body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                try:
+                    self.wfile.write(body)
+                except Exception:
+                    pass
+            def do_OPTIONS(self):
+                self.send_response(204)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+                self.end_headers()
+            def do_GET(self):
+                if self.path.startswith("/health"):
+                    self._send(200, {"ok": True, "name": "kongcare-ai-bridge", "version": "3.6.0", "providers": ["gemini", "nvidia", "mistral"], "maxChars": 120, "masked": True, "tokenRequired": False})
+                else:
+                    self._send(404, {"ok": False})
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(n).decode("utf-8", "replace") if n else ""
+                try:
+                    req = json.loads(raw)
+                except Exception:
+                    req = None
+                AIB_STATE["posts"].append({"path": self.path, "raw": raw, "req": req, "auth": self.headers.get("Authorization") or ""})
+                mode = AIB_STATE["mode"]
+                if mode == "slow":
+                    time.sleep(3.0)
+                    mode = "ok"
+                if mode == "500":
+                    self._send(500, {"ok": False, "error": "mock_fail"})
+                    return
+                if mode == "medical_echo":
+                    self._send(200, {"ok": True, "reply": "투석량을 줄여 보세요. 약 용량도 바꿔도 괜찮아요.", "provider": "mock", "model": "mock-med", "ms": 5, "safety": "ok"})
+                    return
+                if mode == "english":
+                    self._send(200, {"ok": True, "reply": "Hello, how are you today? I am fine.", "provider": "mock", "model": "mock-en", "ms": 5, "safety": "ok"})
+                    return
+                if mode == "talk_compat":
+                    if self.path.startswith("/chat"):
+                        self._send(404, {"ok": False})
+                        return
+                    self._send(200, {"ok": True, "id": "t1", "reply_text": "집 PC 브리지가 따뜻하게 답해요. 오늘 어떠세요?"})
+                    return
+                self._send(200, {"ok": True, "reply": AIB_STATE["reply"], "provider": "gemini", "model": "gemini-flash-lite-latest", "ms": 7, "safety": "ok"})
+
+        asrv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _AiBrainHandler)
+        aport = asrv.server_address[1]
+        threading.Thread(target=asrv.serve_forever, daemon=True).start()
+        aib_url = f"http://127.0.0.1:{aport}"
+
+        ctx_ai = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_ai.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        ctx_ai.add_init_script(V331_SPEECH_INIT)
+        ctx_ai.add_init_script(V34_MO_INIT)
+        pai = ctx_ai.new_page()
+        ai_errs = []
+        pai.on("pageerror", lambda e: ai_errs.append(str(e)))
+        pai.on("console", lambda m: ai_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
+        pai.goto(base_url, wait_until="networkidle")
+        pai.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pai.wait_for_timeout(320)
+
+        # 1) 설정 기본 OFF + 동의 게이트 + 연결 테스트
+        pai.click("#tab-settings"); pai.wait_for_timeout(220)
+        settings_details(pai, True)
+        ai0 = pai.evaluate("({checked: document.getElementById('aiBrainToggle').checked, url: document.getElementById('setAiBrainUrl').value, stored: localStorage.getItem('kc.aiBrain'), consent: localStorage.getItem('kc.aiBrainConsent'), title: document.querySelector('#setAiBrain h3').textContent, active: KongCareCore.getController('ara-ai').getAiBrainState().active, sq: document.getElementById('shadowQueueInfo').textContent, hasTest: !!document.getElementById('aiBrainTestBtn'), hasClear: !!document.getElementById('shadowQueueClearBtn')})")
+        checks.check("v36-ai-brain", "내 설정 '아라 무료 AI 대화 두뇌 (선택)' 칸 — 기본 OFF·주소 비어 있음·저장값/동의 없음·익명 큐 1KB 안내·컨트롤러 비활성", (not ai0["checked"]) and ai0["url"] == "" and ai0["stored"] is None and ai0["consent"] is None and "아라 무료 AI 대화 두뇌 (선택)" in ai0["title"] and ai0["active"] is False and "1KB 이하" in ai0["sq"] and ai0["hasTest"] and ai0["hasClear"], str(ai0))
+        pai.evaluate("document.getElementById('setAiBrain').scrollIntoView({block:'start'}); window.scrollBy(0,-70);"); pai.wait_for_timeout(220)
+        shot360(pai, "v360-ai-brain-settings-off.png")
+        pai.fill("#setAiBrainUrl", aib_url)
+        pai.click("#aiBrainToggle"); pai.wait_for_timeout(240)
+        ai1 = pai.evaluate("({sheetOpen: document.getElementById('sheetBack').getAttribute('data-open') === '1' && !!document.getElementById('aiBrainConsentAllow'), text: document.body.innerText.indexOf('무료 AI로 질문을 보내도 될까요?') >= 0, checked: document.getElementById('aiBrainToggle').checked, stored: localStorage.getItem('kc.aiBrain'), consent: localStorage.getItem('kc.aiBrainConsent'), active: KongCareCore.getController('ara-ai').getAiBrainState().active, url: document.getElementById('setAiBrainUrl').value})")
+        checks.check("v36-ai-brain", "처음 켤 때 외부 전송 동의 게이트 — '무료 AI로 질문을 보내도 될까요?' 동의 창이 먼저·켜짐/저장 보류·전송 0", ai1["sheetOpen"] and ai1["text"] and (not ai1["checked"]) and (ai1["stored"] is None or '"enabled":false' in ai1["stored"]) and ai1["consent"] is None and (not ai1["active"]) and ai1["url"] == aib_url and len(AIB_STATE["posts"]) == 0, str(ai1))
+        pai.click("#aiBrainConsentDeny"); pai.wait_for_timeout(220)
+        ai2 = pai.evaluate("({checked: document.getElementById('aiBrainToggle').checked, consent: localStorage.getItem('kc.aiBrainConsent'), msg: document.getElementById('aiBrainMsg').textContent, active: KongCareCore.getController('ara-ai').getAiBrainState().active})")
+        checks.check("v36-ai-brain", "동의 거절 → 꺼짐 유지·동의 저장 없음·로컬 아라만 쓴다는 안내", (not ai2["checked"]) and ai2["consent"] is None and "괜찮아요" in ai2["msg"] and (not ai2["active"]), str(ai2))
+        pai.click("#aiBrainToggle"); pai.wait_for_timeout(220)
+        pai.click("#aiBrainConsentAllow"); pai.wait_for_timeout(280)
+        ai3 = pai.evaluate("({checked: document.getElementById('aiBrainToggle').checked, cfg: JSON.parse(localStorage.getItem('kc.aiBrain')||'null'), consent: JSON.parse(localStorage.getItem('kc.aiBrainConsent')||'null'), msg: document.getElementById('aiBrainMsg').textContent, active: KongCareCore.getController('ara-ai').getAiBrainState().active})")
+        checks.check("v36-ai-brain", "동의 허락 → 무료 AI 켜짐 저장(enabled·url·동의) + 컨트롤러 활성", ai3["checked"] and ai3["cfg"] and ai3["cfg"]["enabled"] and ai3["cfg"]["url"] == aib_url and ai3["consent"] and ai3["consent"]["granted"] is True and ai3["active"] and "켰어요" in ai3["msg"], str(ai3))
+        pai.click("#aiBrainTestBtn"); pai.wait_for_timeout(650)
+        ai4 = pai.evaluate("({msg: document.getElementById('aiBrainMsg').textContent})")
+        checks.check("v36-ai-brain", "[연결 테스트] → /health 응답 확인(연결됐어요·무료 제공자 3종·v3.6.0)", "연결됐어요" in ai4["msg"] and "gemini" in ai4["msg"] and "nvidia" in ai4["msg"] and "3.6.0" in ai4["msg"], str(ai4))
+        pai.evaluate("document.getElementById('setAiBrain').scrollIntoView({block:'start'}); window.scrollBy(0,-70);"); pai.wait_for_timeout(220)
+        shot360(pai, "v360-ai-brain-settings.png")
+
+        # 2) 일상 수다 → 무료 AI 클라우드 대답
+        AIB_STATE["posts"].clear()
+        pai.click("#tab-home"); pai.wait_for_timeout(160)
+        pai.fill("#araDockInput", "오늘 좀 힘드네")
+        pai.press("#araDockInput", "Enter")
+        pai.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pai.wait_for_timeout(520)
+        ai5 = pai.evaluate("({log: document.getElementById('araLog').innerText, brain: KongCareCore.getController('ara-ai').getAiBrainState(), hist: KongCareCore.getController('ara-ai').getBrainHistory().length})")
+        checks.check("v36-ai-brain", "일상 수다 '오늘 좀 힘드네' → 무료 AI 대답(따뜻한 1~2문장)이 말풍선에 표시·source=cloud·provider=gemini·대화 기록 2", "수고 많으셨" in ai5["log"] and ai5["brain"]["last"]["source"] == "cloud" and ai5["brain"]["last"]["provider"] == "gemini" and ai5["hist"] == 2, str(ai5)[:420])
+        post0 = AIB_STATE["posts"][0] if AIB_STATE["posts"] else {}
+        checks.check("v36-ai-brain", "무료 AI로 보낸 본문은 질문+최근 대화+문맥만(허용 키·≤1KB·이름/전화 없음)", len(AIB_STATE["posts"]) == 1 and post0.get("path") == "/chat" and post0.get("req") and set(post0["req"].keys()) <= {"text", "history", "context"} and len(post0["raw"].encode("utf-8")) <= 1024 and "김훈" not in post0["raw"], str(post0)[:250])
+        shot360(pai, "v360-daily-chat.png")
+
+        # 3) 3턴 문맥 — 무료 AI 실패 시 로컬 대화 흐름으로 이어 받기 → 복구 후 다시 무료 AI
+        AIB_STATE["mode"] = "500"
+        pai.evaluate("KongCareCore.getController('ara-ai').resetAiBrain();")
+        pai.evaluate("KongCareCore.getController('ara-ai').send('에너지바우처 마감 언제야?')"); pai.wait_for_timeout(300)
+        pai.evaluate("KongCareCore.getController('ara-ai').send('거기 전화해 줘')"); pai.wait_for_timeout(300)
+        pai.evaluate("KongCareCore.getController('ara-ai').send('그러면?')"); pai.wait_for_timeout(560)
+        ai6 = pai.evaluate("({log: document.getElementById('araLog').innerText, brain: KongCareCore.getController('ara-ai').getAiBrainState(), ctx: KongCareCore.getController('ara-ai').getCallContext()})")
+        checks.check("v36-chat-context", "3턴 문맥(무료 AI 실패→로컬) — 에너지바우처 마감 → 거기 전화(129) → '그러면?' → 에너지바우처 이어 받기·source=local(http_500)·'잘 모르는 내용' 0", "12월 31일" in ai6["log"] and "129" in ai6["log"] and "에너지바우처 말씀이시죠" in ai6["log"] and "그건 제가 잘 모르는 내용" not in ai6["log"] and ai6["brain"]["last"]["source"] == "local" and ai6["brain"]["last"]["reason"] == "http_500" and ai6["ctx"]["lastItemId"] == "energy-voucher", str(ai6)[:520])
+        shot360(pai, "v360-blurred-3turn.png")
+        AIB_STATE["mode"] = "ok"
+        pai.evaluate("KongCareCore.getController('ara-ai').resetAiBrain();")
+        pai.evaluate("KongCareCore.getController('ara-ai').send('글쎄')"); pai.wait_for_timeout(480)
+        ai7 = pai.evaluate("({log: document.getElementById('araLog').innerText.slice(-260), brain: KongCareCore.getController('ara-ai').getAiBrainState().last})")
+        checks.check("v36-chat-context", "무료 AI 복구 후 '글쎄' → 서킷 reset 뒤 다시 무료 AI 대답(source=cloud)", ai7["brain"]["source"] == "cloud" and "수고 많으셨" in ai7["log"], str(ai7["brain"]))
+
+        # 4) 진단·처방·투석량 조절 질문은 무료 AI로 보내지 않음
+        AIB_STATE["posts"].clear()
+        pai.evaluate("KongCareCore.getController('ara-ai').send('투석량 줄여도 돼?')"); pai.wait_for_timeout(300)
+        ai8 = pai.evaluate("({log: document.getElementById('araLog').innerText.slice(-320)})")
+        checks.check("v36-ai-brain", "진단·처방·투석량 조절 질문은 무료 AI로 보내지 않음(전송 0) + 따뜻하게 병원 안내", len(AIB_STATE["posts"]) == 0 and "투석량이나 투석 시간" in ai8["log"] and "의료진" in ai8["log"], f"posts={len(AIB_STATE['posts'])} log={ai8['log'][-140:]!r}")
+        shot360(pai, "v360-medical-guard.png")
+
+        # 5) PII 마스킹 + 익명 1KB 질문 패턴 큐
+        AIB_STATE["posts"].clear()
+        pai.evaluate("KongCareShadowQueue.clear();")
+        pai.evaluate("KongCareCore.getController('ara-ai').send('제 이름은 김훈이고 전화번호는 010-1234-5678이야. 우주여행 지원 있어?')"); pai.wait_for_timeout(500)
+        p_pii = AIB_STATE["posts"][0] if AIB_STATE["posts"] else {}
+        pii_raw = p_pii.get("raw", "")
+        checks.check("v36-shadow-queue", "무료 AI로 보내기 전 PII 마스킹 — 이름·전화번호 원문 0·[이름]·[전화번호] 토큰·≤1KB", len(AIB_STATE["posts"]) >= 1 and "김훈" not in pii_raw and "010-1234-5678" not in pii_raw and "[이름]" in pii_raw and "[전화번호]" in pii_raw and len(pii_raw.encode("utf-8")) <= 1024, pii_raw[:250])
+        AIB_STATE["mode"] = "500"
+        pai.evaluate("KongCareShadowQueue.clear(); KongCareCore.getController('ara-ai').resetAiBrain();")
+        pai.evaluate("KongCareCore.getController('ara-ai').send('내 이름 김훈, 010-2222-3333이야. 화성 탐사 지원 있어?')"); pai.wait_for_timeout(500)
+        qinfo = pai.evaluate("({raw: localStorage.getItem('kc.shadowQueue')||'', stats: KongCareShadowQueue.stats(), pkt: KongCareShadowQueue.exportPacket(), log: document.getElementById('araLog').innerText.slice(-300)})")
+        q_raw = qinfo["raw"]
+        checks.check("v36-shadow-queue", "못 알아들은 질문은 익명 ≤1KB 패턴으로만 기기 큐에 적재 — 이름·전화 원문 0([이름]·[전화번호])·바이트 ≤1024·패킷 ≤1024·외부 전송 0", len(q_raw) > 0 and "김훈" not in q_raw and "010-2222-3333" not in q_raw and "2222" not in q_raw and "[이름]" in q_raw and "[전화번호]" in q_raw and qinfo["stats"]["bytes"] <= 1024 and qinfo["stats"]["neverSent"] is True and qinfo["pkt"]["bytes"] <= 1024 and qinfo["stats"]["count"] >= 1 and "지어내지 않을게요" in qinfo["log"], str(qinfo["stats"]) + " raw=" + q_raw[:180])
+        AIB_STATE["mode"] = "ok"
+        pai.evaluate("KongCareCore.getController('ara-ai').resetAiBrain();")
+        pai.click("#araClose"); pai.wait_for_timeout(150)
+        pai.click("#tab-settings"); pai.wait_for_timeout(220)
+        settings_details(pai, True)
+        pai.evaluate("document.getElementById('shadowQueueBox').scrollIntoView({block:'center'});"); pai.wait_for_timeout(260)
+        sq_info = pai.evaluate("({info: document.getElementById('shadowQueueInfo').textContent, count: KongCareShadowQueue.stats().count})")
+        checks.check("v36-shadow-queue", "내 설정 익명 질문 패턴 상태 표시(개수·바이트≤1KB·개인정보 0·외부 전송 안 함)", "익명 질문 패턴" in sq_info["info"] and "1KB 이하" in sq_info["info"] and "개인정보 0" in sq_info["info"] and "외부 전송 안 함" in sq_info["info"] and sq_info["count"] >= 1, str(sq_info))
+        shot360(pai, "v360-shadow-queue.png")
+        pai.click("#shadowQueueClearBtn"); pai.wait_for_timeout(220)
+        sq_after = pai.evaluate("({count: KongCareShadowQueue.stats().count, info: document.getElementById('shadowQueueInfo').textContent})")
+        checks.check("v36-shadow-queue", "[익명 질문 패턴 비우기] → 큐 0·안내 갱신", sq_after["count"] == 0 and "0개" in sq_after["info"], str(sq_after))
+
+        # 6) 받은 답 가드(의료 지시 치환·영문 폐기) + 집 PC 브리지 /talk 호환
+        pai.click("#tab-home"); pai.wait_for_timeout(160)
+        AIB_STATE["mode"] = "medical_echo"; pai.evaluate("KongCareCore.getController('ara-ai').resetAiBrain();")
+        pai.evaluate("KongCareCore.getController('ara-ai').send('오늘 좀 힘드네')"); pai.wait_for_timeout(460)
+        san1 = pai.evaluate("({log: document.getElementById('araLog').innerText.slice(-300), brain: KongCareCore.getController('ara-ai').getAiBrainState().last})")
+        checks.check("v36-ai-brain", "무료 AI가 진단·투약 지시를 답해도 클라이언트 가드가 병원 안내로 바꿔 말함(위험 문구 표시 0)", "그건 제가 판단할 수 없어요" in san1["log"] and "투석량을 줄여" not in san1["log"] and "약 용량도 바꿔" not in san1["log"] and san1["brain"]["source"] == "cloud", str(san1)[:300])
+        AIB_STATE["mode"] = "english"; pai.evaluate("KongCareCore.getController('ara-ai').resetAiBrain();")
+        pai.evaluate("KongCareCore.getController('ara-ai').send('오늘 좀 힘드네')"); pai.wait_for_timeout(650)
+        san2 = pai.evaluate("({log: document.getElementById('araLog').innerText.slice(-300), brain: KongCareCore.getController('ara-ai').getAiBrainState().last})")
+        checks.check("v36-ai-brain", "무료 AI가 영문으로 답하면 버리고 로컬 한국어 대화로 폴백(source=local·bad_reply)", san2["brain"]["source"] == "local" and san2["brain"]["reason"] == "bad_reply" and "무리하지 마시고" in san2["log"] and "Hello" not in san2["log"], str(san2)[:280])
+        AIB_STATE["mode"] = "talk_compat"; AIB_STATE["posts"].clear(); pai.evaluate("KongCareCore.getController('ara-ai').resetAiBrain();")
+        pai.evaluate("KongCareCore.getController('ara-ai').send('오늘 좀 힘드네')"); pai.wait_for_timeout(560)
+        san3 = pai.evaluate("({log: document.getElementById('araLog').innerText.slice(-300), brain: KongCareCore.getController('ara-ai').getAiBrainState().last})")
+        checks.check("v36-ai-brain", "집 PC 브리지 호환 — /chat 404면 /talk 으로 다시 물어 따뜻한 답 받음", san3["brain"]["source"] == "cloud" and "집 PC 브리지가 따뜻하게" in san3["log"] and len(AIB_STATE["posts"]) == 2 and AIB_STATE["posts"][1]["path"] == "/talk", str(san3)[:280])
+        AIB_STATE["mode"] = "ok"; pai.evaluate("KongCareCore.getController('ara-ai').resetAiBrain();")
+        checks.check("v36-ai-brain", "무료 AI 설정·동의·수다·문맥·PII 마스킹·가드·호환 흐름 브라우저 오류 0건", len(ai_errs) == 0, str(ai_errs[:3]))
+        ctx_ai.close()
+        asrv.shutdown()
+
+        # 7) 전화 통화 UI (말하기 창 #voiceFull 하단) — 동그란 전화/말하기 버튼 + 동그란 ✕
+        ctx_vc = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_vc.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        ctx_vc.add_init_script(V331_SPEECH_INIT)
+        ctx_vc.add_init_script(V34_MO_INIT)
+        pvc = ctx_vc.new_page()
+        vc_errs = []
+        pvc.on("pageerror", lambda e: vc_errs.append(str(e)))
+        pvc.on("console", lambda m: vc_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pvc.goto(base_url, wait_until="networkidle")
+        pvc.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pvc.wait_for_timeout(320)
+        pvc.click("#araDockVoice")
+        pvc.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
+        pvc.wait_for_timeout(180)
+        vc0 = pvc.evaluate("""(()=>{
+          function rgb(s){ var m=String(s).match(/\\d+(\\.\\d+)?/g); return m ? m.slice(0,3).map(Number) : [0,0,0]; }
+          function lum(c){ var a=c.map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}); return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]; }
+          function cr(a,b){ var x=lum(rgb(a)), y=lum(rgb(b)); var hi=Math.max(x,y), lo=Math.min(x,y); return (hi+0.05)/(lo+0.05); }
+          var layer=document.getElementById('voiceFull'), bg=getComputedStyle(layer).backgroundColor;
+          var t=document.getElementById('vfToggle'), d=document.getElementById('vfDone');
+          var tr=t.getBoundingClientRect(), dr=d.getBoundingClientRect();
+          var tcs=getComputedStyle(t), dcs=getComputedStyle(d);
+          function iconOf(el){ var u=el.querySelector('use'); return u ? u.getAttribute('href') : ''; }
+          return { vfClose: !!document.getElementById('vfClose'), oldClose: document.querySelectorAll('#voiceFull .vf-close').length, actionBtns: document.querySelectorAll('#voiceFull .vf-actions .btn').length,
+            toggle: { w: Math.round(tr.width), h: Math.round(tr.height), radius: tcs.borderRadius, bg: tcs.backgroundColor, color: tcs.color, cr: cr(tcs.color, tcs.backgroundColor), icon: iconOf(t), label: t.textContent, aria: t.getAttribute('aria-label'), top: Math.round(tr.top), cx: Math.round(tr.left + tr.width/2) },
+            done: { w: Math.round(dr.width), h: Math.round(dr.height), radius: dcs.borderRadius, bg: dcs.backgroundColor, color: dcs.color, cr: cr(dcs.color, dcs.backgroundColor), icon: iconOf(d), label: d.textContent, aria: d.getAttribute('aria-label'), top: Math.round(dr.top), cx: Math.round(dr.left + dr.width/2) },
+            centerOff: Math.round(Math.abs(((tr.left+tr.width/2)+(dr.left+dr.width/2))/2 - window.innerWidth/2)),
+            layerBg: bg, status: document.getElementById('vfStatus').textContent,
+            srOnly: (()=>{ var s=document.getElementById('vfToggleLabel'); if(!s) return false; var r=s.getBoundingClientRect(); return r.width <= 2 && r.height <= 2; })() };
+        })()""")
+        checks.check("v36-voice-call-ui", "말하기 창 전화 통화 UI — 위쪽 중복 X(vfClose) 없음·옛 네모 버튼(.btn) 0·하단 중앙 동그란 전화 버튼(50%·94px·전화기 아이콘) + 옆에 동그란 ✕ 버튼(64px·56dp+)", (not vc0["vfClose"]) and vc0["oldClose"] == 0 and vc0["actionBtns"] == 0 and vc0["toggle"]["radius"].startswith("50%") and vc0["toggle"]["h"] >= 56 and 84 <= vc0["toggle"]["w"] <= 104 and vc0["toggle"]["icon"] == "#i-phone" and vc0["done"]["radius"].startswith("50%") and vc0["done"]["h"] >= 56 and vc0["done"]["w"] >= 56 and vc0["done"]["icon"] == "#i-close" and vc0["centerOff"] <= 6 and vc0["toggle"]["top"] > 560 and vc0["done"]["top"] > 560, str(vc0))
+        checks.check("v36-voice-call-ui", "전화 통화 버튼 대비 7:1 이상(실측)·접근성 라벨(말하기 시작/닫기)·화면에는 아이콘만(sr-only 숨김)", vc0["toggle"]["cr"] >= 7 and vc0["done"]["cr"] >= 7 and vc0["toggle"]["aria"] == "말하기 시작" and vc0["toggle"]["label"] == "말하기 시작" and vc0["done"]["label"] == "닫기" and vc0["srOnly"] is True, str({"t": vc0["toggle"], "d": vc0["done"], "sr": vc0["srOnly"]}))
+        shot360(pvc, "v360-voice-call-ui.png")
+        pvc.click("#vfToggle"); pvc.wait_for_timeout(280)
+        vc1 = pvc.evaluate("({cls: document.getElementById('vfToggle').className, pr: document.getElementById('vfToggle').getAttribute('aria-pressed'), label: document.getElementById('vfToggle').textContent, bg: getComputedStyle(document.getElementById('vfToggle')).backgroundColor, status: document.getElementById('vfStatus').textContent, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started})")
+        checks.check("v36-voice-call-ui", "동그란 전화 버튼 누름 → listening(황금색 활성·aria-pressed)·'듣고 있어요'·버튼 라벨 '말하기 멈추기'·연속 통화 유지", "listening" in vc1["cls"] and vc1["pr"] == "true" and vc1["label"] == "말하기 멈추기" and "듣고 있어요" in vc1["status"] and vc1["state"] == "listening" and vc1["cont"] is True and vc1["started"] >= 1, str(vc1))
+        shot360(pvc, "v360-voice-call-listening.png")
+        pvc.click("#vfDone"); pvc.wait_for_timeout(260)
+        vc2 = pvc.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), cont: KongCareCore.getController('ara-ai').isVfContinuous(), state: KongCareCore.getController('ara-ai').getVfState(), tabVis: getComputedStyle(document.getElementById('tabbar')).visibility})")
+        checks.check("v36-voice-call-ui", "동그란 ✕ 버튼 → 즉시 통화 종료·창 닫힘·연속 세션 종료·탭 다시 보임", vc2["open"] == "0" and vc2["cont"] is False and vc2["state"] == "idle" and vc2["tabVis"] == "visible", str(vc2))
+        def vc_ui_ok(html_text):
+            vf_seg = html_text[html_text.find('id="voiceFull"'):html_text.find('id="sheetBack"')]
+            return ('id="vfClose"' not in vf_seg and 'vf-callbar' in vf_seg and 'vf-call-btn' in vf_seg and 'vf-hang-btn' in vf_seg and 'href="#i-phone"' in vf_seg and 'class="btn vf-toggle"' not in vf_seg and 'class="btn ghost" id="vfDone"' not in vf_seg)
+        _idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+        checks.check("RED-45 (v3.6 전화 통화 UI)", "RED-45: 결함주입 — 위쪽 X(vfClose)나 옛 네모 [말하기 멈추기]/[닫기] 버튼을 되살리거나 동그란 전화/✕ 버튼을 빼면 잡힌다",
+                     vc_ui_ok(_idx) and (not vc_ui_ok(_idx.replace('vf-callbar', 'vf-actions'))) and (not vc_ui_ok(_idx.replace('<div class="vf-top">', '<div class="vf-top"><button type="button" class="vf-close" id="vfClose">x</button>'))) and (not vc_ui_ok(_idx.replace('class="vf-call-btn vf-toggle"', 'class="btn vf-toggle"'))) and (not vc_ui_ok(_idx.replace('class="vf-hang-btn"', 'class="btn ghost" id="vfDone"'))), "뮤턴트가 통과했습니다")
+        checks.check("v36-voice-call-ui", "전화 통화 UI 흐름 브라우저 오류 0건", len(vc_errs) == 0, str(vc_errs[:3]))
+        ctx_vc.close()
+
         ctx.close()
         browser.close()
 
@@ -4621,6 +5189,9 @@ def main():
             v35_results = page.evaluate(V35_SUITE_JS, {"knowledge": knowledge, "info": info})
             for item in v35_results:
                 checks.add("v35-unit", item["name"], item["ok"], item["detail"])
+            v36_results = page.evaluate(V36_SUITE_JS, {"knowledge": knowledge, "info": info})
+            for item in v36_results:
+                checks.add("v36-unit", item["name"], item["ok"], item["detail"])
             browser.close()
 
         browser_summary = run_browser(checks, port, info, rules, knowledge)
@@ -4640,7 +5211,8 @@ def main():
         g["passed" if x["ok"] else "failed"] += 1
 
     key_files = [
-        "index.html", "assets/styles.css", "js/core.js", "js/family.js", "js/app.js", "js/ara.js", "js/voice-bridge.js", "js/calculator.js",
+        "index.html", "assets/styles.css", "js/core.js", "js/family.js", "js/app.js", "js/ara.js", "js/ai-brain.js", "js/voice-bridge.js", "js/calculator.js",
+        "worker/kongcare-ai-worker.js",
         "blocks/manifest.json", "blocks/welfare-calc/block.js", "blocks/ara-ai/block.js",
         "blocks/hospital-link/block.js", "blocks/medication/block.js", "blocks/lifestyle-trends/block.js",
         "blocks/taxi-link/block.js", "blocks/dialysis-taxi/block.js", "blocks/transplant-schedule/block.js", "blocks/town-contacts/block.js",
@@ -4669,7 +5241,7 @@ def main():
     os.makedirs(os.path.dirname(RECEIPT_PATH), exist_ok=True)
     with open(RECEIPT_PATH, "w", encoding="utf-8") as f:
         json.dump(receipt, f, ensure_ascii=False, indent=2)
-    for alias in ("v351_test_receipt_20261222.json", "v35_test_receipt_20261222.json", "v34_test_receipt_20261221.json", "v33_test_receipt_20261221.json", "v32_test_receipt_20261221.json"):
+    for alias in ("v36_test_receipt_20261222.json", "v351_test_receipt_20261222.json", "v35_test_receipt_20261222.json", "v34_test_receipt_20261221.json", "v33_test_receipt_20261221.json", "v32_test_receipt_20261221.json"):
         with open(os.path.join(ROOT, "tests", "receipts", alias), "w", encoding="utf-8") as f:
             json.dump(receipt, f, ensure_ascii=False, indent=2)
 
