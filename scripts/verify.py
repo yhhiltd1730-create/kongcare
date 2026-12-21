@@ -867,8 +867,10 @@ def check_v33(info, rules, knowledge):
     if "localAi" not in g or not g["localAi"].get("patterns") or not g["localAi"].get("reply"):
         fail("data/ara_knowledge.json: global.localAi('로컬 AI가 뭐야?') 가 없습니다")
     help_reply = (g.get("help") or {}).get("reply", "")
-    if "안녕하세요, 콩케어 도우미 아라예요" not in help_reply or "말하기·읽어주기는 휴대폰 기본 음성 기능" not in help_reply:
-        fail("data/ara_knowledge.json: global.help 첫 인사말이 정직한 도우미 소개가 아닙니다")
+    if "안녕하세요, 콩케어 도우미 아라예요" not in ara or "반가워요!" not in help_reply or "말하기·읽어주기는 휴대폰 기본 음성 기능" not in help_reply:
+        fail("data/ara_knowledge.json: global.help 첫 인사말이 정직한 도우미 소개(제목·본문 중복 0)가 아닙니다")
+    if "안녕하세요, 콩케어 도우미 아라예요" in help_reply:
+        fail("data/ara_knowledge.json: global.help 본문이 제목 인사말을 중복합니다")
     if any(b in help_reply for b in ("1도 나가지", "주인님", "전용 로컬 AI 비서")):
         fail("data/ara_knowledge.json: global.help 첫 인사말에 과장·호칭이 남아 있습니다")
     ln = kr.get("localNote", "")

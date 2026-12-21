@@ -2365,9 +2365,9 @@
     { k: 'FRI', l: '금' }, { k: 'SAT', l: '토' }, { k: 'SUN', l: '일' }
   ];
   var TODAY_TASKS = [
-    { id: 'med', label: '오늘 약 챙겨 먹기' },
-    { id: 'weight', label: '투석 전·후 체중 기록하기' },
-    { id: 'docs', label: '이번 주 챙길 서류 확인하기' }
+    { id: 'med', label: '오늘 약 챙기기' },
+    { id: 'weight', label: '투석 전·후 체중 재기' },
+    { id: 'docs', label: '이번 주 서류 챙기기' }
   ];
   function todayParts() {
     var now = new Date();

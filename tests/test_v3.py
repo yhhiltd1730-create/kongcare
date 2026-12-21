@@ -1112,10 +1112,12 @@ V33_SUITE_JS = r"""
   const COLD = ['법적 책임을 지지 않습니다', '면책', '보장하지 않습니다', '이의를 제기할 수 없습니다', '100% 기기 내 로컬'];
   const HONEST = '내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용';
 
-  T('V33-01 첫 인사말: 정직한 도우미 소개 — 과장 로컬 표기·호칭 0, 말하기는 휴대폰 음성 기능', () => {
+  T('V33-01 첫 인사말: 정직한 도우미 소개 — 제목과 본문 중복 0, 과장 로컬 표기·호칭 0, 말하기는 휴대폰 음성 기능', () => {
     const r = engine.ask('안녕', { lastItemId: null });
-    has(r.paragraphs, '안녕하세요, 콩케어 도우미 아라예요');
+    eq(r.title, '안녕하세요, 콩케어 도우미 아라예요');
+    has(r.paragraphs, '반가워요!');
     has(r.paragraphs, '말하기·읽어주기는 휴대폰 기본 음성 기능');
+    ok(r.paragraphs.join(' ').indexOf('안녕하세요, 콩케어 도우미 아라예요') < 0, 'greeting repeated in body');
     const all = r.paragraphs.join(' ');
     ['1도 나가지', '주인님', '전용 로컬 AI 비서'].forEach(function (b) { ok(all.indexOf(b) < 0, 'overclaim ' + b); });
     return true;

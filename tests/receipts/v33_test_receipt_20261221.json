@@ -1,7 +1,7 @@
 {
   "receipt": "KONGCARE-V3-SELFTEST",
-  "generatedAt": "2026-12-21T22:04:09.474937+09:00",
-  "durationSeconds": 143.48,
+  "generatedAt": "2026-12-21T22:13:59.892724+09:00",
+  "durationSeconds": 163.07,
   "result": "PASS",
   "summary": {
     "total": 311,
@@ -267,7 +267,7 @@
     "assets/styles.css": "13adf704b9a4903799f510be354003fae17be4b485567ac06f159ee67f876122",
     "js/core.js": "e215401f9b85cf9198e217cde121dbdd18380891c66a9eb6691d9f50c4e89161",
     "js/family.js": "095287ef4388c6f154eecd58073189879f8c54dca9744e27e13d1d265bc0ccac",
-    "js/app.js": "ffb09591454e0b97ffd6974e057f1363b61c63ad47025302d544bcb385c607c4",
+    "js/app.js": "4e846bf795531ae5c495f811aca15bc69cf5782b126a40da76f9f58e16f0285a",
     "js/ara.js": "8cd02542b83206cde9709ecdd66cf8aec19b36030aa2f11834211bbfa9295e2b",
     "js/calculator.js": "0186f389e31542929c04e41ca559b4ba62092f623c829abcb97b8b14e74ae3e3",
     "blocks/manifest.json": "1411e6585d8a59d4f9183c694c9bb422dd9b98e84d233ecbe083104a42dfbc03",
@@ -282,7 +282,7 @@
     "blocks/town-contacts/block.js": "82cee4c8fa252674fa05ffbd8fc5675b903ed7025f14bb4eb4a56d7fe2ec4769",
     "data/info.json": "7315956582540f04a52dac17e8c854d56f380ec30c6def3ccbc623ea359706f4",
     "data/welfare_rules.json": "69cafba4f2cd95e271d6ef5e7db2f828557d4516330912f21c54c7681546b5d6",
-    "data/ara_knowledge.json": "c5003752c2e9b0e44498e656973fa4017857e52f53ca2220d49a496cd181157e",
+    "data/ara_knowledge.json": "13716d2e882cbb984fc699f3a6c3000ac7321daaf628daf75778cf34b8e93c25",
     "data/news.json": "efedbb9ae81a7a36aae3b8cb3893da42c308bca03b63b903eab0d3bb6c058f32",
     "data/hospitals.json": "78cd5a641b5b143717cc3b7926a7634c9a459f40e7b93b3ecd0f5b829aef8c6f",
     "data/taxi_link.json": "1f43d7ed5034b5c8635a96d80985164561fdb553ad6d5f048a441bc1678e6574",
@@ -290,7 +290,7 @@
     "sw.js": "c5ca6581c45cc10601ccc58d0488a8f95b0008a35059773788587abb93ee045b",
     "version.json": "418c15a181c042fef20061ba2536b6d5e2af1f14025932704ac2084fac1bc529",
     "manifest.webmanifest": "053b3241f7894238d9f711e853d2e28738932e254d0c6219757a1e085b366151",
-    "scripts/verify.py": "a55ffd42a061783cc8a754e5cd6a2d1ce20c4ce37abb55375d9cc316c08e1900"
+    "scripts/verify.py": "be67f506c38ee36f039c2cbb4ed729262b8b2733140ff98f0bba09aae7933ed0"
   },
   "tests": [
     {
@@ -763,7 +763,7 @@
     },
     {
       "group": "v33-unit",
-      "name": "V33-01 첫 인사말: 정직한 도우미 소개 — 과장 로컬 표기·호칭 0, 말하기는 휴대폰 음성 기능",
+      "name": "V33-01 첫 인사말: 정직한 도우미 소개 — 제목과 본문 중복 0, 과장 로컬 표기·호칭 0, 말하기는 휴대폰 음성 기능",
       "ok": true,
       "detail": ""
     },
@@ -1185,7 +1185,7 @@
       "group": "ai-connect",
       "name": "① 피클 선택 → 기기 저장 + 공식 스토어 링크만 표시",
       "ok": true,
-      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T13:02:16.344Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
+      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T13:12:04.852Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
     },
     {
       "group": "ai-connect",
@@ -1629,7 +1629,7 @@
       "group": "v32-ui",
       "name": "콜택시 선택 카드 ①~④ · 특별교통수단 고지 · 3/4 카드 1899-1110 · 5분 알림 · 바우처 +1 · 통화 메모",
       "ok": true,
-      "detail": "special=True inter=True timer={'until': 1797858484289, 'minutes': 5} rides=1 log=1"
+      "detail": "special=True inter=True timer={'until': 1797859074351, 'minutes': 5} rides=1 log=1"
     },
     {
       "group": "v32-ui",
@@ -1905,7 +1905,7 @@
       "group": "v32-beta",
       "name": "불편한 점 이 기기에 저장(kc.betaFeedback) — 저장만으로는 공유·전송 0",
       "ok": true,
-      "detail": "[{'id': 'bf-1797858216553', 'at': '2026-12-21T13:03:36.553Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
+      "detail": "[{'id': 'bf-1797858806732', 'at': '2026-12-21T13:13:26.732Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
     },
     {
       "group": "v32-beta",
