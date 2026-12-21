@@ -1738,7 +1738,7 @@ html[data-contrast="high"] .today-btn-fam{ background:#000; color:#ffd400; borde
 .call-char{ width:92%; height:92%; }
 .call-name{ margin:.7rem 0 0; font-size:1.6rem; font-weight:900; color:#fff; letter-spacing:-.02em; }
 .call-timer{ margin-top:.15rem; font-size:3.4rem; font-weight:800; color:#c5ccd0; letter-spacing:.02em; font-variant-numeric:tabular-nums; line-height:1.1; }
-.call-status{ margin:.35rem 0 0; font-size:.92rem; font-weight:700; color:#cfe3e9; min-height:1.4em; }
+.call-status{ margin:.35rem 0 0; font-size:1.02rem; font-weight:800; color:#e6f3f7; min-height:1.4em; }
 .call-consent{ margin:.5rem auto .4rem; max-width:22rem; width:100%; text-align:center; background:rgba(0,0,0,.32); border-radius:18px; padding:.75rem .8rem; }
 .call-consent[hidden]{ display:none; }
 .call-consent p{ margin:0 0 .55rem; font-size:.86rem; font-weight:700; line-height:1.5; }

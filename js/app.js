@@ -2451,7 +2451,7 @@
     var tp = nextTransplantInfo(t);
     var chk = readTodayCheck();
     clearNode(box);
-    box.appendChild(el('p', { class: 'today-kicker' }, [icon('i-spark', 'ico-sm'), " 신장·투석 환자 전용 AI 에이전트 '아라'"]));
+    box.appendChild(el('p', { class: 'today-kicker' }, [icon('i-spark', 'ico-sm'), ' 아라가 오늘을 챙겨 드려요']));
     box.appendChild(el('p', { class: 'today-date', text: t.iso.replace(/-/g, '.') + ' (' + t.kor + ') ' + (dia.isToday ? '· 오늘은 투석일' : (dia.days ? '· 오늘은 투석일이 아니에요' : '· 투석일 미설정')) }));
     box.appendChild(el('h2', { class: 'today-headline', id: 'todayHeadline', text: dia.headline }));
     box.appendChild(el('p', { class: 'today-sub', id: 'todayDialysis', text: dia.sub }));

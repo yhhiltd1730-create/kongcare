@@ -1,7 +1,7 @@
 {
   "receipt": "KONGCARE-V3-SELFTEST",
-  "generatedAt": "2026-12-21T21:40:45.617080+09:00",
-  "durationSeconds": 156.91,
+  "generatedAt": "2026-12-21T22:04:09.474937+09:00",
+  "durationSeconds": 143.48,
   "result": "PASS",
   "summary": {
     "total": 311,
@@ -264,10 +264,10 @@
   },
   "sha256": {
     "index.html": "3a8320d04707f5caffd4b5b7b2c9426403c421d80ff07928055aa5128ce9f68c",
-    "assets/styles.css": "57c7de4957c5e1007efeffd96b0355b76aad85dc2e335867b6dc56f17ff5f416",
+    "assets/styles.css": "13adf704b9a4903799f510be354003fae17be4b485567ac06f159ee67f876122",
     "js/core.js": "e215401f9b85cf9198e217cde121dbdd18380891c66a9eb6691d9f50c4e89161",
     "js/family.js": "095287ef4388c6f154eecd58073189879f8c54dca9744e27e13d1d265bc0ccac",
-    "js/app.js": "6fb4a7f456f672826c1dfdca5547f01319c169c950da92321c352bed848d85f3",
+    "js/app.js": "ffb09591454e0b97ffd6974e057f1363b61c63ad47025302d544bcb385c607c4",
     "js/ara.js": "8cd02542b83206cde9709ecdd66cf8aec19b36030aa2f11834211bbfa9295e2b",
     "js/calculator.js": "0186f389e31542929c04e41ca559b4ba62092f623c829abcb97b8b14e74ae3e3",
     "blocks/manifest.json": "1411e6585d8a59d4f9183c694c9bb422dd9b98e84d233ecbe083104a42dfbc03",
@@ -282,7 +282,7 @@
     "blocks/town-contacts/block.js": "82cee4c8fa252674fa05ffbd8fc5675b903ed7025f14bb4eb4a56d7fe2ec4769",
     "data/info.json": "7315956582540f04a52dac17e8c854d56f380ec30c6def3ccbc623ea359706f4",
     "data/welfare_rules.json": "69cafba4f2cd95e271d6ef5e7db2f828557d4516330912f21c54c7681546b5d6",
-    "data/ara_knowledge.json": "21a3a1c754d86e1487f97ec9904a1452b79018693129ba11c5b1105296187da4",
+    "data/ara_knowledge.json": "c5003752c2e9b0e44498e656973fa4017857e52f53ca2220d49a496cd181157e",
     "data/news.json": "efedbb9ae81a7a36aae3b8cb3893da42c308bca03b63b903eab0d3bb6c058f32",
     "data/hospitals.json": "78cd5a641b5b143717cc3b7926a7634c9a459f40e7b93b3ecd0f5b829aef8c6f",
     "data/taxi_link.json": "1f43d7ed5034b5c8635a96d80985164561fdb553ad6d5f048a441bc1678e6574",
@@ -909,7 +909,7 @@
       "group": "render",
       "name": "확인 기준일 표시",
       "ok": true,
-      "detail": "신장·투석 환자 전용 AI 에이전트 '아라'\n\n2026.12.21 (월) · 투석일 미설정\n\n오늘도 편안한 하루 보내세요\n\n내 설정 > 초기 세"
+      "detail": "아라가 오늘을 챙겨 드려요\n\n2026.12.21 (월) · 투석일 미설정\n\n오늘도 편안한 하루 보내세요\n\n내 설정 > 초기 세팅에서 투석 요일을"
     },
     {
       "group": "nav",
@@ -1041,7 +1041,7 @@
       "group": "privacy",
       "name": "계산기 입력값을 localStorage에 저장하지 않음",
       "ok": true,
-      "detail": "['kc.guideMode', 'kc.taxiLink', 'kc.blocksManifest', 'kc.noticeVer', 'kc.font', 'kc.contrast', 'kc.townContacts', 'kc.info', 'kc.news', 'kc.hospitals', 'kc.ara', 'kc.tab', 'kc.rules', 'kc.infoVer', 'kc.moneySub']"
+      "detail": "['kc.guideMode', 'kc.taxiLink', 'kc.blocksManifest', 'kc.noticeVer', 'kc.font', 'kc.contrast', 'kc.townContacts', 'kc.news', 'kc.info', 'kc.hospitals', 'kc.ara', 'kc.tab', 'kc.rules', 'kc.infoVer', 'kc.moneySub']"
     },
     {
       "group": "calc-ui",
@@ -1185,7 +1185,7 @@
       "group": "ai-connect",
       "name": "① 피클 선택 → 기기 저장 + 공식 스토어 링크만 표시",
       "ok": true,
-      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T12:38:51.567Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
+      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T13:02:16.344Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
     },
     {
       "group": "ai-connect",
@@ -1629,7 +1629,7 @@
       "group": "v32-ui",
       "name": "콜택시 선택 카드 ①~④ · 특별교통수단 고지 · 3/4 카드 1899-1110 · 5분 알림 · 바우처 +1 · 통화 메모",
       "ok": true,
-      "detail": "special=True inter=True timer={'until': 1797857080530, 'minutes': 5} rides=1 log=1"
+      "detail": "special=True inter=True timer={'until': 1797858484289, 'minutes': 5} rides=1 log=1"
     },
     {
       "group": "v32-ui",
@@ -1695,7 +1695,7 @@
       "group": "v32-ui",
       "name": "아라 '병원 가자' → 저장된 병원으로 목적지 인식 + 콜택시 선택칩",
       "ok": true,
-      "detail": "서류·신청처·금액·마감을 바로 알려 드리고, 병원 진단·처방·수치 판정·약 용량 조절은 하지 않아요. ‘로컬 AI가 뭐야?’나 ‘에너지바우처 마감 언제야?’처럼 물어보셔도 돼요. |  | 병원 가자 | 콜택시 준비 — 여수한국병원 |  | 여수한국병원으로 가는 콜택시를 준비할게요. 저장된 내 병원이에요."
+      "detail": "에만 저장되고, 말하기·읽어주기는 휴대폰 기본 음성 기능을 이용해요. 복지 카드를 누르면 서류·신청처·금액·마감을 쉽게 알려 드려요. ‘로컬 AI가 뭐야?’처럼 물어보셔도 돼요. |  | 병원 가자 | 콜택시 준비 — 여수한국병원 |  | 여수한국병원으로 가는 콜택시를 준비할게요. 저장된 내 병원이에요."
     },
     {
       "group": "v32-ui",
@@ -1881,7 +1881,7 @@
       "group": "v32-ui",
       "name": "아라 시트 풀스크린(100dvh·위아래 꽉 참·border-radius 0) + 가이드 기본 접힘(1줄 요약+[펼치기])·본문 스크롤 안",
       "ok": true,
-      "detail": "{'top': 0, 'h': 844, 'vh': 844, 'radius': '0px', 'guideInScroll': True, 'bodyHidden': True, 'toggle': '펼치기', 'exp': 'false', 'guideH': 61, 'logH': 3664}"
+      "detail": "{'top': 0, 'h': 844, 'vh': 844, 'radius': '0px', 'guideInScroll': True, 'bodyHidden': True, 'toggle': '펼치기', 'exp': 'false', 'guideH': 61, 'logH': 3561}"
     },
     {
       "group": "v32-ui",
@@ -1905,7 +1905,7 @@
       "group": "v32-beta",
       "name": "불편한 점 이 기기에 저장(kc.betaFeedback) — 저장만으로는 공유·전송 0",
       "ok": true,
-      "detail": "[{'id': 'bf-1797856812977', 'at': '2026-12-21T12:40:12.977Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
+      "detail": "[{'id': 'bf-1797858216553', 'at': '2026-12-21T13:03:36.553Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
     },
     {
       "group": "v32-beta",
@@ -2011,9 +2011,9 @@
     },
     {
       "group": "v33-today",
-      "name": "🏠 오늘 최상단 오늘 한 장 카드 — 브랜딩·날짜·투석일 미설정 안내·오늘 할 일 3줄",
+      "name": "🏠 오늘 최상단 오늘 한 장 카드 — 아라 인사·날짜·투석일 미설정 안내·오늘 할 일 3줄 (앱바 브랜딩은 1곳만)",
       "ok": true,
-      "detail": "신장·투석 환자 전용 AI 에이전트 '아라' |  | 2026.12.21 (월) · 투석일 미설정 |  | 오늘도 편안한 하루 보내세요 |  | 내 설정 > 초기 세팅에서 투석 요일을 적어 두면 다음 투석일을 알려 드려요. |  | 이식·검사 일정은 "
+      "detail": "아라가 오늘을 챙겨 드려요 |  | 2026.12.21 (월) · 투석일 미설정 |  | 오늘도 편안한 하루 보내세요 |  | 내 설정 > 초기 세팅에서 투석 요일을 적어 두면 다음 투석일을 알려 드려요. |  | 이식·검사 일정은 아직 없어요 — 병"
     },
     {
       "group": "v33-today",
