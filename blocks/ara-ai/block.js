@@ -16,6 +16,10 @@
  * - v3.4.1 (말하기 창 연속 티키타카 핫픽스): #voiceFull 도 통화(#callScreen)와 같은 연속 대화 —
  *   답변 speak()의 onend(또는 무음 1.5s failsafe) 뒤 250ms 만에 자동으로 다시 듣기(listening)로 돌아가,
  *   사용자가 [말하기 멈추기] 또는 [닫기]를 누를 때까지 무전기처럼 1턴 만에 멈추지 않습니다.
+ * - v3.5.0: ① 말하기·통화 '짧은 되묻기 티키타카' — 카드 본문 전체를 읽지 않고 1~2문장(≤90자)만 말한 뒤
+ *   "더 자세히 들려드릴까요?"·"번호 바로 눌러 드릴까요?"로 되묻고, "응/그래" 하면 다음 1~2문장을 이어 말합니다.
+ *   ② 집 PC AI 두뇌 + 1.2배속 사람 목소리(Supertonic 3) 브리지(선택·기본 OFF) — 켰을 때만 1.5초 안에
+ *   오디오·공감 응답을 받아 재생하고, 꺼짐·오프라인·타임아웃·실패 시 0ms 추가 지연 없이 로컬 아라로 안전 복귀합니다.
  */
 (function () {
   'use strict';
@@ -72,6 +76,7 @@
       var callCtx = { lastItemId: null, lastTopic: null, lastIntent: null, lastTel: null, lastPlace: null, lastSummary: '', lastTitle: '', lastTelLabel: '' };
       function resetCallCtx(itemId) {
         callCtx = { lastItemId: itemId || null, lastTopic: itemId || null, lastIntent: null, lastTel: null, lastPlace: null, lastSummary: '', lastTitle: '', lastTelLabel: '' };
+        try { resetBridgeHistory(); } catch (e) { /* ignore */ }
       }
       function setVoiceState(next) {
         if (!VOICE_STATE_SET[next]) return;
@@ -106,6 +111,150 @@
         if (resp.callReply) return resp.callReply;
         if (window.KongCareAra && typeof window.KongCareAra.callReply === 'function') return window.KongCareAra.callReply(resp);
         return (resp.title ? resp.title + ' ' : '') + ((resp.paragraphs && resp.paragraphs[0]) || '');
+      }
+
+      /* ===== v3.5 집 PC AI 두뇌 + 1.2배속 사람 목소리(Supertonic 3) 브리지 (선택 · 기본 OFF) =====
+         - '내 설정 > 비서 이름·목소리 > 아라 사람 목소리·AI 브리지'에서 켜고 주소를 적은 때만 동작합니다.
+         - POST {url}/talk (AbortController 1500ms 하드 데드라인) → 오디오(OGG/WAV) 재생 + 브리지 공감 응답 사용.
+         - 꺼짐·오프라인·타임아웃·HTTP 오류·서킷 열림이면 곧바로(추가 지연 0ms) 로컬 75KB 아라로 안전 복귀합니다. */
+      var BRIDGE_CFG_KEY = 'kc.voiceBridge';
+      var BRIDGE_CONSENT_KEY = 'kc.bridgeConsent';
+      var voiceBridge = null;
+      var bridgeHistory = [];
+      var bridgeAudioEl = null;
+      var bridgeLast = { source: null, reason: '', ms: 0, replyText: '', circuit: 'closed', at: 0, engines: null };
+      var bridgeLastStatus = null;
+
+      function readBridgeCfg() {
+        try {
+          var o = JSON.parse(api.store(BRIDGE_CFG_KEY) || 'null');
+          if (o && typeof o === 'object') return { enabled: !!o.enabled, url: String(o.url || ''), token: String(o.token || '') };
+        } catch (e) { /* ignore */ }
+        return { enabled: false, url: '', token: '' };
+      }
+      function bridgeConsentOk() {
+        try { var o = JSON.parse(api.store(BRIDGE_CONSENT_KEY) || 'null'); return !!(o && o.granted === true); } catch (e) { return false; }
+      }
+      function bridgeActive() {
+        var c = readBridgeCfg();
+        if (!c.enabled || !c.url || !bridgeConsentOk()) return false;
+        return true;
+      }
+      function bridgeCircuit() {
+        try { return (voiceBridge && voiceBridge.getState) ? voiceBridge.getState().circuit : 'closed'; } catch (e) { return 'closed'; }
+      }
+      function ensureBridge() {
+        if (!window.KongCareVoiceBridge || typeof window.KongCareVoiceBridge.create !== 'function') return null;
+        var c = readBridgeCfg();
+        if (!voiceBridge) {
+          voiceBridge = window.KongCareVoiceBridge.create({ baseUrl: c.url, token: c.token, voice: 'F1', format: 'ogg', timeoutMs: 1500, includeBase64: true });
+        } else {
+          voiceBridge.configure({ baseUrl: c.url, token: c.token, enabled: !!c.enabled });
+        }
+        return voiceBridge;
+      }
+      function resetBridgeRuntime() {
+        stopBridgeAudio();
+        bridgeHistory = [];
+        bridgeLast = { source: null, reason: '', ms: 0, replyText: '', circuit: 'closed', at: 0, engines: null };
+        bridgeLastStatus = null;
+        if (voiceBridge && typeof voiceBridge.reset === 'function') { try { voiceBridge.reset(); } catch (e) { /* ignore */ } }
+      }
+      function resetBridgeHistory() { bridgeHistory = []; }
+      function stopBridgeAudio() {
+        try {
+          if (bridgeAudioEl) { bridgeAudioEl.onended = null; bridgeAudioEl.onerror = null; if (bridgeAudioEl.pause) bridgeAudioEl.pause(); }
+        } catch (e) { /* ignore */ }
+        bridgeAudioEl = null;
+      }
+      function cleanupBlobUrl(url) {
+        try { if (url && window.URL && window.URL.revokeObjectURL && String(url).indexOf('blob:') === 0) window.URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
+      }
+      function pushBridgeHistory(u, a) {
+        bridgeHistory.push({ role: 'user', content: String(u || '').slice(0, 512) });
+        bridgeHistory.push({ role: 'assistant', content: String(a || '').slice(0, 512) });
+        if (bridgeHistory.length > 4) bridgeHistory = bridgeHistory.slice(-4);
+      }
+      function playBridgeAudio(url, durationSec, onDone, onFail) {
+        var finished = false;
+        var a = null;
+        var fin = function (ok) {
+          if (finished) return; finished = true;
+          if (bridgeAudioEl === a) bridgeAudioEl = null;
+          if (ok) onDone(); else onFail();
+        };
+        try {
+          a = new window.Audio(url);
+          bridgeAudioEl = a;
+          a.onended = function () { fin(true); };
+          a.onerror = function () { fin(false); };
+          var pr = a.play ? a.play() : null;
+          if (pr && typeof pr.catch === 'function') pr.catch(function () { fin(false); });
+          var durMs = (typeof durationSec === 'number' && durationSec > 0) ? Math.round(durationSec * 1000) : 6000;
+          setTimeout(function () { if (!finished && bridgeAudioEl === a) fin(true); }, Math.min(30000, durMs + 2500));
+        } catch (e) { fin(false); }
+      }
+      function showBridgeVfText(text) {
+        var box = document.getElementById('vfResult'); if (!box || !text) return;
+        box.appendChild(api.el('p', { class: 'vf-res-bridge', text: '🏠 집 PC 아라 · Supertonic 3 사람 목소리: ' + text }));
+        if (box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
+      }
+      function vfAfterSpeech() {
+        setVfState('idle');
+        if (vfContinuous && vfOpen) scheduleVfListen(250); else syncVfButton();
+      }
+      /* 1턴 음성 처리 — 브리지 ON이면 1.5초 안에 오디오·공감 응답, 아니면 즉시 로컬 아라(추가 지연 0ms).
+         mode: 'call' (#callScreen) | 'vf' (#voiceFull). onDone은 통화 연속 루프에서만 쓰입니다. */
+      function voiceTurn(q, resp, mode, onDone) {
+        var localShort = callReplyText(resp);
+        var bridge = bridgeActive() ? ensureBridge() : null;
+        if (!bridge) {
+          bridgeLast = { source: 'local', reason: 'disabled', ms: 0, replyText: localShort, circuit: 'closed', at: Date.now(), engines: null };
+          if (mode === 'vf') { speakVf(localShort); return; }
+          var spoke0 = speakResponse(resp, onDone);
+          if (!spoke0 && typeof onDone === 'function') onDone();
+          return;
+        }
+        var started = Date.now();
+        var speakFallback = function (replyText) {
+          var t = String(replyText || localShort);
+          var st = null;
+          try { st = bridge.getState(); } catch (e) { st = null; }
+          bridgeLast = { source: 'local', reason: (st && st.lastReason) || 'error', ms: Date.now() - started, replyText: t, circuit: (st && st.circuit) || 'closed', at: Date.now(), engines: null };
+          if (mode === 'vf') { speakVf(t); return; }
+          var ok = speakResponse({ callReply: t, intent: (resp && resp.intent) || '' }, onDone);
+          if (!ok && typeof onDone === 'function') onDone();
+        };
+        bridge.talk(q, {
+          history: bridgeHistory.slice(-4),
+          localFallback: function () { return localShort; },
+          speakFallback: speakFallback,
+          onStatus: function (st) { bridgeLastStatus = st || null; }
+        }).then(function (res) {
+          if (!res) return;
+          if (res.source === 'bridge') {
+            var st = null; try { st = bridge.getState(); } catch (e) { st = null; }
+            bridgeLast = { source: 'bridge', reason: '', ms: res.totalClientMs || (Date.now() - started), replyText: res.replyText || '', circuit: (st && st.circuit) || 'closed', at: Date.now(), engines: res.engines || null };
+            pushBridgeHistory(q, res.replyText);
+            if (mode === 'vf') { showBridgeVfText(res.replyText); setVfState('speaking'); }
+            else { appendVoiceNotice('🏠 집 PC 아라: ' + (res.replyText || '')); if (callMode) setVoiceState('speaking'); }
+            playBridgeAudio(res.audioBlobUrl, res.audio && res.audio.duration_sec, function () {
+              cleanupBlobUrl(res.audioBlobUrl);
+              if (typeof onDone === 'function') onDone();
+            }, function () {
+              cleanupBlobUrl(res.audioBlobUrl);
+              speakFallback(res.replyText || localShort);
+            });
+            return;
+          }
+          /* source === 'local' → 클라이언트 talk()가 speakFallback을 이미 호출함 (disabled·offline·timeout·network·http 오류·circuit_open) */
+          if (bridgeLast && bridgeLast.source === 'local') {
+            bridgeLast.reason = res.reason || bridgeLast.reason;
+            bridgeLast.ms = (typeof res.clientMs === 'number') ? res.clientMs : bridgeLast.ms;
+            try { bridgeLast.circuit = bridge.getState().circuit; } catch (e) { /* ignore */ }
+            bridgeLast.at = Date.now();
+          }
+        });
       }
 
       /* ===== v3.2 음성 대화(Web Speech API · ko-KR) — 말한 내용을 바로 아라 질문으로 처리하고 TTS로 읽어 줍니다
@@ -580,6 +729,7 @@
         if (voiceRestartTimer) { clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
         stopCallClock();
         stopVoice(true);
+        stopBridgeAudio();
         try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
         setVoiceState('idle');
         hideCallScreenOnly();
@@ -648,6 +798,7 @@
         if (mu) { mu.setAttribute('aria-pressed', callMuted ? 'true' : 'false'); mu.classList.toggle('on', callMuted); }
         if (callMuted) {
           stopVoice(true);
+          stopBridgeAudio();
           try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
           setVoiceState('idle');
           if (callMode) setCallStatus('음소거됨 — 다시 말하려면 [음소거]를 눌러 주세요');
@@ -721,6 +872,7 @@
         clearVfTimers();
         speakSeq += 1;
         cancelVfSpeech();
+        stopBridgeAudio();
         stopVfVoice(true);
         setVfBig(false);
         if (typeof msg === 'string' && msg) setVfStatus(msg);
@@ -760,6 +912,7 @@
         clearVfTimers();
         speakSeq += 1;
         cancelVfSpeech();
+        stopBridgeAudio();
         vfOpen = false;
         stopVfVoice(true);
         setVfBig(false);
@@ -784,6 +937,7 @@
         }
         if (isSynthBusy(getSynth())) { setVfStatus('아라가 말하는 중이에요… 끝나면 다시 눌러 주세요'); return; }
         vfContinuous = true;
+        resetBridgeHistory();
         syncVfButton();
         startVfListening();
       }
@@ -990,8 +1144,14 @@
           box.appendChild(b3);
         } else {
           try {
-            var spoken = [resp.title].concat(resp.paragraphs || []).filter(Boolean).join(' ');
-            speakVf(spoken);
+            /* v3.5: 카드 본문 전체가 아니라 1~2문장(≤90자) 짧은 되묻기만 말합니다 — 브리지 ON이면 집 PC 목소리·응답.
+               화면에도 '무슨 말을 하는지' 짧은 한 줄을 같이 보여 줍니다. */
+            var sayLine = callReplyText(resp);
+            if (sayLine) {
+              var sayNode = api.el('p', { class: 'vf-res-say', text: '🗣 ' + sayLine });
+              if (box.firstChild) box.insertBefore(sayNode, box.firstChild); else box.appendChild(sayNode);
+            }
+            voiceTurn(q, resp, 'vf', vfAfterSpeech);
           } catch (e) {
             setVfState('idle');
             if (vfContinuous && vfOpen) scheduleVfListen(250);
@@ -1200,8 +1360,13 @@
           api.emit('ara:opened', { itemId: resp.itemId || null, consent: resp.consent || null });
         }
         if (opts && opts.viaVoice) {
-          var spoke = speakResponse(resp, afterVoiceSpeech);
-          if (!spoke) afterVoiceSpeech();
+          if (callMode) {
+            /* v3.5 통화: 짧은 되묻기 + (켰을 때만) 집 PC 사람 목소리 브리지, 실패 시 0ms 로컬 복귀 */
+            voiceTurn(q, resp, 'call', afterVoiceSpeech);
+          } else {
+            var spoke = speakResponse(resp, afterVoiceSpeech);
+            if (!spoke) afterVoiceSpeech();
+          }
         }
         return resp;
       }
@@ -1356,6 +1521,7 @@
 
       api.on('data:changed', function () { initEngine(); });
       api.on('assistant:renamed', function () { initEngine(); updateVoiceUI(voiceListening); });
+      api.on('voicebridge:changed', function () { resetBridgeRuntime(); if (bridgeActive()) ensureBridge(); });
       initEngine();
 
       return {
@@ -1391,7 +1557,12 @@
         getLastItemId: function () { return lastItemId; },
         getVoiceState: function () { return voiceState; },
         getVoiceStateLog: function () { return voiceStateLog.slice(); },
-        getCallContext: function () { return { lastTopic: callCtx.lastTopic || null, lastIntent: callCtx.lastIntent || null, lastTel: callCtx.lastTel || null, lastPlace: callCtx.lastPlace || null, lastItemId: callCtx.lastItemId || null }; },
+        getCallContext: function () { return { lastTopic: callCtx.lastTopic || null, lastIntent: callCtx.lastIntent || null, lastTel: callCtx.lastTel || null, lastPlace: callCtx.lastPlace || null, lastItemId: callCtx.lastItemId || null, pendingDetail: callCtx.pendingDetail ? ((callCtx.pendingDetail.chunks || []).length - (callCtx.pendingDetail.index || 0)) : 0 }; },
+        getBridgeState: function () {
+          var st = null; try { st = voiceBridge && voiceBridge.getState ? voiceBridge.getState() : null; } catch (e) { st = null; }
+          return { active: bridgeActive(), last: bridgeLast, circuit: st ? st.circuit : 'closed', failures: st ? st.failures : 0, lastStatus: bridgeLastStatus };
+        },
+        resetBridge: function () { resetBridgeRuntime(); },
         recoverVoiceOnResume: recoverVoiceOnResume,
         stopRec: stopRec,
         callReplyOf: function (resp) { return callReplyText(resp); }

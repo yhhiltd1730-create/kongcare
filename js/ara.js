@@ -12,11 +12,15 @@
  *   통화에선 귀로 듣기 편한 1~2문장 짧은 구어체(callReply)로 답합니다. 국민연금 장애연금(1355) 지식 추가.
  * - v3.4.1: 일상 인사·수다·티키타카(smalltalk) — '티키타카·수다·대화하자·안녕·잘 지냈어·고마워·심심해·목소리 좋네·
  *   이름이 뭐야·넌 누구야·오늘 기분 어때·뭐해'에 따뜻한 구어체 1~2문장 + 이어가는 질문으로 "잘 모르는 내용" 벽을 없앱니다.
+ * - v3.5.0: 짧은 되묻기 티키타카 — 말하기(#voiceFull)·통화(#callScreen)에서는 카드 본문을 줄줄 읽지 않고
+ *   무조건 1~2문장(≤90자) 핵심만 따뜻한 구어체로 먼저 말하고 자연스럽게 되묻습니다
+ *   ("더 자세히 들려드릴까요?", "번호 바로 눌러 드릴까요?"). 사용자가 "응/그래" 하면 남은 본문을
+ *   다음 1~2문장으로 이어 말합니다.
  */
 (function (root) {
   'use strict';
 
-  var VERSION = '3.4.1';
+  var VERSION = '3.5.0';
   var DAY_MS = 86400000;
 
   function compact(s) {
@@ -47,8 +51,21 @@
     return p[0] + '년 ' + Number(p[1]) + '월 ' + Number(p[2]) + '일';
   }
 
-  /* ===== v3.4 통화용 짧은 구어체(callReply) =====
-     통화 모드에선 긴 설명문 대신 귀로 듣기 편한 1~2문장(≤120자)으로 답합니다. */
+  /* ===== v3.5 말하기·통화 '짧은 되묻기 티키타카' =====
+     말하기 창(#voiceFull)·통화(#callScreen)에서는 카드 본문을 줄줄 읽지 않습니다.
+     무조건 1~2문장(≤90자) 핵심만 따뜻한 구어체로 먼저 말하고 자연스럽게 되묻습니다
+     ("더 자세히 들려드릴까요?", "번호 바로 눌러 드릴까요?").
+     사용자가 "응/그래" 하고 답하면 남은 본문을 다음 1~2문장으로 이어서 말합니다. */
+  var SHORT_MAX = 90;
+  var ASK_MORE = '더 자세히 들려드릴까요?';
+  var ASK_TEL = '번호 바로 눌러 드릴까요?';
+  var ASK_DONE = '또 궁금한 거 있으세요?';
+  var ASK_NEXT = '더 들려드릴까요?';
+  var ASK_AGAIN = '들려드릴까요?';
+  var AFFIRM_RE = /^(응|어|네|예|그래|그래요|그렇지|좋아|좋아요|듣자|듣고싶어|듣고싶어요|들려줘|들려줘요|들려|말해줘|말해|알려줘|알려줘요|계속|계속해|더|더알려줘|더자세히|더자세히알려줘|더들려줘|자세히|자세히알려줘|응그래|그래그래|네네|응응|웅|어어|오오|예예|yes|ok|okay)$/;
+  var DENY_RE = /^(아니|아뇨|아니야|아니에요|싫어|싫어요|괜찮아|괜찮아요|됐어|됐어요|그만|그만해|no)$/;
+  var BOILER_RE = /^(받을 수 있는 금액·혜택이에요|신청하는 곳은 이래요|꼭 확인할 점이에요|문의처는 이래요|대상 조건을 쉬운 말로 정리하면 이래요)\.?$/;
+
   function firstSentences(text, maxSentences, maxLen) {
     var s = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
     if (!s) return '';
@@ -74,48 +91,237 @@
     return out.trim();
   }
 
-  function joinCallTitle(title, rest) {
-    if (!title) return rest || '';
-    if (!rest) return title;
-    return (/[.!?。]$/.test(title) ? title + ' ' : title + '. ') + rest;
+  /* 말할 때는 괄호 설명·따옴표·기호를 걷어 내 입에 붙는 말로 다듬습니다. */
+  function cleanSpeech(s) {
+    return String(s == null ? '' : s)
+      .replace(/\s*\([^)]*\)/g, '')
+      .replace(/[‘’“”"'`]/g, '')
+      .replace(/\s*(?:→|=)\s*/g, ', ')
+      .replace(/\s*·\s*/g, '·')
+      .replace(/\s*\+\s*/g, ', ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function splitSentences(text) {
+    var s = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    var out = [], buf = '', i, ch;
+    for (i = 0; i < s.length; i++) {
+      ch = s.charAt(i); buf += ch;
+      if (/[.!?。]/.test(ch)) {
+        var prev = s.charAt(i - 1), next = s.charAt(i + 1);
+        if (ch === '.' && /\d/.test(prev) && /\d/.test(next)) continue;
+        var t = buf.replace(/\s+/g, ' ').trim();
+        if (t) out.push(t);
+        buf = '';
+      }
+    }
+    var tail = buf.trim();
+    if (tail) out.push(tail);
+    return out;
+  }
+
+  function hasQuestion(s) { return /\?/.test(String(s || '')); }
+  function ensureEnd(s) { s = String(s || '').trim(); if (!s) return ''; return /[.!?]$/.test(s) ? s : s + '.'; }
+
+  /* 말하는 문장을 maxLen 안에서 자연스러운 경계(쉼표·띄어쓰기)로 자릅니다. 숫자·전화번호 중간은 피합니다. */
+  function trimTo(s, maxLen) {
+    s = String(s || '').replace(/\s+/g, ' ').trim();
+    if (s.length <= maxLen) return s;
+    var cut = s.slice(0, Math.max(1, maxLen));
+    var idx = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '));
+    if (idx < Math.floor(maxLen * 0.45)) idx = cut.lastIndexOf(' ');
+    if (idx < Math.floor(maxLen * 0.45)) idx = maxLen;
+    var t = cut.slice(0, idx).replace(/[\s,·—\-]+$/, '').trim();
+    /* 숫자·금액·전화번호 중간에서 끊지 않도록 공백 앞으로 물러섭니다 */
+    var guard = 0;
+    while (guard++ < 10 && t.length > 8) {
+      var next = s.charAt(t.length);
+      if (!next) break;
+      if (/[\d]$/.test(t) && /[\d,.]/.test(next)) {
+        var sp = t.lastIndexOf(' ');
+        if (sp < 8) break;
+        t = t.slice(0, sp).replace(/[\s,·—\-]+$/, '');
+        continue;
+      }
+      break;
+    }
+    return t;
+  }
+
+  function moneySpeech(m) {
+    var s = cleanSpeech(m);
+    if (!s) return '';
+    return '받을 수 있는 금액은 ' + s + '이에요.';
+  }
+
+  function telChipOf(resp) {
+    var chips = (resp && resp.chips) || [];
+    for (var i = 0; i < chips.length; i++) if (chips[i] && chips[i].tel) return { tel: String(chips[i].tel), label: chips[i].label || '' };
+    return null;
+  }
+
+  /* 카드 본문에서 '이어서 말할 거리'가 될 문장만 차례로 모읍니다(안내 문구·제목 제외). */
+  function fullSpeechSentences(resp) {
+    var list = [], seen = {};
+    function add(text) {
+      splitSentences(text).forEach(function (x) {
+        var t = String(x || '').replace(/\s+/g, ' ').trim();
+        if (!t || BOILER_RE.test(t)) return;
+        var key = compact(t);
+        if (!key || seen[key]) return;
+        seen[key] = 1;
+        list.push(t);
+      });
+    }
+    (resp.paragraphs || []).forEach(function (p) { add(cleanSpeech(p)); });
+    if (resp.money) add(moneySpeech(resp.money));
+    if (resp.where) add('신청은 ' + cleanSpeech(resp.where) + '예요.');
+    (resp.bullets || []).forEach(function (b) { add(ensureEnd(cleanSpeech(b))); });
+    if (resp.note) add(cleanSpeech(resp.note));
+    return list;
+  }
+
+  function remainderSentences(allSents, lead) {
+    var lc = compact(lead);
+    var out = [];
+    (allSents || []).forEach(function (s) {
+      var sc = compact(s);
+      if (!sc) return;
+      if (lc.indexOf(sc) >= 0) return;            /* 이미 말한 문장 */
+      if (lc.length >= 12 && sc.indexOf(lc) >= 0) return; /* lead 가 이 문장의 앞부분 */
+      out.push(s);
+    });
+    return out;
+  }
+
+  function fitLeadText(lead, maxLen) {
+    lead = cleanSpeech(lead).replace(/\s+/g, ' ').trim();
+    if (!lead) return '';
+    if (lead.length > maxLen) {
+      var fs = splitSentences(lead)[0] || lead;
+      if (fs.length > maxLen) {
+        var t = trimTo(fs, Math.max(8, maxLen - 1));
+        return t.replace(/[\s,·]+$/, '') + '…';
+      }
+      lead = fs.replace(/[.!?]$/, '');
+    }
+    return ensureEnd(lead);
+  }
+
+  /* 남은 문장을 '이어 말할 한 문장(≤76자)'씩 덩어리로 만들어 '응/그래' 때 차례로 말합니다.
+     이어 말할 때도 [핵심 1문장 + 되묻기 질문 1문장] = 1~2문장(≤90자)을 지키기 위해서입니다. */
+  function packDetailChunks(restSents) {
+    var CHUNK_MAX = 76;
+    var chunks = [];
+    (restSents || []).forEach(function (raw) {
+      var s = ensureEnd(cleanSpeech(raw));
+      if (!s) return;
+      splitSentences(s).forEach(function (one) {
+        var t = String(one || '').trim();
+        if (!t) return;
+        if (t.length > CHUNK_MAX) t = ensureEnd(trimTo(t, CHUNK_MAX - 1));
+        if (t) chunks.push(t);
+      });
+    });
+    return chunks;
+  }
+
+  /* 응답 하나 → { text: 말할 한 덩어리(≤90자, 되묻기 포함), rest: '응/그래' 때 이어 말할 문장들, kind: tel|detail|done, tel } */
+  function buildVoiceReply(resp) {
+    if (!resp) return { text: '', rest: [], kind: 'done', tel: '' };
+    var intent = String(resp.intent || '');
+    var telChip = telChipOf(resp);
+    var tel = telChip ? telChip.tel : '';
+    if (tel && intent === 'contact') {
+      var allTels = (resp.chips || []).filter(function (c) { return c && c.tel; }).slice(0, 2).map(function (c) { return String(c.tel); });
+      if (allTels.length > 1) tel = allTels.join(', ');
+    }
+    var authored = String(resp.callReply || '').replace(/\s+/g, ' ').trim();
+    var paras = (resp.paragraphs || []).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+    var bullets = (resp.bullets || []).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+    var allSents = fullSpeechSentences(resp);
+    var lead = '', ask = '', kind = tel ? 'tel' : 'detail', noRest = false;
+
+    if (intent === 'smalltalk') {
+      lead = authored || paras[0] || '';
+      noRest = true; kind = 'done';
+    } else if (intent === 'callName') {
+      lead = resp.title || '네, 저 아라예요!';
+      ask = '무엇이 궁금하세요?';
+      noRest = true; kind = 'done';
+    } else if (intent === 'emergency') {
+      lead = '지금 바로 119에 전화하세요.';
+      ask = tel ? ASK_TEL : ASK_MORE;
+    } else if (intent === 'medical_guard') {
+      lead = '그건 의료진에게 확인해 주세요.';
+      ask = ASK_DONE; noRest = true; kind = 'done';
+    } else if (intent === 'scope') {
+      lead = '그건 제가 도와드리는 영역 밖이에요.';
+      ask = '투석 일정이나 복지, 병원 전화, 콜택시 중 뭐가 궁금하세요?';
+      noRest = true; kind = 'done';
+    } else if (intent === 'followup-stop') {
+      lead = '알겠어요.';
+      ask = ASK_DONE; noRest = true; kind = 'done';
+    } else if (intent === 'followup-replay') {
+      var sum1 = cleanSpeech(paras[0] || '');
+      var firstS = splitSentences(sum1)[0] || sum1;
+      var roomR = SHORT_MAX - 1 - ('다시 말씀드릴게요. ' + ASK_AGAIN).length;
+      lead = '다시 말씀드릴게요.' + (firstS && firstS.length <= roomR ? (' ' + firstS) : '');
+      ask = ASK_AGAIN;
+    } else if (authored) {
+      /* 핸들러가 통화용으로 짧게 써 둔 응답(수다 제외: 전화번호 후속·장소 등) */
+      lead = authored;
+      if (hasQuestion(lead)) { ask = ''; } else { ask = tel ? ASK_TEL : ASK_DONE; }
+    } else if (intent === 'money' && resp.money) {
+      lead = moneySpeech(resp.money);
+    } else if (intent === 'where' && resp.where) {
+      lead = '신청은 ' + cleanSpeech(resp.where) + '예요.';
+    } else if (intent === 'contact') {
+      var tels = (resp.chips || []).filter(function (c) { return c && c.tel; }).slice(0, 2).map(function (c) { return String(c.tel); });
+      lead = tels.length ? ('상담 번호는 ' + tels.join(', ') + '예요.') : (paras[0] || '');
+    } else if (intent === 'docs') {
+      lead = bullets.length ? ('챙길 서류는 ' + cleanSpeech(bullets[0]) + '부터예요.') : (paras[0] || '');
+    } else if (intent === 'eligibility') {
+      lead = paras[1] || paras[0] || '';
+    } else if (intent === 'caution') {
+      lead = resp.note || bullets[0] || paras[1] || paras[0] || '';
+    } else if (intent === 'deadline') {
+      lead = paras[0] || '';
+    } else {
+      lead = paras[0] || resp.title || '';
+    }
+
+    var restSents = [];
+    if (!hasQuestion(lead)) {
+      /* 되묻기를 붙일 땐 말할 핵심을 딱 한 문장으로 줄이고, 나머지 문장은 '응/그래' 이어 말기로 남깁니다 */
+      lead = splitSentences(cleanSpeech(lead))[0] || lead;
+      if (!noRest) restSents = remainderSentences(allSents, cleanSpeech(lead));
+      if (!ask) ask = tel ? ASK_TEL : (restSents.length ? ASK_MORE : ASK_DONE);
+    } else if (!noRest) {
+      restSents = remainderSentences(allSents, cleanSpeech(lead));
+    }
+    var maxLead = Math.max(16, SHORT_MAX - 1 - ask.length);
+    lead = fitLeadText(lead, maxLead);
+    if (lead && !hasQuestion(lead) && !ask && !noRest) {
+      ask = tel ? ASK_TEL : (restSents.length ? ASK_MORE : ASK_DONE);
+      lead = fitLeadText(lead, Math.max(16, SHORT_MAX - 1 - ask.length));
+    }
+    var text = lead + (ask ? (' ' + ask) : '');
+    if (text.length > SHORT_MAX) {
+      var room = Math.max(12, SHORT_MAX - 1 - ask.length);
+      lead = fitLeadText(lead, room);
+      text = lead + (ask ? (' ' + ask) : '');
+    }
+    var rest = packDetailChunks(restSents);
+    if (kind === 'tel' && !tel) kind = rest.length ? 'detail' : 'done';
+    if (!rest.length && kind === 'detail') kind = 'done';
+    return { text: text, rest: rest, kind: kind, tel: tel };
   }
 
   function buildCallReply(resp) {
     if (!resp) return '';
-    if (resp.callReply) return firstSentences(resp.callReply, 2, 120);
-    var intent = resp.intent || '';
-    var title = String(resp.title || '').replace(/\s+/g, ' ').trim();
-    var paras = (resp.paragraphs || []).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
-    var text = '';
-    if (intent === 'medical_guard') {
-      text = '그건 의료진에게 확인해 주세요. 제가 판단하면 안 되는 내용이에요.';
-    } else if (intent === 'emergency') {
-      text = '지금 바로 119에 전화하세요. 상태가 나쁘면 응급실로 가세요.';
-    } else if (intent === 'scope') {
-      text = '그건 제가 도와드리는 영역 밖이에요. 투석 일정이나 복지, 병원 전화, 콜택시를 물어봐 주세요.';
-    } else if (intent === 'callName') {
-      text = title + ' ' + (paras[0] || '');
-    } else if (intent === 'money' && resp.money) {
-      text = (title ? title + '. ' : '') + '받을 수 있는 금액은 ' + resp.money + '이에요.';
-    } else if (intent === 'docs') {
-      text = (paras[0] || title);
-      if (resp.bullets && resp.bullets[0]) text += ' ' + resp.bullets[0] + '부터 챙기세요.';
-    } else if (intent === 'where' && resp.where) {
-      text = joinCallTitle(title, resp.where);
-    } else if (intent === 'eligibility') {
-      text = joinCallTitle(title, (paras[1] || paras[0] || ''));
-    } else if (intent === 'caution') {
-      text = joinCallTitle(title, (resp.note || (resp.bullets && resp.bullets[0]) || paras[1] || paras[0] || ''));
-    } else if (intent === 'contact') {
-      var tels = (resp.chips || []).filter(function (c) { return c && c.tel; }).slice(0, 2).map(function (c) { return String(c.tel); });
-      text = tels.length ? joinCallTitle(title, '상담 번호는 ' + tels.join(', ') + '예요. 바로 걸어 드릴까요?') : joinCallTitle(title, paras[0] || '');
-    } else if (intent === 'followup-contact') {
-      text = paras[0] || title;
-    } else {
-      text = joinCallTitle(title.length <= 30 ? title : '', paras[0] || '');
-    }
-    text = text.replace(/\((\d{4})-(\d{2})-(\d{2})\)/g, '').replace(/\s+/g, ' ').trim();
-    return firstSentences(text, 2, 120);
+    return buildVoiceReply(resp).text;
   }
 
   function createEngine(knowledge, info, options) {
@@ -641,7 +847,7 @@
       var r = baseResponse('followup-replay', itemMap[topic] ? topic : null);
       r.title = '다시 말씀드릴게요';
       r.paragraphs.push(sum);
-      r.callReply = firstSentences('다시 말씀드릴게요. ' + sum, 2, 120);
+      r.callReply = '다시 말씀드릴게요. ' + sum;
       r.followup = 'replay';
       var e = itemMap[topic];
       r.chips = e ? standardFollowChips(e, null) : contactChips().slice(0, 2);
@@ -653,7 +859,7 @@
       var r = baseResponse('followup-place', null);
       r.title = context.lastPlace + ' 쪽이에요';
       r.paragraphs.push(context.lastPlace + ' 쪽으로 준비했어요.' + (context.lastTel ? ' 전화번호는 ' + context.lastTel + '예요.' : ''));
-      r.callReply = context.lastPlace + '이에요.' + (context.lastTel ? ' 번호는 ' + context.lastTel + '예요.' : '');
+      r.callReply = context.lastPlace + '이에요.';
       r.chips = context.lastTel ? [chipTel('전화 ' + context.lastTel, context.lastTel)] : [];
       r.followup = 'place';
       return r;
@@ -698,9 +904,69 @@
       return null;
     }
 
+    /* ===== v3.5 짧은 되묻기 이어 말하기 — "응/그래" 하면 남은 본문을 다음 1~2문장으로 ===== */
+    function affirmativeContinuation(q, context) {
+      if (!context || !context.pendingDetail) return null;
+      var pd = context.pendingDetail;
+      var a = compact(q).replace(/[.!?~,]/g, '');
+      if (!a) return null;
+      var yes = AFFIRM_RE.test(a);
+      var no = DENY_RE.test(a);
+      if (!yes && !no) return null;
+      var topic = context.lastItemId || (context.lastTopic && itemMap[context.lastTopic] ? context.lastTopic : null);
+      if (no) {
+        context.pendingDetail = null;
+        var rs = baseResponse('followup-stop', topic);
+        rs.title = '알겠어요';
+        rs.paragraphs.push('필요할 때 다시 물어봐 주세요. 다른 게 궁금하면 편하게 말씀해 주세요.');
+        rs.chips = [];
+        return rs;
+      }
+      if (pd.kind === 'tel' && pd.tel) {
+        var rt = baseResponse('followup-tel', topic);
+        var telParts = String(pd.tel).split(/\s*,\s*/).filter(Boolean);
+        rt.title = '번호 안내';
+        rt.paragraphs.push(telParts.join(', ') + '예요. 화면 아래 전화 버튼을 한 번 누르면 바로 걸려요.');
+        rt.callReply = telParts.join(', ') + '예요. 번호 바로 눌러 드릴까요?';
+        rt.chips = telParts.slice(0, 2).map(function (tp) { return chipTel('전화 ' + tp, tp); });
+        if (pd.chunks && pd.chunks.length) pd.kind = 'detail'; else context.pendingDetail = null;
+        return rt;
+      }
+      var chunks = pd.chunks || [];
+      if (!chunks.length || (pd.index || 0) >= chunks.length) {
+        context.pendingDetail = null;
+        var rd = baseResponse('followup-detail', topic);
+        rd.title = '다 말씀드렸어요';
+        rd.paragraphs.push('이 정도가 제가 알고 있는 내용이에요. 더 궁금한 게 있으면 편하게 물어봐 주세요.');
+        rd.callReply = '다 말씀드렸어요. 또 궁금한 거 있으세요?';
+        rd.chips = [];
+        return rd;
+      }
+      var chunk = chunks[pd.index];
+      pd.index = (pd.index || 0) + 1;
+      var more = pd.index < chunks.length;
+      var askC = more ? ASK_NEXT : ASK_DONE;
+      var body = ensureEnd(cleanSpeech(chunk));
+      if (body.length > SHORT_MAX - 1 - askC.length) body = ensureEnd(trimTo(body, SHORT_MAX - 2 - askC.length));
+      var rc = baseResponse('followup-detail', topic);
+      rc.title = '이어서 말씀드릴게요';
+      rc.paragraphs.push(cleanSpeech(chunk));
+      rc.callReply = body + ' ' + askC;
+      rc.chips = (topic && itemMap[topic]) ? standardFollowChips(itemMap[topic], null) : [];
+      if (!more) pd.kind = 'done';
+      return rc;
+    }
+
     function finalize(resp, context) {
       if (!resp) return resp;
-      resp.callReply = buildCallReply(resp);
+      var isFollowDetail = (resp.intent === 'followup-detail' || resp.intent === 'followup-tel' || resp.intent === 'followup-stop');
+      if (isFollowDetail) {
+        resp.callReply = buildCallReply(resp);
+      } else {
+        var vr = buildVoiceReply(resp);
+        resp.callReply = vr.text;
+        resp.pendingDetail = (vr.rest.length || vr.kind === 'tel') ? { chunks: vr.rest || [], index: 0, kind: vr.kind, tel: vr.tel || '' } : null;
+      }
       var ctx = context || {};
       var isFollow = String(resp.intent || '').indexOf('followup-') === 0;
       if (isFollow) {
@@ -717,12 +983,16 @@
       if (resp.place) ctx.lastPlace = resp.place;
       if (resp.title) ctx.lastTitle = resp.title;
       if (resp.intent !== 'followup-replay' && resp.callReply) ctx.lastSummary = resp.callReply;
+      if (!isFollowDetail) {
+        if (resp.pendingDetail) ctx.pendingDetail = resp.pendingDetail; else ctx.pendingDetail = null;
+      }
       resp.context = {
         lastTopic: ctx.lastTopic || null,
         lastIntent: ctx.lastIntent || null,
         lastTel: ctx.lastTel || null,
         lastPlace: ctx.lastPlace || null,
-        lastItemId: ctx.lastItemId || null
+        lastItemId: ctx.lastItemId || null,
+        pendingDetail: ctx.pendingDetail ? ((ctx.pendingDetail.chunks || []).length - (ctx.pendingDetail.index || 0)) : 0
       };
       return resp;
     }
@@ -833,6 +1103,11 @@
           return finish(mr);
         }
       }
+
+      // 2.2) v3.5 짧은 되묻기 이어 말하기 — 직전 되묻기("더 자세히 들려드릴까요?"·"번호 바로 눌러 드릴까요?")에
+      //      "응/그래" 하면 남은 본문을 다음 1~2문장으로 이어 말합니다.
+      var contResp = affirmativeContinuation(q, context);
+      if (contResp) return finish(contResp);
 
       // 2.3) v3.4.1 일상 인사·수다·티키타카 — 따뜻한 구어체 1~2문장 + 이어가는 질문으로 대화를 잇습니다.
       for (var st = 0; st < smalltalkPatterns.length; st++) {
@@ -946,8 +1221,10 @@
 
   root.KongCareAra = {
     VERSION: VERSION,
+    SHORT_MAX: SHORT_MAX,
     createEngine: createEngine,
     callReply: function (resp) { return buildCallReply(resp); },
+    shortReply: function (resp) { return buildVoiceReply(resp); },
     firstSentences: firstSentences
   };
 })(typeof window !== 'undefined' ? window : globalThis);

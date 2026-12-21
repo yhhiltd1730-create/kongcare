@@ -61,7 +61,7 @@
   /* v3.3.1: manifest 요청이 멈춰 앱 전체(아라 블록 초기화)가 영영 멈추지 않도록 2.5초 타임아웃 + 기본 목록 폴백 */
   var FALLBACK_MANIFEST = {
     schemaVersion: '1.0.0',
-    core: { name: 'CareBlock', version: '3.4.1' },
+    core: { name: 'CareBlock', version: '3.5.0' },
     blocks: [
       { id: 'welfare-calc', entry: 'blocks/welfare-calc/block.js', enabledByDefault: true },
       { id: 'ara-ai', entry: 'blocks/ara-ai/block.js', enabledByDefault: true },

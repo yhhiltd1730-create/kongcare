@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 
-<body data-version="3.4.1">
+<body data-version="3.5.0">
 
 <!-- ===== SVG 아이콘 스프라이트 (이모지 대신 일관된 아이콘) ===== -->
 <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -151,6 +151,14 @@
     <!-- 킬러 2: 오늘 한 장 카드 (투석일·이식 D-day·오늘 할 일 + 원터치 3버튼) -->
     <section class="today-card" id="todayCard" aria-label="오늘 한 장 카드"></section>
 
+    <!-- v3.5: 오늘의 복지·일자리 소식 1줄 띠 (누르면 돈·복지 탭의 상세 카드로 이동) -->
+    <a class="news-strip" id="todayNewsStrip" href="#page-money" aria-label="오늘의 복지·일자리 소식 보기">
+      <span class="ns-badge">오늘의 복지</span>
+      <span class="ns-text" id="todayNewsText"></span>
+      <span class="ns-dday" id="todayNewsDday" hidden></span>
+      <span class="ns-go" aria-hidden="true">돈·복지 →</span>
+    </a>
+
     <div class="urgent" id="urgentBox" hidden>
       <div class="u-ring" aria-hidden="true"><b id="urgentDday">D-0</b><span>마감</span></div>
       <div class="u-body">
@@ -209,6 +217,17 @@
         <p>정부24 장애인증명서·건강보험료 납부확인서 같은 서류 발급을 피클 비서에게 바로 부탁해 보세요.</p>
       </div>
       <button type="button" class="btn pickle-btn" id="pickleDocBtn" data-pickle-req="doc" data-pickle-text="정부24 장애인증명서·건보 서류 발급 도와주세요">피클 비서에게 바로 부탁하기</button>
+    </section>
+
+    <!-- v3.5: 오늘의 복지·일자리 소식 카드 (여수시·보건복지부 공식 공고 20건 · 원문 링크 · 개인정보 수집 0) -->
+    <section class="panel today-news" id="todayNewsCard" aria-label="오늘의 복지·일자리 소식">
+      <div class="tn-head">
+        <h2><svg class="ico" aria-hidden="true"><use href="#i-bolt"/></svg> 오늘의 복지·일자리 소식</h2>
+        <span class="sec-more" id="todayNewsUpdated"></span>
+      </div>
+      <p class="small">여수시 일자리정보·보건복지부 보도자료 같은 <b>공식 공고만</b> 모았어요. 로그인·가입 없이 원문 링크로 확인하고, 신청 시 필요한 개인정보는 해당 기관에만 제출해요.</p>
+      <div class="tn-urgent" id="urgentJobList"></div>
+      <div class="news-list" id="moneyNewsList"></div>
     </section>
 
     <div id="moneyBody">
@@ -489,6 +508,26 @@
       <p class="voice-note" id="voiceNote" role="status" aria-live="polite"></p>
       <div class="btn-row"><button type="button" class="btn" id="voiceSampleBtn" disabled>🔊 샘플 들어보기</button></div>
       <p class="small" id="voiceHint">목소리 고르기는 아라가 말로 답할 때 읽어주기에만 쓰여요. 말하기 인식에는 영향이 없어요.</p>
+
+      <!-- v3.5: 아라 사람 목소리·AI 브리지 (선택 · 기본 OFF · 외부 전송 동의 게이트) -->
+      <div class="bridge-box" id="setBridge">
+        <h3><svg class="ico ico-sm" aria-hidden="true"><use href="#i-spark"/></svg> 아라 사람 목소리·AI 브리지 (선택)</h3>
+        <p class="small">집 PC에서 돌아가는 <b>Supertonic 3 사람 목소리</b>와 공감 AI로 말해 줘요. 켜지 않으면 지금처럼 <b>이 휴대폰 안의 로컬 아라</b>만 써요. 켜면 물어보신 글(최대 512자)과 최근 대화가 <b>내가 적은 집 PC 주소로만</b> 전송돼요. 느리거나 꺼져 있으면 바로 로컬 아라로 이어 말해요.</p>
+        <label class="check-line" for="bridgeToggle">
+          <input type="checkbox" id="bridgeToggle">
+          <span>아라 사람 목소리·AI 브리지 켜기 (기본 꺼짐)</span>
+        </label>
+        <div class="field-grid stack">
+          <div class="field"><label for="setBridgeUrl">집 PC 브리지 주소</label><input id="setBridgeUrl" class="text-input" type="url" maxlength="200" placeholder="http://localhost:8765 또는 https://…trycloudflare.com" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label for="setBridgeToken">브리지 토큰 (선택)</label><input id="setBridgeToken" class="text-input" type="password" maxlength="200" placeholder="브리지에 토큰을 걸었다면 적어 주세요" autocomplete="off"></div>
+        </div>
+        <p class="bridge-warn" id="bridgeWarn" role="status" aria-live="polite" hidden></p>
+        <div class="btn-row">
+          <button type="button" class="btn ghost" id="bridgeTestBtn">연결 테스트</button>
+          <button type="button" class="btn" id="bridgeSaveBtn">브리지 설정 저장</button>
+        </div>
+        <p class="set-msg" id="bridgeMsg" role="status" aria-live="polite"></p>
+      </div>
     </div>
 
     <!-- 4. 가족 초대·보호자 -->
@@ -1081,6 +1120,7 @@
 <script src="js/family.js"></script>
 <script src="js/calculator.js"></script>
 <script src="js/ara.js"></script>
+<script src="js/voice-bridge.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

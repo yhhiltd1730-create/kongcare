@@ -1,6 +1,284 @@
 {
-  "updatedAt": "2026-12-21T16:00:00+09:00",
+  "updatedAt": "2026-12-21T23:31:45+09:00",
+  "schemaVersion": "1.2",
+  "banner": {
+    "text": "여수장애인자립생활센터 2027 전남형 최중증장애인 공공일자리 모집 · 12.24(목) 18:00 마감",
+    "url": "https://www.yeosu.go.kr/www/sphere/job/recruit/job_adverts?idx=20706&mode=view",
+    "source": "여수시 일자리정보",
+    "date": "2026-12-15",
+    "deadline": "2026-12-24"
+  },
+  "urgent": [
+    {
+      "id": "yeosu-intern-2136",
+      "date": "2026-12-14",
+      "deadline": "2026-12-22",
+      "source": "여수시장애인종합복지관",
+      "category": "일자리",
+      "region": "여수",
+      "title": "2027년 중증장애인 취업연계 인턴제 참여자 모집 (12.14~12.22)",
+      "org": "여수시장애인종합복지관 061-652-5005",
+      "note": "교육 2027.1~2(2개월) 직업기초·직업소양교육 후 취업연계 · 방문 상담·접수",
+      "url": "http://www.yssupport.or.kr/bbs/board.php?bo_table=notice&wr_id=2136"
+    },
+    {
+      "id": "yeosu-job-20706",
+      "date": "2026-12-15",
+      "deadline": "2026-12-24",
+      "source": "여수시 일자리정보",
+      "category": "일자리",
+      "region": "여수",
+      "title": "여수장애인자립생활센터 \"2027년 전남형 권리중심 최중증장애인 공공일자리사업\" 참여자 모집공고",
+      "org": "여수장애인자립생활센터 061-643-9452",
+      "note": "1일 3시간·주 15시간 · 월 845,300원 · 접수 12.24(목) 18:00까지",
+      "url": "https://www.yeosu.go.kr/www/sphere/job/recruit/job_adverts?idx=20706&mode=view"
+    }
+  ],
+  "news": [
+    {
+      "id": "yeosu-job-20706",
+      "date": "2026-12-15",
+      "deadline": "2026-12-24",
+      "source": "여수시 일자리정보",
+      "category": "일자리",
+      "region": "여수",
+      "title": "여수장애인자립생활센터 \"2027년 전남형 권리중심 최중증장애인 공공일자리사업\" 참여자 모집공고",
+      "money": "월 845,300원 (1일 3시간·주 15시간)",
+      "summary": "여수시 거주 만 18세 이상 등록 미취업 최중증장애인 · 2027.1~12 · 접수 12.24(목) 18:00까지 · 여수장애인자립생활센터 061-643-9452",
+      "url": "https://www.yeosu.go.kr/www/sphere/job/recruit/job_adverts?idx=20706&mode=view"
+    },
+    {
+      "id": "mohw-1493094",
+      "date": "2026-12-21",
+      "publishedAt": "2026-12-21T10:35+09:00",
+      "source": "보건복지부 보도자료",
+      "category": "복지",
+      "region": "전국",
+      "title": "발달장애인 지원 10년의 여정, 함께 만든 권리가 보통의 삶 향한 변화로",
+      "money": "",
+      "summary": "발달장애인 지원 10년의 여정, 함께 만든 권리가 보통의 삶 향한 변화로 - 2026년 발달장애인 지원사업 10주년 성과 공유회 및 정책 세미나 개최 - - 발달장애인 지원사업 유공자 포상 및 현장 우수사례 공유 - 【관련 국정과제】79. 장애인 삶의",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10503000000&bid=0027&list_no=1493094&act=view"
+    },
+    {
+      "id": "mohw-1493003",
+      "date": "2026-12-18",
+      "publishedAt": "2026-12-18T16:39+09:00",
+      "source": "보건복지부 보도자료",
+      "category": "복지",
+      "region": "전국",
+      "title": "“청년의 목소리, 정책으로 잇는다” 제4차 청년 장애인정책 포럼 개최",
+      "money": "",
+      "summary": "“청년의 목소리, 정책으로 잇는다” 제4차 청년 장애인정책 포럼 개최 - 제4차 청년장애인 포럼 ‘이음’ 개최, 청년들이 직접 발굴한 정책제안 전달 - - 장애인인권헌장 낭독, JTBC 아는형님 촬영 등 다양한 활동 공유 - 【관련 국정과제】 79. ",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10503000000&bid=0027&list_no=1493003&act=view"
+    },
+    {
+      "id": "mohw-1493001",
+      "date": "2026-12-18",
+      "publishedAt": "2026-12-18T14:17+09:00",
+      "source": "보건복지부 보도자료",
+      "category": "의료",
+      "region": "전국",
+      "title": "간암·만성콩팥병 환자 대상 새로운 치료 가능성 모색, 첨단재생의료 임상연구 2건 적합 의결",
+      "money": "",
+      "summary": "간암·만성콩팥병 환자 대상 새로운 치료 가능성 모색, 첨단재생의료 임상연구 2건 적합 의결 - 2026년 제13차 첨단재생의료 및 첨단바이오의약품 심의위원회 개최 - 보건복지부(장관 정은경)는 12월 17일(목) 2026년 제13차 첨단재생의료 및 첨",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10503000000&bid=0027&list_no=1493001&act=view"
+    },
+    {
+      "id": "mohw-1493000",
+      "date": "2026-12-18",
+      "publishedAt": "2026-12-18T10:35+09:00",
+      "source": "보건복지부 보도자료",
+      "category": "복지",
+      "region": "전국",
+      "title": "조기발견부터 돌봄까지, 2026년 장애아동·가족 지원 사업 성과 공유",
+      "money": "",
+      "summary": "조기발견부터 돌봄까지, 2026년 장애아동·가족 지원 사업 성과 공유 - 전국 16개 시도에 지역장애아동·발달장애인지원센터 개소 -- 2026년 장애아동가족 지원사업 유공자 표창 및 현장 우수사례 공유 - 【관련 국정과제】79. 장애인 삶의 질 향상과",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10503000000&bid=0027&list_no=1493000&act=view"
+    },
+    {
+      "id": "mohw-1492989",
+      "date": "2026-12-17",
+      "publishedAt": "2026-12-17T14:04+09:00",
+      "source": "보건복지부 보도자료",
+      "category": "복지",
+      "region": "전국",
+      "title": "장애 유형별 특성과 욕구 반영한 장애인 통합돌봄 서비스 표준안 마련한다",
+      "money": "",
+      "summary": "장애 유형별 특성과 욕구 반영한 장애인 통합돌봄 서비스 표준안 마련한다 - 장애인 통합돌봄 서비스 협의체 개최 - - 장애계·학계 등 장애 서비스 현황 공유 및 발전 방향 논의 - 【관련 국정과제】 78-2. 지역사회통합돌봄대상자 및 장기요양, 돌봄,",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10503000000&bid=0027&list_no=1492989&act=view"
+    },
+    {
+      "id": "mohw-1492988",
+      "date": "2026-12-17",
+      "publishedAt": "2026-12-17T12:05+09:00",
+      "source": "보건복지부 보도자료",
+      "category": "복지",
+      "region": "전국",
+      "title": "모바일 장애인등록증으로 무정차 하이패스 통행료 감면 더 편리하게",
+      "money": "",
+      "summary": "모바일 장애인등록증으로 무정차 하이패스 통행료 감면 더 편리하게 - 12월 21일부터 장애인도 선·후불 하이패스 카드로 통행료 감면 - - 휴대전화가 없는 18세 미만 장애인은 법정대리인 휴대전화 이용 - - ‘통합 장애인등록증’은 2027년 1월 1",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10503000000&bid=0027&list_no=1492988&act=view"
+    },
+    {
+      "id": "mohw-1492974",
+      "date": "2026-12-16",
+      "publishedAt": "2026-12-16T16:06+09:00",
+      "source": "보건복지부 보도자료",
+      "category": "복지",
+      "region": "전국",
+      "title": "사회복지시설 종사자 기본급 권고기준 100% 반영하고 돌봄이음통장 도입으로 자산형성 지원",
+      "money": "",
+      "summary": "사회복지시설 종사자 기본급 권고기준 100% 반영하고 돌봄이음통장 도입으로 자산형성 지원 - 2026년 제2차 처우개선위원회 개최 - - 저연차 종사자 기본급 최대 7.0% 상승 - - 2027년 사회복지사 1호봉 월 244만 원, 조리직 1호봉 월 ",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10503000000&bid=0027&list_no=1492974&act=view"
+    },
+    {
+      "id": "mohw-1492958",
+      "date": "2026-12-16",
+      "publishedAt": "2026-12-16T11:31+09:00",
+      "source": "보건복지부 보도자료",
+      "category": "의료",
+      "region": "전국",
+      "title": "의료급여 입원환자 더 건강한 식사 지원한다 내년 의료급여 식대 건강보험 수준으로 인상",
+      "money": "",
+      "summary": "의료급여 입원환자 더 건강한 식사 지원한다 내년 의료급여 식대 건강보험 수준으로 인상 - 2027년 의료급여 예산 전년 대비 25% 증가한 12.3조 원 - - 전년 대비 건강관리 예산은 약 3배, 재가의료급여 예산은 약 50% 증가 - - 진료비 부",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10503000000&bid=0027&list_no=1492958&act=view"
+    },
+    {
+      "id": "mohw-1492936",
+      "date": "2026-12-15",
+      "publishedAt": "2026-12-15T15:51+09:00",
+      "source": "보건복지부 공지사항",
+      "category": "복지",
+      "region": "전국",
+      "title": "2027년 보건복지부 소관 장애인단체 국고보조사업 공모사업 공고",
+      "money": "",
+      "summary": "보건복지부 공고 제2026 - 1001호 2027년 보건복지부 소관 장애인단체 국고보조사업 공모사업 공고 2027년 보건복지부 소관 장애인단체의 국고보조사업 선정을 위하여 아래와 같이 공모하오니 많은 관심과 적극적인 참여 부탁드립니다. 2026년 12",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10501010000&bid=0003&list_no=1492936&act=view"
+    },
+    {
+      "id": "mohw-1492919",
+      "date": "2026-12-14",
+      "publishedAt": "2026-12-14T16:01+09:00",
+      "source": "보건복지부 보도자료",
+      "category": "복지",
+      "region": "전국",
+      "title": "「청년 생애 첫 연금보험료 지원」 “사전신청 10만 명” 돌파! 청년 부모 관심 뜨거워",
+      "money": "",
+      "summary": "「청년 생애 첫 연금보험료 지원」 “사전신청 10만 명” 돌파! 청년 부모 관심 뜨거워 - 접수 시작 75일 만에 달성, 18세 청년의 든든한 미래 자산 형성 지원 -- 맞춤형 홍보와 현장 소통 효과 있어, 청년 노후 준비 시작점 마련 - 보건복지부(",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10503000000&bid=0027&list_no=1492919&act=view"
+    },
+    {
+      "id": "mohw-1492874",
+      "date": "2026-12-11",
+      "publishedAt": "2026-12-11T09:28+09:00",
+      "source": "보건복지부 공지사항",
+      "category": "의료",
+      "region": "전국",
+      "title": "「복막투석 환자 재택관리 시범사업」 제5차 참여기관 선정결과 공고",
+      "money": "",
+      "summary": "보건복지부 공고 제2026-977호 보건복지부 공고 제2026-803호(2026. 10. 28.)에 따른 「복막투석 환자 재택관리 시범사업」 참여기관을 아래와 같이 선정하여 공고합니다. 2026년 12월 10일 보건복지부장관 □ 선정기관 구분 연번 기",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10501010000&bid=0003&list_no=1492874&act=view"
+    },
+    {
+      "id": "mohw-1492864",
+      "date": "2026-12-10",
+      "publishedAt": "2026-12-10T13:55+09:00",
+      "source": "보건복지부 공지사항",
+      "category": "복지",
+      "region": "전국",
+      "title": "2027년 장애인식개선교육기관 지정 공고",
+      "money": "",
+      "summary": "보건복지부 공고 제2026-972호 2027년 장애인식개선교육기관 지정 공고 「장애인복지법」 제25조의2, 같은 법 시행규칙 제2조의3 등에 따라 2027년도 장애인식개선교육기관을 붙임과 같이 신규 지정하였음을 공고합니다. 2026. 12. 10. 보",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10501010000&bid=0003&list_no=1492864&act=view"
+    },
+    {
+      "id": "mohw-1492855",
+      "date": "2026-12-09",
+      "publishedAt": "2026-12-09T18:03+09:00",
+      "source": "보건복지부 공지사항",
+      "category": "복지",
+      "region": "전국",
+      "title": "장애인 개인예산제 시범사업(4차년도) 지역 선정 공모 안내",
+      "money": "",
+      "summary": "[보건복지부 공고 제2026-968호] 2027년도 장애인 개인예산제 시범사업(4차년도)을 수행할 지역을 아래와 같이 공모하오니 지자체의 적극적인 참여를 바랍니다. 2026년 12월 9일 보 건 복 지 부 장 관",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10501010000&bid=0003&list_no=1492855&act=view"
+    },
+    {
+      "id": "mohw-1492833",
+      "date": "2026-12-08",
+      "publishedAt": "2026-12-08T15:06+09:00",
+      "source": "보건복지부 공지사항",
+      "category": "복지",
+      "region": "전국",
+      "title": "「발달장애인 권리보장 및 지원에 관한 법률 시행규칙 」 일부개정령 안 입법예고",
+      "money": "",
+      "summary": "⊙보건복지부공고 제 2026-932호 발달장애인 「 권리보장 및 지원에 관한 법률 시행규칙 」 일부개정령(안) 입법예고를 하는데 있어, 그 이유와 주요내용을 국민에게 미리 알려 이에 대한 의견을 듣기 위하여 「행정절차법」 제41조에 따라 다음과 같이 ",
+      "url": "https://www.mohw.go.kr/board.es?mid=a10501010000&bid=0003&list_no=1492833&act=view"
+    },
+    {
+      "id": "yeosu-job-20641",
+      "date": "2026-12-07",
+      "deadline": "",
+      "source": "여수시 일자리정보",
+      "category": "일자리",
+      "region": "여수",
+      "title": "2027년 전남형 권리중심 최중증장애인 공공일자리 참여자 모집공고",
+      "money": "",
+      "summary": "",
+      "url": "https://www.yeosu.go.kr/www/sphere/job/recruit/job_adverts?idx=20641&mode=view"
+    },
+    {
+      "id": "yeosu-job-20639",
+      "date": "2026-12-07",
+      "deadline": "",
+      "source": "여수시 일자리정보",
+      "category": "일자리",
+      "region": "여수",
+      "title": "2027년 권리중심 최중증장애인 공공일자리 참여자 모집 공고",
+      "money": "",
+      "summary": "",
+      "url": "https://www.yeosu.go.kr/www/sphere/job/recruit/job_adverts?idx=20639&mode=view"
+    },
+    {
+      "id": "yeosu-job-20629",
+      "date": "2026-12-07",
+      "deadline": "",
+      "source": "여수시 일자리정보",
+      "category": "일자리",
+      "region": "여수",
+      "title": "2027년 장애인일자리 일반형일자리(시간제) 참여자 모집공고",
+      "money": "",
+      "summary": "",
+      "url": "https://www.yeosu.go.kr/www/sphere/job/recruit/job_adverts?idx=20629&mode=view"
+    },
+    {
+      "id": "yeosu-job-20626",
+      "date": "2026-12-07",
+      "deadline": "",
+      "source": "여수시 일자리정보",
+      "category": "일자리",
+      "region": "여수",
+      "title": "2027년 장애인복지일자리(참여형) 참여자 모집공고",
+      "money": "",
+      "summary": "",
+      "url": "https://www.yeosu.go.kr/www/sphere/job/recruit/job_adverts?idx=20626&mode=view"
+    },
+    {
+      "id": "yeosu-job-20613",
+      "date": "2026-12-04",
+      "deadline": "",
+      "source": "여수시 일자리정보",
+      "category": "일자리",
+      "region": "여수",
+      "title": "여수장애인자립생활센터 \"2027년 장애인 일자리사업 복지일자리(참여형) 참여자 모집 공고\"",
+      "money": "",
+      "summary": "",
+      "url": "https://www.yeosu.go.kr/www/sphere/job/recruit/job_adverts?idx=20613&mode=view"
+    }
+  ],
   "changeLog": [
+    "v3.5: 여수시 장애인 일자리·일일 복지뉴스 20건 정본 반영 — 마감 임박(D-7 이내) 공고를 맨 앞에, 오늘 1줄 띠 + 돈·복지 '오늘의 복지·일자리 소식' 카드(12.22·12.24 마감, 공식 출처 원문 링크, 개인정보 수집 0)",
+    "v3.5: 말하기·통화 짧은 되묻기 티키타카(1~2문장 ≤90자) · 내 설정 '아라 사람 목소리·AI 브리지(선택·기본 OFF)'",
     "v3.1: 가족 초대·보호자 모드(?role=family), 오늘 상태 공유(민감 진단명 제외), 아라 1방 큰 동의 창, 여수 한국병원 Beta 배지·?hosp=hankook, 아라 화면 안내 시트(1·2·3 순번 이동·소리 읽기)",
     "• v3.0 — 더 큰 글씨·고대비·아이콘 중심의 새 화면으로 단장했습니다",
     "• 카드를 누르거나 길게 누르면 AI 보조 도우미 ‘아라(ARA-01)’가 쉽게 설명합니다 (기기 내 로컬 동작)",
@@ -9,62 +287,16 @@
     "• 병원 간편 연계: 투석 일정·복약·생활기록을 진료실 제시용 1장 요약 · 오프라인 QR · 인쇄 카드로 보여 줍니다 (병원 서버 전송 0)",
     "• 식약처 웰니스 기준·AI 기본법 경계에 따라 수치 판정·위험 경고·약물 용량 조절 안내는 하지 않고 추이 그래프와 생활기록 정리만 제공합니다"
   ],
-  "news": [
-    {
-      "date": "2026-12-21",
-      "source": "콩케어",
-      "title": "v3.0 — 레고 블록(복지 계산기·AI 아라·병원 간편 연계·복약·생활 추이)과 자가계산기가 생겼어요. 설치 QR 주소는 그대로입니다",
-      "money": "설치 QR: kongcare.vercel.app/?install=1",
-      "url": "https://kongcare.vercel.app/?install=1"
+  "meta": {
+    "collectedAt": "2026-12-21T23:31:45+09:00",
+    "sourceCounts": {
+      "mohw_press": 9,
+      "mohw_notice": 5,
+      "yeosu_notice": 0,
+      "yeosu_jobs": 13,
+      "jg_notice": 0,
+      "nps_news": 2
     },
-    {
-      "date": "2026-12-13",
-      "source": "콩케어",
-      "title": "앱을 새로 단장했습니다. 설치 QR 주소는 그대로입니다",
-      "money": "설치 QR: kongcare.vercel.app/?install=1",
-      "url": "https://kongcare.vercel.app/?install=1"
-    },
-    {
-      "date": "2026-12-31 마감",
-      "source": "한국에너지공단",
-      "title": "2026년 에너지바우처 신청 마감이 12월 31일입니다",
-      "money": "1인 295,200원 ~ 4인 이상 701,300원",
-      "url": "https://www.energyv.or.kr/info/support_info.do?tab=1"
-    },
-    {
-      "date": "2026-12-11",
-      "source": "질병관리청",
-      "title": "투석환자의 식사요법 안내가 새로 정리되었습니다",
-      "money": "소금 하루 5g 이하 · 수분·칼륨은 의료진과 상담",
-      "url": "https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6860"
-    },
-    {
-      "date": "2026-12-02",
-      "source": "정부24",
-      "title": "도시가스 요금 경감 안내가 갱신되었습니다(동절기 단가)",
-      "money": "동절기 월 18,000~148,000원 범위",
-      "url": "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/B55121000003"
-    },
-    {
-      "date": "2026-10-20",
-      "source": "여수시",
-      "title": "여수시 수도요금 감면 대상이 넓어졌습니다",
-      "money": "장애인 가구 월 가정용 5톤 상당",
-      "url": "https://news.yeosu.go.kr/news/articleView.html?idxno=41677"
-    },
-    {
-      "date": "2026-10-15",
-      "source": "여수시",
-      "title": "특별교통수단 34대·바우처택시 800여 대로 확대",
-      "money": "운행 05:00~23:00 · 콜센터 1588-0199",
-      "url": "http://www.yeosutimes.com/news/27995"
-    },
-    {
-      "date": "2026-01-05",
-      "source": "보건복지부",
-      "title": "2026년 장애인연금 월 최대 43만 9,700원",
-      "money": "기초급여 349,700원 + 부가급여",
-      "url": "https://www.mohw.go.kr/board.es?act=view&bid=0027&list_no=1488505&mid=a10503000000"
-    }
-  ]
+    "errors": {}
+  }
 }

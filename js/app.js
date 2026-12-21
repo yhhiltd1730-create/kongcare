@@ -1,4 +1,4 @@
-/* 콩케어 플러스 v3.4.1 — 앱 셸 (5탭·오늘 카드·내 설정·목소리 3종·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
+/* 콩케어 플러스 v3.5.0 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
  * - 의존성 없는 Vanilla JS. 모든 텍스트는 textContent 로만 그립니다.
  * - 자가계산기 입력값은 저장하지 않습니다.
  * - v3.4.0: [피클 비서에게 바로 부탁하기] 원터치 연동(문구 복사 → pickle:// → 1.2초 뒤 안내 시트),
@@ -12,7 +12,7 @@
   var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
   var FAMILY_URL = INSTALL_URL + '&role=family';
   var VERSION_URL = 'version.json';
-  var APP_VERSION = '3.4.1';
+  var APP_VERSION = '3.5.0';
   /* v3.3.1: 3.3.0에서 이미 본 3줄 고지는 패치 업로드 때 다시 띄우지 않습니다 */
   var NOTICE_VERSION = '3.3.0';
   var CHROME_INTENT_URL = 'intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end';
@@ -26,7 +26,8 @@
     familyDocsCheck: 'kc.familyDocsCheck', guardianMode: 'kc.guardianMode',
     guideAuto: 'kc.guideAuto', guideMode: 'kc.guideMode', guideFold: 'kc.guideFold',
     betaFeedback: 'kc.betaFeedback', assistantName: 'kc.assistantName',
-    noticeVer: 'kc.noticeVer', voicePreset: 'kc.voicePreset', todayCheck: 'kc.todayCheck', moneySub: 'kc.moneySub'
+    noticeVer: 'kc.noticeVer', voicePreset: 'kc.voicePreset', todayCheck: 'kc.todayCheck', moneySub: 'kc.moneySub',
+    voiceBridge: 'kc.voiceBridge', bridgeConsent: 'kc.bridgeConsent'
   };
   /* v3.3: 하단 5탭 — 오늘 · 돈·복지 · 콜·외출 · 병원·약 · 내 설정 (+ 탭 밖 가족 화면) */
   var TAB_ORDER = ['home', 'money', 'go', 'hospital', 'settings', 'family'];
@@ -805,27 +806,86 @@
     });
   }
 
+  /* ===== v3.5: 오늘의 복지·일자리 소식 (여수시·보건복지부 공식 공고 · 원문 링크 · 개인정보 수집 0) ===== */
+  function ddayUntil(iso) {
+    if (!iso) return null;
+    var p = String(iso).split('-');
+    if (p.length !== 3) return null;
+    var t = todayParts();
+    var a = Date.UTC(Number(t.iso.slice(0, 4)), Number(t.iso.slice(5, 7)) - 1, Number(t.iso.slice(8, 10)));
+    var b = Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    if (isNaN(b)) return null;
+    return Math.round((b - a) / 86400000);
+  }
+  function ddayText(d) { return d === 0 ? '오늘 마감' : (d > 0 ? ('D-' + d) : '마감 지남'); }
+  function newsCardNode(n) {
+    var badges = el('span', { class: 'tn-badges' });
+    if (n.category) badges.appendChild(el('span', { class: 'tn-badge', text: n.category }));
+    if (n.region) badges.appendChild(el('span', { class: 'tn-badge', text: n.region }));
+    var d = ddayUntil(n.deadline);
+    if (d !== null && d >= 0 && d <= 14) badges.appendChild(el('span', { class: 'tn-badge deadline', text: '~' + String(n.deadline).slice(5).replace('-', '.') + ' ' + ddayText(d) }));
+    var acts = el('div', { class: 'n-act' }, [
+      el('a', { href: n.url, target: '_blank', rel: 'noopener noreferrer' }, ['자세히 보기 ↗']),
+      el('button', { type: 'button', dataset: { qr: n.url, qrLabel: n.title || '' } }, [icon('i-qr', 'ico-sm'), 'QR'])
+    ]);
+    return el('article', { class: 'news' }, [
+      el('div', { class: 'n-top' }, [badges, el('span', { class: 'n-src', text: n.source || '' }), el('span', { text: n.date || '' })]),
+      el('h3', { text: n.title || '' }),
+      n.money ? el('p', { text: n.money }) : null,
+      n.summary ? el('p', { class: 'n-summary', text: n.summary }) : null,
+      acts
+    ]);
+  }
+  function renderTodayNewsStrip() {
+    var strip = $('#todayNewsStrip'), txt = $('#todayNewsText'), dd = $('#todayNewsDday');
+    var news = state.news;
+    if (!strip || !news) return;
+    var banner = news.banner || {};
+    var urgent = (news.urgent || []).filter(function (u) { return u && u.title; });
+    var label = banner.text || (urgent[0] && urgent[0].title) || ((news.news || [])[0] && news.news[0].title) || '';
+    if (txt) txt.textContent = label;
+    var soonest = null;
+    urgent.forEach(function (u) { var d = ddayUntil(u.deadline); if (d !== null && d >= 0 && (soonest === null || d < soonest)) soonest = d; });
+    (news.news || []).forEach(function (n) { var d = ddayUntil(n.deadline); if (d !== null && d >= 0 && (soonest === null || d < soonest)) soonest = d; });
+    if (dd) {
+      if (soonest !== null && soonest <= 14) { dd.hidden = false; dd.textContent = ddayText(soonest); }
+      else { dd.hidden = true; dd.textContent = ''; }
+    }
+    strip.hidden = !label;
+  }
   function renderNews() {
     var news = state.news;
+    if (!news) return;
     var list = $('#newsList');
-    if (!list || !news) return;
-    clearNode(list);
-    (news.news || []).forEach(function (n) {
-      var acts = el('div', { class: 'n-act' }, [
-        el('a', { href: n.url, target: '_blank', rel: 'noopener noreferrer' }, ['자세히 보기 ↗']),
-        el('button', { type: 'button', dataset: { qr: n.url, qrLabel: n.title || '' } }, [icon('i-qr', 'ico-sm'), 'QR'])
-      ]);
-      list.appendChild(el('article', { class: 'news' }, [
-        el('div', { class: 'n-top' }, [el('span', { class: 'n-src', text: n.source || '' }), el('span', { text: n.date || '' })]),
-        el('h3', { text: n.title || '' }),
-        n.money ? el('p', { text: n.money }) : null,
-        acts
-      ]));
-    });
+    if (list) {
+      clearNode(list);
+      (news.news || []).slice(0, 8).forEach(function (n) { list.appendChild(newsCardNode(n)); });
+    }
+    var mlist = $('#moneyNewsList');
+    if (mlist) {
+      clearNode(mlist);
+      (news.news || []).forEach(function (n) { mlist.appendChild(newsCardNode(n)); });
+    }
+    var ubox = $('#urgentJobList');
+    if (ubox) {
+      clearNode(ubox);
+      (news.urgent || []).forEach(function (u) {
+        var d = ddayUntil(u.deadline);
+        var badge = (d !== null && d >= 0) ? (ddayText(d) + ' · ' + String(u.deadline).slice(5).replace('-', '.') + ' 마감') : '마감 임박';
+        ubox.appendChild(el('a', { class: 'tn-urgent-item', href: u.url, target: '_blank', rel: 'noopener noreferrer' }, [
+          el('span', { class: 'tu-top' }, [el('span', { class: 'tu-dday', text: badge }), el('span', { text: u.source || '공식 공고' })]),
+          el('span', { class: 'tu-title', text: u.title || '' }),
+          el('span', { class: 'tu-org', text: [u.org, u.note].filter(Boolean).join(' · ') })
+        ]));
+      });
+    }
     var up = $('#newsUpdated');
-    if (up && news.updatedAt) {
+    var up2 = $('#todayNewsUpdated');
+    if (news.updatedAt) {
       var dt = new Date(news.updatedAt);
-      up.textContent = isNaN(dt.getTime()) ? '' : (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 기준';
+      var lab = isNaN(dt.getTime()) ? '' : (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 기준';
+      if (up) up.textContent = lab;
+      if (up2) up2.textContent = lab;
     }
     var log = $('#changeLog'), ul = $('#changeList');
     if (log && ul && news.changeLog && news.changeLog.length) {
@@ -833,6 +893,7 @@
       news.changeLog.forEach(function (c) { ul.appendChild(el('li', { text: c })); });
       log.hidden = false;
     }
+    renderTodayNewsStrip();
   }
 
   function renderRuleInfo() {
@@ -2823,6 +2884,152 @@
     sampleSentence: sampleSentence
   };
 
+  /* ===== v3.5: 아라 사람 목소리·AI 브리지 (선택 · 기본 OFF · 외부 전송 동의 게이트 · HTTPS 혼합콘텐츠 경고) =====
+     - 켜지 않으면 기존처럼 이 휴대폰 안의 로컬 아라(75KB)만 씁니다(외부 전송 0).
+     - 처음 켤 때는 반드시 '집 PC로 질문을 보내도 될까요?' 동의 창을 거칩니다.
+     - HTTPS 화면에서 http:// 집 PC 주소는 브라우저 혼합콘텐츠 차단 → 경고를 보여 줍니다. */
+  function readBridgeConfig() {
+    try {
+      var o = JSON.parse(store(LS.voiceBridge) || 'null');
+      if (o && typeof o === 'object') return { enabled: !!o.enabled, url: String(o.url || ''), token: String(o.token || '') };
+    } catch (e) { /* ignore */ }
+    return { enabled: false, url: '', token: '' };
+  }
+  function saveBridgeConfig(cfg) {
+    store(LS.voiceBridge, JSON.stringify({ enabled: !!cfg.enabled, url: String(cfg.url || ''), token: String(cfg.token || '') }));
+  }
+  function hasBridgeConsent() {
+    try { var o = JSON.parse(store(LS.bridgeConsent) || 'null'); return !!(o && o.granted === true); } catch (e) { return false; }
+  }
+  function normalizeBridgeUrl(raw) {
+    var u = String(raw || '').trim();
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'http://' + u;
+    return u.replace(/\/+$/, '');
+  }
+  function isMixedContentBlocked(url) {
+    try {
+      if (location.protocol !== 'https:') return false;
+      if (!/^http:\/\//i.test(url)) return false;
+      var host = url.replace(/^http:\/\//i, '').split('/')[0].split(':')[0];
+      return !(host === 'localhost' || host === '127.0.0.1' || host === '[::1]');
+    } catch (e) { return false; }
+  }
+  function setBridgeMsg(text) { var m = $('#bridgeMsg'); if (m) m.textContent = text || ''; }
+  function renderBridgeSettings() {
+    var cfg = readBridgeConfig();
+    var tg = $('#bridgeToggle'), url = $('#setBridgeUrl'), tok = $('#setBridgeToken'), warn = $('#bridgeWarn'), msg = $('#bridgeMsg');
+    if (tg) tg.checked = !!cfg.enabled;
+    if (url && document.activeElement !== url && !url.value) url.value = cfg.url || '';
+    if (tok && document.activeElement !== tok && !tok.value) tok.value = cfg.token || '';
+    var u = normalizeBridgeUrl((url && url.value) || cfg.url || '');
+    if (warn) {
+      if (u && isMixedContentBlocked(u)) {
+        warn.hidden = false;
+        warn.textContent = 'HTTPS 화면에서는 http:// 집 PC 주소를 브라우저가 막아요(혼합 콘텐츠). https:// 터널 주소(예: Cloudflare Tunnel)를 넣어 주세요. http://localhost는 이 기기에서만 열려요.';
+      } else { warn.hidden = true; warn.textContent = ''; }
+    }
+    if (msg && !msg.textContent) msg.textContent = cfg.enabled ? '브리지 켜짐 — 말하기·통화가 집 PC 목소리로 이어져요' : '기본 꺼짐 — 이 휴대폰 안의 로컬 아라만 써요';
+  }
+  function applyBridgeConfig(patch) {
+    var cfg = readBridgeConfig();
+    if (patch) for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) cfg[k] = patch[k];
+    saveBridgeConfig(cfg);
+    if (window.KongCareCore && typeof KongCareCore.emit === 'function') KongCareCore.emit('voicebridge:changed', { enabled: !!cfg.enabled });
+    return cfg;
+  }
+  function bridgeConsentSheet() {
+    var nodes = [
+      el('p', { class: 'small', text: '아라 사람 목소리·AI 브리지를 켜면 말씀하신 내용(최대 512자)과 최근 대화 4턴이 내가 적은 집 PC 주소로만 전송돼요. 이름·전화번호·기록은 보내지 않아요.' }),
+      el('p', { class: 'small', text: '집 PC가 꺼져 있거나 1.5초 안에 답이 없으면 지금처럼 휴대폰 안의 로컬 아라가 바로 이어서 말해요.' }),
+      el('div', { class: 'btn-row' }, [
+        el('button', { type: 'button', class: 'btn', id: 'bridgeConsentAllow' }, ['네, 집 PC로 보낼게요']),
+        el('button', { type: 'button', class: 'btn ghost', id: 'bridgeConsentDeny' }, ['아니요, 휴대폰 안 아라만 쓸게요'])
+      ])
+    ];
+    openSheet('집 PC로 질문을 보내도 될까요?', nodes, 'bridge-consent');
+    var allow = $('#bridgeConsentAllow'), deny = $('#bridgeConsentDeny');
+    if (allow) allow.addEventListener('click', function () {
+      store(LS.bridgeConsent, JSON.stringify({ granted: true, at: new Date().toISOString() }));
+      var url = normalizeBridgeUrl((($('#setBridgeUrl') || {}).value) || '');
+      applyBridgeConfig({ enabled: true, url: url, token: ((($('#setBridgeToken') || {}).value) || '').trim() });
+      closeSheet();
+      var tg = $('#bridgeToggle'); if (tg) tg.checked = true;
+      setBridgeMsg('브리지를 켰어요 — 주소를 확인하고 [연결 테스트]를 눌러 보세요');
+      renderBridgeSettings();
+      toast('집 PC 아라 브리지를 켰어요');
+    });
+    if (deny) deny.addEventListener('click', function () {
+      closeSheet();
+      var tg = $('#bridgeToggle'); if (tg) tg.checked = false;
+      setBridgeMsg('괜찮아요 — 이 휴대폰 안의 로컬 아라만 써요');
+      renderBridgeSettings();
+    });
+  }
+  function onBridgeToggle() {
+    var tg = $('#bridgeToggle');
+    if (!tg) return;
+    var url = normalizeBridgeUrl((($('#setBridgeUrl') || {}).value) || '');
+    var tok = ((($('#setBridgeToken') || {}).value) || '').trim();
+    if (tg.checked) {
+      if (!hasBridgeConsent()) { tg.checked = false; bridgeConsentSheet(); return; }
+      if (!url) { tg.checked = false; setBridgeMsg('집 PC 브리지 주소를 먼저 적어 주세요'); return; }
+      applyBridgeConfig({ enabled: true, url: url, token: tok });
+      renderBridgeSettings();
+      setBridgeMsg('브리지를 켰어요 — [연결 테스트]로 확인해 보세요');
+      toast('집 PC 아라 브리지를 켰어요');
+    } else {
+      applyBridgeConfig({ enabled: false });
+      renderBridgeSettings();
+      setBridgeMsg('브리지를 껐어요 — 이 휴대폰 안의 로컬 아라만 써요');
+      toast('브리지를 껐어요');
+    }
+  }
+  function onBridgeSave() {
+    var url = normalizeBridgeUrl((($('#setBridgeUrl') || {}).value) || '');
+    var tok = ((($('#setBridgeToken') || {}).value) || '').trim();
+    var tg = $('#bridgeToggle');
+    var wantOn = tg ? !!tg.checked : false;
+    if (!url) { setBridgeMsg('집 PC 브리지 주소를 적어 주세요(예: http://localhost:8765)'); return; }
+    if (!/^https?:\/\//i.test(url)) { setBridgeMsg('주소는 http:// 또는 https://로 시작해야 해요'); return; }
+    if (wantOn && !hasBridgeConsent()) {
+      saveBridgeConfig({ enabled: false, url: url, token: tok });
+      renderBridgeSettings();
+      bridgeConsentSheet();
+      return;
+    }
+    applyBridgeConfig({ enabled: wantOn, url: url, token: tok });
+    renderBridgeSettings();
+    setBridgeMsg('브리지 설정을 저장했어요' + (isMixedContentBlocked(url) ? ' — HTTPS 화면에서는 이 http 주소가 막혀요' : ''));
+    toast('브리지 설정을 저장했어요');
+  }
+  function onBridgeTest() {
+    var url = normalizeBridgeUrl((($('#setBridgeUrl') || {}).value) || readBridgeConfig().url || '');
+    var tok = ((($('#setBridgeToken') || {}).value) || '').trim();
+    if (!url) { setBridgeMsg('집 PC 브리지 주소를 먼저 적어 주세요'); return; }
+    if (isMixedContentBlocked(url)) { setBridgeMsg('HTTPS 화면에서는 http:// 집 PC 주소가 막혀요. https:// 터널 주소를 넣어 주세요.'); return; }
+    setBridgeMsg('연결을 확인하고 있어요…');
+    var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) { /* ignore */ } }, 1500) : null;
+    var headers = {};
+    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+    var opts = { method: 'GET', headers: headers };
+    if (ctrl) opts.signal = ctrl.signal;
+    var started = Date.now();
+    fetch(url + '/health', opts).then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+    }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok || !r.data) { setBridgeMsg('응답이 이상해요 — 로컬 아라로 안전하게 이어가요'); return; }
+      var d = r.data, tts = d.tts || {}, brain = d.brain || {};
+      setBridgeMsg('연결됐어요 · ' + (tts.backend || 'tts') + ' 목소리 ' + (tts.default_voice || 'F1') + ' · 공감 뇌 ' + (brain.ollama_available ? 'Ollama 사용 가능' : '로컬 공감 규칙') + ' · ' + (Date.now() - started) + 'ms');
+      toast('집 PC 브리지에 연결됐어요');
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      setBridgeMsg('연결되지 않아요 — 집 PC 브리지가 꺼져 있으면 말하기·통화는 로컬 아라로 안전하게 이어가요');
+    });
+  }
+
   /* ===== v3.3: 내 설정 (초기 세팅 · 목소리 · 이용 안내 뒤창) ===== */
   var setDaysSel = [];
   function renderSetupForm() {
@@ -2880,6 +3087,7 @@
     var setNow = $('#setNameNow'); if (setNow) setNow.textContent = getAssistantName();
     renderSetupForm();
     renderVoiceSettings();
+    renderBridgeSettings();
   }
   function openGuideInfoSheet() {
     var checked = (state.info && state.info.meta && state.info.meta.checkedAt) || '-';
@@ -3079,6 +3287,14 @@
     });
     var voiceSample = $('#voiceSampleBtn');
     if (voiceSample) voiceSample.addEventListener('click', playVoiceSample);
+    var bridgeToggle = $('#bridgeToggle');
+    if (bridgeToggle) bridgeToggle.addEventListener('change', onBridgeToggle);
+    var bridgeSave = $('#bridgeSaveBtn');
+    if (bridgeSave) bridgeSave.addEventListener('click', onBridgeSave);
+    var bridgeTest = $('#bridgeTestBtn');
+    if (bridgeTest) bridgeTest.addEventListener('click', onBridgeTest);
+    var bridgeUrl = $('#setBridgeUrl');
+    if (bridgeUrl) bridgeUrl.addEventListener('input', renderBridgeSettings);
     var openGuideInfo = $('#openGuideInfoBtn');
     if (openGuideInfo) openGuideInfo.addEventListener('click', openGuideInfoSheet);
     var setInstall = $('#setInstallBtn');
