@@ -1,12 +1,12 @@
-/* 콩케어 v3.3.1 핫픽스 Service Worker
+/* 콩케어 v3.4.0 Service Worker
  * - 앱 껍데기·스타일·스크립트·정보·기준표·아라 지식을 미리 저장해 오프라인에서도 열립니다.
  * - 화면 이동(index.html)과 데이터(data/*.json, version.json)와 코드(js/·blocks/·assets/)는 네트워크를 먼저 보고, 실패하면 저장된 사본을 씁니다.
  *   (v3.3.1: 구버전 캐시 JS가 새 HTML과 섞여 통화 버튼이 죽는 현상을 막기 위해 스크립트도 네트워크 우선으로 바꿈)
  * - 아이콘·vendor 는 저장본을 먼저 주고 뒤에서 조용히 새 파일로 바꿉니다(stale-while-revalidate).
  * - 새 버전은 앱 화면의 업데이트 배너에서 "지금 적용"을 누르거나 잠시 뒤 자동으로 활성화됩니다(SKIP_WAITING).
  */
-const VERSION = '3.3.1';
-const CACHE = 'kongcare-v3.3.1';
+const VERSION = '3.4.0';
+const CACHE = 'kongcare-v3.4.0';
 
 // 어느 경로에 배포되어도(루트·하위 폴더) 동작하도록 등록 범위 기준 상대 경로를 씁니다.
 const SCOPE = self.registration.scope;

@@ -1,9 +1,9 @@
 {
-  "appVersion": "3.3.1",
-  "dataVersion": "2026.12.21.4",
+  "appVersion": "3.4.0",
+  "dataVersion": "2026.12.21.5",
   "checkedAt": "2026-12-21",
   "builtAt": "2026-12-21T23:30:00+09:00",
   "installUrl": "https://kongcare.vercel.app/?install=1",
-  "swVersion": "kongcare-v3.3.1",
-  "notes": "v3.3.1 핫픽스 — 아라 호칭·인사 오인식('아라야·아리야·알라·여보세요·누구야') 자연 응답·호칭 뒤 질문 이어 답변, 카카오톡·인앱 브라우저 큰 크롬 전환 안내 바(원터치 intent), Android Chrome 통화·음성 먹통 수리(클릭 순간 첫 인사 즉시 발화·80ms 간격·마이크/스피커 충돌 제거·1.5초 짧은 failsafe·onend 250ms 자동 재시작·오류 원인 표시·글로 물어보기 버튼)·통화 버튼 무반응 긴급 복구·따뜻한 구어체·자연스러운 한국어 목소리 우선·SW 캐시 kongcare-v3.3.1"
+  "swVersion": "kongcare-v3.4.0",
+  "notes": "v3.4.0 — 연속 티키타카 통화(단일 음성 상태기계 idle→listening→thinking→speaking→listening·stopRec(true)→200ms→speak→onend/무음 1.5s failsafe→250ms 재듣기·직전 문맥 lastTopic/lastIntent/lastTel/lastPlace·짧은 구어체 callReply), 심플·세련된 말하기 창(112px 원형 마이크·은은한 파동 링·본문 20px·대비 7:1+), 상태별 반응 캐릭터(까딱까딱), 국민연금 장애연금(1355) 카드·지식, [피클 비서에게 바로 부탁하기] 원터치(문구 복사→pickle://→1.2초 폴백 안내 시트), 은은한 청록·민트 인체공학 팔레트, 5대 실기 QA 게이트."
 }

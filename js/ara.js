@@ -1,4 +1,4 @@
-/* 콩케어 v3.3.1 핫픽스 — 아라(ARA-01) 로컬 복지 도우미 엔진
+/* 콩케어 v3.4.0 — 아라(ARA-01) 로컬 복지 도우미 엔진
  * - 신장·투석 환자 전용 AI 에이전트 '아라'. 이 기기 안의 규칙 + 사전지식(data/ara_knowledge.json + data/info.json)으로만 대답합니다.
  * - 외부 LLM·서버 호출 없음. 모르는 것은 지어내지 않고 목록/129를 안내합니다.
  * - 의료 진단·처방·약/수치/물 양 안내는 하지 않습니다(가드레일).
@@ -7,11 +7,14 @@
  * - v3.3: '로컬 AI가 뭐야?' 설명, 의료·복지 단락 따뜻한 1줄(resp.warm), 첫 인사말 브랜딩.
  * - v3.3.1: '아라야/아리야/알라/하라/아라/여보세요/누구야' 같은 호칭·인사 오인식을 자연스럽게 받아 반갑게 응답하고,
  *   '아리야 에너지바우처 마감 언제야?'처럼 호칭 뒤에 질문이 붙으면 호칭만 걷어 내고 원래 질문으로 이어 답합니다.
+ * - v3.4.0: 연속 티키타카 통화 — 직전 대화 문맥 기억(lastTopic·lastIntent·lastTel·lastPlace)으로
+ *   '거기 전화해 줘'·'방금 번호 뭐야?'·'그거 다시 말해 줘'·'거기 서류 뭐 필요해?'를 이어 잡고,
+ *   통화에선 귀로 듣기 편한 1~2문장 짧은 구어체(callReply)로 답합니다. 국민연금 장애연금(1355) 지식 추가.
  */
 (function (root) {
   'use strict';
 
-  var VERSION = '3.3.1';
+  var VERSION = '3.4.0';
   var DAY_MS = 86400000;
 
   function compact(s) {
@@ -40,6 +43,77 @@
     var p = String(iso || '').split('-');
     if (p.length !== 3) return String(iso || '');
     return p[0] + '년 ' + Number(p[1]) + '월 ' + Number(p[2]) + '일';
+  }
+
+  /* ===== v3.4 통화용 짧은 구어체(callReply) =====
+     통화 모드에선 긴 설명문 대신 귀로 듣기 편한 1~2문장(≤120자)으로 답합니다. */
+  function firstSentences(text, maxSentences, maxLen) {
+    var s = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    var out = '';
+    var count = 0;
+    var i;
+    for (i = 0; i < s.length; i++) {
+      out += s.charAt(i);
+      if (/[.!?。]/.test(s.charAt(i))) {
+        var prev = s.charAt(i - 1), next = s.charAt(i + 1);
+        if (s.charAt(i) === '.' && /\d/.test(prev) && /\d/.test(next)) continue;
+        count += 1;
+        if (count >= maxSentences) break;
+      }
+      if (out.length >= maxLen) break;
+    }
+    if (out.length < s.length && !/[.!?。]$/.test(out)) {
+      var cut = Math.max(out.lastIndexOf('.'), out.lastIndexOf('?'), out.lastIndexOf('!'), out.lastIndexOf('。'));
+      if (cut >= 20 && cut < out.length - 1) out = out.slice(0, cut + 1);
+      else out = out.replace(/[\s,·]+$/, '') + '…';
+    }
+    if (out.length > maxLen + 20) out = out.slice(0, maxLen).replace(/[\s,·]+$/, '') + '…';
+    return out.trim();
+  }
+
+  function joinCallTitle(title, rest) {
+    if (!title) return rest || '';
+    if (!rest) return title;
+    return (/[.!?。]$/.test(title) ? title + ' ' : title + '. ') + rest;
+  }
+
+  function buildCallReply(resp) {
+    if (!resp) return '';
+    if (resp.callReply) return firstSentences(resp.callReply, 2, 120);
+    var intent = resp.intent || '';
+    var title = String(resp.title || '').replace(/\s+/g, ' ').trim();
+    var paras = (resp.paragraphs || []).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+    var text = '';
+    if (intent === 'medical_guard') {
+      text = '그건 의료진에게 확인해 주세요. 제가 판단하면 안 되는 내용이에요.';
+    } else if (intent === 'emergency') {
+      text = '지금 바로 119에 전화하세요. 상태가 나쁘면 응급실로 가세요.';
+    } else if (intent === 'scope') {
+      text = '그건 제가 도와드리는 영역 밖이에요. 투석 일정이나 복지, 병원 전화, 콜택시를 물어봐 주세요.';
+    } else if (intent === 'callName') {
+      text = title + ' ' + (paras[0] || '');
+    } else if (intent === 'money' && resp.money) {
+      text = (title ? title + '. ' : '') + '받을 수 있는 금액은 ' + resp.money + '이에요.';
+    } else if (intent === 'docs') {
+      text = (paras[0] || title);
+      if (resp.bullets && resp.bullets[0]) text += ' ' + resp.bullets[0] + '부터 챙기세요.';
+    } else if (intent === 'where' && resp.where) {
+      text = joinCallTitle(title, resp.where);
+    } else if (intent === 'eligibility') {
+      text = joinCallTitle(title, (paras[1] || paras[0] || ''));
+    } else if (intent === 'caution') {
+      text = joinCallTitle(title, (resp.note || (resp.bullets && resp.bullets[0]) || paras[1] || paras[0] || ''));
+    } else if (intent === 'contact') {
+      var tels = (resp.chips || []).filter(function (c) { return c && c.tel; }).slice(0, 2).map(function (c) { return String(c.tel); });
+      text = tels.length ? joinCallTitle(title, '상담 번호는 ' + tels.join(', ') + '예요. 바로 걸어 드릴까요?') : joinCallTitle(title, paras[0] || '');
+    } else if (intent === 'followup-contact') {
+      text = paras[0] || title;
+    } else {
+      text = joinCallTitle(title.length <= 30 ? title : '', paras[0] || '');
+    }
+    text = text.replace(/\((\d{4})-(\d{2})-(\d{2})\)/g, '').replace(/\s+/g, ' ').trim();
+    return firstSentences(text, 2, 120);
   }
 
   function createEngine(knowledge, info, options) {
@@ -274,7 +348,11 @@
       if (intent === 'contact') {
         r.paragraphs.push('문의처는 이래요.');
         r.where = it.where || '';
-        r.chips = standardFollowChips(entry, contactChips().slice(0, 3), 'contact');
+        var cc = contactChips().slice(0, 3);
+        if (itemId === 'nps-disability' && !cc.some(function (x) { return x.tel === '1355'; })) {
+          cc = [chipTel('국민연금공단 1355', '1355')].concat(cc.slice(0, 2));
+        }
+        r.chips = standardFollowChips(entry, cc, 'contact');
         return r;
       }
 
@@ -376,6 +454,7 @@
         r.title = '콜택시 준비 — 여수시청';
         r.paragraphs.push('여수시청으로 가는 콜택시를 준비할게요.');
         r.note = '여수시청 대표번호는 아직 확인하지 못했어요. 여수시 누리집이나 129(보건복지상담)로 확인해 주세요.';
+        r.skipTel = true;
       } else if (says('보건소')) {
         dest = { type: 'health', label: '여수시보건소' };
         r.title = '콜택시 준비 — 여수시보건소';
@@ -385,6 +464,8 @@
         r.paragraphs.push('집으로 가는 콜택시를 준비할게요. 지금 위치가 저장된 병원 근처(500m 이내)면 “저장된 병원 → 집”으로, 다른 곳이면 “현재 위치 → 집”으로 출발·도착지 대본을 만들어 드려요.');
         r.note = '위치 권한을 허용하실 때만 지금 위치를 확인해요. 권한이 없으면 저장된 병원 → 집으로 안전하게 준비해요.';
         r.chips = [chipAction('🏠 집에 가자 (콜택시 준비)', 'go-home', {})];
+        r.place = '집';
+        r.topic = 'destination';
         return r;
       } else if (says('병원에가자|병원가자|병원으로가자|병원가줘|병원에가줘')) {
         var hname = (profile && profile.hospitalText) ? profile.hospitalText : '여수한국병원';
@@ -396,6 +477,8 @@
       }
       r.chips = [chipAction('🚕 콜택시 선택·대본 보기', 'open-taxi', { dest: dest })];
       if (dest && dest.type === 'home') r.chips = [chipAction('🏠 집에 가자 (콜택시 준비)', 'go-home', {})];
+      if (dest && dest.label) r.place = dest.label;
+      r.topic = 'destination';
       return r;
     }
 
@@ -463,12 +546,147 @@
       r.title = '그건 제가 잘 모르는 내용이에요';
       r.paragraphs.push('그건 제가 잘 모르는 내용이라 지어내지 않을게요. 투석 일정이나 복지, 병원 전화, 콜택시 중에서 물어봐 주세요!');
       r.note = '더 자세한 건 129·주민센터에 확인해 주세요. ' + (knowledge.disclaimer || '');
-      var picks = ['energy-voucher', 'pension', 'yeosu-kidney', 'electricity', 'emergency'];
-      r.chips = picks.filter(function (id) { return itemMap[id]; }).map(function (id) {
+      var picks = ['energy-voucher', 'pension', 'nps-disability', 'yeosu-kidney', 'electricity', 'emergency'];
+      r.chips = picks.filter(function (id) { return itemMap[id]; }).slice(0, 5).map(function (id) {
         return chipItem(itemMap[id].info.title, id);
       });
       r.chips.push(chipTel('129 보건복지상담', '129'));
       return r;
+    }
+
+    /* ===== v3.4 직전 대화 문맥 기억(lastTopic·lastIntent·lastTel·lastPlace) ===== */
+    function telOf(resp) {
+      var chips = resp.chips || [];
+      for (var i = 0; i < chips.length; i++) {
+        if (chips[i] && chips[i].tel) return { tel: String(chips[i].tel).replace(/\s+/g, ''), label: chips[i].label || '' };
+      }
+      var phoneRe = /(0\d{1,2}-\d{3,4}-\d{4}|1[5-9]\d{2}-\d{4}|(?:129|119|1355|123)(?!\d))/;
+      var cands = [];
+      if (resp.where) cands.push(resp.where);
+      (resp.paragraphs || []).forEach(function (x) { cands.push(String(x || '')); });
+      if (resp.note) cands.push(resp.note);
+      for (var j = 0; j < cands.length; j++) {
+        var m = String(cands[j]).match(phoneRe);
+        if (m) return { tel: m[1], label: '' };
+      }
+      return null;
+    }
+
+    function phoneFollowResponse(context) {
+      var topic = context.lastItemId || (context.lastTopic && itemMap[context.lastTopic] ? context.lastTopic : null);
+      if (!context.lastTel) {
+        if (topic && itemMap[topic]) return itemResponse(topic, 'contact');
+        return null;
+      }
+      var tel = String(context.lastTel);
+      var lab = String(context.lastTelLabel || '').replace(/[0-9+\-()\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+      var r = baseResponse('followup-contact', topic);
+      r.warm = true;
+      r.title = '방금 알려드린 번호예요';
+      r.paragraphs.push((lab ? lab + ' ' : '') + tel + '예요.');
+      r.callReply = (lab ? lab + ' ' : '') + tel + '예요. 바로 걸어 드릴까요?';
+      r.chips = [chipTel((lab || '전화') + ' ' + tel, tel)];
+      if (tel !== '129') r.chips.push(chipTel('129 보건복지상담', '129'));
+      r.followup = 'contact';
+      r.replayTel = tel;
+      return r;
+    }
+
+    function replayResponse(context) {
+      var topic = context.lastTopic || context.lastItemId || null;
+      var sum = context.lastSummary || '';
+      if (!sum && topic && itemMap[topic]) {
+        var e0 = itemMap[topic];
+        sum = firstSentences((e0.k.easy || e0.info.summary || ''), 2, 100);
+      }
+      if (!sum) return null;
+      var r = baseResponse('followup-replay', itemMap[topic] ? topic : null);
+      r.title = '다시 말씀드릴게요';
+      r.paragraphs.push(sum);
+      r.callReply = firstSentences('다시 말씀드릴게요. ' + sum, 2, 120);
+      r.followup = 'replay';
+      var e = itemMap[topic];
+      r.chips = e ? standardFollowChips(e, null) : contactChips().slice(0, 2);
+      return r;
+    }
+
+    function placeFollowResponse(context) {
+      if (!context.lastPlace) return null;
+      var r = baseResponse('followup-place', null);
+      r.title = context.lastPlace + ' 쪽이에요';
+      r.paragraphs.push(context.lastPlace + ' 쪽으로 준비했어요.' + (context.lastTel ? ' 전화번호는 ' + context.lastTel + '예요.' : ''));
+      r.callReply = context.lastPlace + '이에요.' + (context.lastTel ? ' 번호는 ' + context.lastTel + '예요.' : '');
+      r.chips = context.lastTel ? [chipTel('전화 ' + context.lastTel, context.lastTel)] : [];
+      r.followup = 'place';
+      return r;
+    }
+
+    function followUpResponse(q, context) {
+      if (!context) return null;
+      var c = compact(q);
+      if (!c) return null;
+      var hasCtx = !!(context.lastTopic || context.lastItemId || context.lastTel || context.lastPlace || context.lastSummary);
+      if (!hasCtx) return null;
+      var ana = /(거기|그거|그곳|그기관|그쪽|그번호|그건|그게|방금|아까|조금전|그때|이번호)/.test(c);
+      /* 1) 다시 말해 줘 — 직전 답변 요약을 다시 */
+      if (/(다시|한번더|다시한번).{0,6}(말해|말씀|들려|알려|해줘)|무슨말|뭐라고했|방금뭐라|아까뭐라/.test(c)) {
+        var rep = replayResponse(context);
+        if (rep) return rep;
+      }
+      /* 2) 거기 전화해 줘 · 방금 번호 뭐야? */
+      var wantsPhone = /(전화|번호|연락처|걸어|연결)/.test(c) && !/(상담|129)/.test(c);
+      var callish = /(전화해|전화걸|걸어줘|걸어|번호뭐|번호알려|번호가뭐|번알려|연락해|연결해)/.test(c);
+      if (wantsPhone && (ana || callish)) {
+        var ph = phoneFollowResponse(context);
+        if (ph) return ph;
+      }
+      /* 3) 거기 어디야? — 직전 장소(항목이 아니라 목적지일 때) */
+      var topicNow = context.lastTopic || context.lastItemId;
+      if (ana && /(어디|장소|위치)/.test(c) && context.lastPlace && !(topicNow && itemMap[topicNow])) {
+        var pl3 = placeFollowResponse(context);
+        if (pl3) return pl3;
+      }
+      /* 3.5) 거기 서류 뭐 필요해? · 그거 마감 언제야? — 직전 항목에 이어 묻기 */
+      if (ana && hasSubIntent(q)) {
+        var topic = context.lastTopic || context.lastItemId;
+        if (topic && itemMap[topic]) return itemResponse(topic, subIntentOf(q));
+        if (topic === 'destination') {
+          if (context.lastTel) { var pl = phoneFollowResponse(context); if (pl) return pl; }
+          var pl2 = placeFollowResponse(context);
+          if (pl2) return pl2;
+        }
+        if (topic === 'taxi') { var tx = phoneFollowResponse(context); if (tx) return tx; }
+      }
+      return null;
+    }
+
+    function finalize(resp, context) {
+      if (!resp) return resp;
+      resp.callReply = buildCallReply(resp);
+      var ctx = context || {};
+      var isFollow = String(resp.intent || '').indexOf('followup-') === 0;
+      if (isFollow) {
+        ctx.lastIntent = resp.intent;
+      } else {
+        var topic = resp.itemId || resp.topic || null;
+        if (!topic && (resp.intent === 'taxi' || resp.intent === 'dialysis' || resp.intent === 'destination')) topic = resp.intent;
+        if (topic) ctx.lastTopic = topic;
+        if (resp.intent && resp.intent !== 'unknown' && resp.intent !== 'scope') ctx.lastIntent = resp.intent;
+        if (resp.itemId) ctx.lastItemId = resp.itemId;
+      }
+      var t = resp.skipTel ? null : telOf(resp);
+      if (t) { ctx.lastTel = t.tel; ctx.lastTelLabel = t.label || ''; }
+      if (resp.place) ctx.lastPlace = resp.place;
+      if (resp.title) ctx.lastTitle = resp.title;
+      if (resp.intent !== 'followup-replay' && resp.callReply) ctx.lastSummary = resp.callReply;
+      resp.context = {
+        lastTopic: ctx.lastTopic || null,
+        lastIntent: ctx.lastIntent || null,
+        lastTel: ctx.lastTel || null,
+        lastPlace: ctx.lastPlace || null,
+        lastItemId: ctx.lastItemId || null
+      };
+      return resp;
     }
 
     function scopeResponse() {
@@ -524,30 +742,31 @@
       var s = norm(text).replace(/[?!.,~…·'"“”‘’()\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
       if (!s) return { isCall: false, cleaned: '' };
       var tokens = s.split(' ');
-      var rest = []; var hasCall = false; var hasGreet = false; var greetNeedsAnswer = false;
-      tokens.forEach(function (tk) {
-        if (isCallToken(tk)) { hasCall = true; return; }
-        if (GREET_TOKEN_RE.test(tk)) {
-          hasGreet = true;
-          if (!ONLY_ANNYEONG_RE.test(tk)) greetNeedsAnswer = true;
-          return;
-        }
-        /* 호칭 뒤에 붙은 조사(아라야~, 아라야 누구) 등은 위에서 이미 처리 */
-        rest.push(tk);
-      });
-      if (!rest.length) {
-        if (hasCall || (hasGreet && greetNeedsAnswer)) return { isCall: true, cleaned: '' };
+      var callTok = [], nonCall = [];
+      tokens.forEach(function (tk) { if (isCallToken(tk)) callTok.push(tk); else nonCall.push(tk); });
+      var hasCall = callTok.length > 0;
+      var greetOnly = nonCall.length > 0 && nonCall.every(function (tk) { return GREET_TOKEN_RE.test(tk); });
+      var greetNeedsAnswer = nonCall.some(function (tk) { return GREET_TOKEN_RE.test(tk) && !ONLY_ANNYEONG_RE.test(tk); });
+      if (greetOnly) {
+        if (hasCall || greetNeedsAnswer) return { isCall: true, cleaned: '' };
         return { isCall: false, cleaned: '' };
       }
-      if (hasCall || hasGreet) return { isCall: false, cleaned: rest.join(' ') };
+      /* v3.4: 문맥 이어 말하기의 '거기·저기'는 다른 내용이 붙으면 호칭이 아니라 지시어로 남깁니다. */
+      var rest = nonCall.filter(function (tk) { return !GREET_TOKEN_RE.test(tk) || tk === '거기' || tk === '저기'; });
+      if (!rest.length) {
+        if (hasCall || greetNeedsAnswer) return { isCall: true, cleaned: '' };
+        return { isCall: false, cleaned: '' };
+      }
+      if (hasCall || greetNeedsAnswer) return { isCall: false, cleaned: rest.join(' ') };
       return { isCall: false, cleaned: '' };
     }
 
     function ask(text, ctx) {
       var q = String(text == null ? '' : text).trim();
       var context = ctx || {};
+      function finish(resp) { return finalize(resp, context); }
       if (!q) {
-        return globalResponse('help', 'help');
+        return finish(globalResponse('help', 'help'));
       }
       var cq = norm(q);
       var compactQ = compact(q);
@@ -556,7 +775,7 @@
       var emKeys = (guard.emergency && guard.emergency.keywords) || [];
       for (var i = 0; i < emKeys.length; i++) {
         if (compactQ.indexOf(compact(emKeys[i])) >= 0 && compact(emKeys[i]).length >= 2) {
-          return emergencyResponse();
+          return finish(emergencyResponse());
         }
       }
 
@@ -573,13 +792,13 @@
             if (c.tel) return chipTel(c.label, c.tel);
             return chipAction(c.label, c.action || 'contact');
           });
-          return mr;
+          return finish(mr);
         }
       }
 
       // 2.4) v3.3.1 호칭·인사 — '아라야·아리야·알라·여보세요·누구야'는 반갑게 받고, 호칭 뒤 질문은 호칭만 걷어 냅니다.
       var callParse = parseCallUtterance(q);
-      if (callParse.isCall) return globalResponse('callName', 'callName');
+      if (callParse.isCall) return finish(globalResponse('callName', 'callName'));
       if (callParse.cleaned) {
         q = callParse.cleaned;
         cq = norm(q);
@@ -589,22 +808,22 @@
       // 2.5) 로컬 AI 설명 — '로컬 AI가 뭐야?' (Scope Lock보다 먼저)
       var localAiPats = globalPatterns.localAi || [];
       for (var lai = 0; lai < localAiPats.length; lai++) {
-        if (localAiPats[lai] && localAiPats[lai].test(cq)) return globalResponse('localAi', 'localAi');
+        if (localAiPats[lai] && localAiPats[lai].test(cq)) return finish(globalResponse('localAi', 'localAi'));
       }
 
       // 2.6) Scope Lock — 콩케어 플러스(신장·투석·장애·기초 복지·복약·진료 요약) 바운더리 밖 질문은 정중히 안내
       if (scopeOutRe && scopeOutRe.test(cq) && !(scopeAllowRe && scopeAllowRe.test(cq))) {
-        return scopeResponse();
+        return finish(scopeResponse());
       }
 
       // 2.6) 가족에게 보내기 · AI 연결 — 반드시 큰 동의 창(consent)을 거칩니다.
       var famPats = globalPatterns.family || [];
       for (var fi = 0; fi < famPats.length; fi++) {
-        if (famPats[fi] && famPats[fi].test(cq)) return familyResponse(q);
+        if (famPats[fi] && famPats[fi].test(cq)) return finish(familyResponse(q));
       }
       var aiPats = globalPatterns.aiBridge || [];
       for (var ai = 0; ai < aiPats.length; ai++) {
-        if (aiPats[ai] && aiPats[ai].test(cq)) return aiBridgeResponse(q);
+        if (aiPats[ai] && aiPats[ai].test(cq)) return finish(aiBridgeResponse(q));
       }
 
       // 2.7) v3.2 목적지 명령 — '병원 가자·집에 가자·주민센터 가자·여수시청 가자·전남대병원 가자'
@@ -612,7 +831,7 @@
       for (var di = 0; di < destPats.length; di++) {
         if (destPats[di] && destPats[di].test(cq)) {
           var dresp = destResponse(q);
-          if (dresp) return dresp;
+          if (dresp) return finish(dresp);
         }
       }
 
@@ -622,7 +841,7 @@
         var vkey = v32Order[vk];
         var vpats = globalPatterns[vkey] || [];
         for (var vpi = 0; vpi < vpats.length; vpi++) {
-          if (vpats[vpi] && vpats[vpi].test(cq)) return globalResponse(vkey, vkey);
+          if (vpats[vpi] && vpats[vpi].test(cq)) return finish(globalResponse(vkey, vkey));
         }
       }
 
@@ -632,12 +851,16 @@
 
       if (newItemId) {
         var intent = subIntentOf(q);
-        return itemResponse(newItemId, intent);
+        return finish(itemResponse(newItemId, intent));
       }
+
+      // 3.5) v3.4 직전 문맥 이어 말하기 — '거기 전화해 줘'·'방금 번호 뭐야?'·'그거 다시 말해 줘'·'거기 서류 뭐 필요해?'
+      var fup = followUpResponse(q, context);
+      if (fup) return finish(fup);
 
       // 4) 직전 문맥(같은 항목의 후속 질문) 처리
       if (context.lastItemId && itemMap[context.lastItemId] && hasSubIntent(q)) {
-        return itemResponse(context.lastItemId, subIntentOf(q));
+        return finish(itemResponse(context.lastItemId, subIntentOf(q)));
       }
 
       // 5) 전역 의도
@@ -647,20 +870,21 @@
         var pats = globalPatterns[key] || [];
         for (var pi = 0; pi < pats.length; pi++) {
           if (pats[pi].test(cq)) {
-            return globalResponse(key, key);
+            return finish(globalResponse(key, key));
           }
         }
       }
 
       // 6) 모르는 질문
-      return fallbackResponse();
+      return finish(fallbackResponse());
     }
 
     function openForItem(itemId) {
       if (!itemMap[itemId]) return null;
-      return itemResponse(itemId, 'summary');
+      var r = itemResponse(itemId, 'summary');
+      r.callReply = buildCallReply(r);
+      return r;
     }
-
     function getSuggested() {
       return (knowledge.suggestedQuestions || []).slice();
     }
@@ -679,6 +903,8 @@
 
   root.KongCareAra = {
     VERSION: VERSION,
-    createEngine: createEngine
+    createEngine: createEngine,
+    callReply: function (resp) { return buildCallReply(resp); },
+    firstSentences: firstSentences
   };
 })(typeof window !== 'undefined' ? window : globalThis);

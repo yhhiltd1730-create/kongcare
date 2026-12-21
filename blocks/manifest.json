@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "core": {
     "name": "CareBlock",
-    "version": "3.3.1",
+    "version": "3.4.0",
     "product": "콩케어 플러스 (KongCare+)",
     "tagline": "내 손안의 투석·복지 비서",
     "note": "CareBlock — 콩케어 플러스의 확장형 레고 블록 엔진. 코어는 화면 껍데기·탭·검색·PWA 설치·자동 업데이트만 담당하고, 기능은 blocks/* 의 독립 블록을 조립해 켜고 끕니다.",
@@ -16,12 +16,12 @@
     {
       "id": "welfare-calc",
       "name": "복지 계산기",
-      "version": "3.3.0",
+      "version": "3.4.0",
       "enabledByDefault": true,
       "entry": "blocks/welfare-calc/block.js",
       "icon": "i-calc",
       "tab": "calc",
-      "summary": "2026~2027 공개 기준으로 생계·의료·주거·교육급여, 장애인연금, 여수시 의료비, 희귀질환 의료비, 긴급복지, 에너지바우처 9개를 기기 안에서 모의 계산해요.",
+      "summary": "2026~2027 공개 기준으로 생계·의료·주거·교육급여, 장애인연금, 여수시 의료비, 희귀질환 의료비, 긴급복지, 에너지바우처 9개를 기기 안에서 모의 계산해요. 국민연금 장애연금(1355)은 별도 카드로 안내해요.",
       "privacy": "local-only",
       "caps": [
         "local-only",
@@ -32,12 +32,12 @@
     {
       "id": "ara-ai",
       "name": "AI 아라",
-      "version": "3.3.1",
+      "version": "3.4.0",
       "enabledByDefault": true,
       "entry": "blocks/ara-ai/block.js",
       "icon": "i-chat",
       "tab": null,
-      "summary": "복지 카드를 누르면 쉽게 설명하고 서류·마감을 안내해요. 기기 내 규칙+사전지식으로만 답하며 의료 판정·약·수치 안내는 하지 않아요.",
+      "summary": "복지 카드를 누르면 쉽게 설명하고 서류·마감을 안내해요. 연속 티키타카 통화(단일 음성 상태기계·직전 문맥 기억·짧은 통화 응답 callReply)·상태별 반응 캐릭터·국민연금 장애연금(1355) 지식을 담았어요. 기기 내 규칙+사전지식으로만 답하며 의료 판정·약·수치 안내는 하지 않아요.",
       "privacy": "local-only",
       "caps": [
         "local-rule-engine",
@@ -45,13 +45,17 @@
         "ai-assisted-notice",
         "no-external-send",
         "kakaotalk-browser-guide",
-        "android-speech-unlock"
+        "android-speech-unlock",
+        "voice-state-machine",
+        "call-context-memory",
+        "call-reply-short",
+        "critter-state-ui"
       ]
     },
     {
       "id": "hospital-link",
       "name": "병원 간편 연계",
-      "version": "3.3.0",
+      "version": "3.4.0",
       "enabledByDefault": true,
       "entry": "blocks/hospital-link/block.js",
       "icon": "i-clipboard",
@@ -102,7 +106,7 @@
     {
       "id": "taxi-link",
       "name": "콜택시 원터치",
-      "version": "3.2.0",
+      "version": "3.4.0",
       "enabledByDefault": true,
       "entry": "blocks/taxi-link/block.js",
       "icon": "i-taxi",
