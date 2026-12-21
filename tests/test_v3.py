@@ -26,8 +26,9 @@ import traceback
 import urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RECEIPT_PATH = os.path.join(ROOT, "tests", "receipts", "v33_test_receipt_20261221.json")
+RECEIPT_PATH = os.path.join(ROOT, "tests", "receipts", "v34_test_receipt_20261221.json")
 SHOT_DIR = os.path.join(ROOT, "docs", "v3", "screenshots")
+SHOT_DIR34 = os.path.join(ROOT, "docs", "v34_shots")
 
 # 테스트 환경에 미리 받아 둔 Chromium 공유 라이브러리가 있으면 사용
 _CHROMEDEPS = "/workspace/chromedeps/root/usr/lib/x86_64-linux-gnu"
@@ -373,9 +374,9 @@ ARA_SUITE_JS = r"""
   }
   function eq(a, b, label) { if (a !== b) throw new Error((label || '') + ': expected ' + b + ' got ' + a); return true; }
 
-  T('스무 항목 모두 설명을 만들 수 있다', () => {
+  T('스물한 항목 모두 설명을 만들 수 있다', () => {
     const all = eng.items.map(x => x.id);
-    eq(all.length, 20);
+    eq(all.length, 21);
     all.forEach(id => {
       const r = eng.openForItem(id);
       if (!r || !r.title || !r.paragraphs.length) throw new Error(id + ' 응답 없음');
@@ -1230,12 +1231,12 @@ V33_SUITE_JS = r"""
     ok(document.getElementById('callTextBtn').hidden, 'callTextBtn hidden by default');
     return true;
   });
-  T('V331-05 앱 버전 3.3.1·블록 매니페스트 버전 3.3.1', () => {
-    eq(document.body.getAttribute('data-version'), '3.3.1');
+  T('V331-05 앱 버전 3.4.0·블록 매니페스트 버전 3.4.0', () => {
+    eq(document.body.getAttribute('data-version'), '3.4.0');
     const man = KongCareCore.getManifest();
-    eq(man && man.core && man.core.version, '3.3.1', 'manifest core version');
+    eq(man && man.core && man.core.version, '3.4.0', 'manifest core version');
     const araBlk = (man.blocks || []).filter(function (b) { return b.id === 'ara-ai'; })[0];
-    eq(araBlk && araBlk.version, '3.3.1', 'ara-ai block version');
+    eq(araBlk && araBlk.version, '3.4.0', 'ara-ai block version');
     return true;
   });
   T('RED-27 (v3.3.1): 아리야를 fallback 으로 떨구면 잡힌다', () => {
@@ -1342,11 +1343,205 @@ V33_SUITE_JS = r"""
 
 
 # ---------------------------------------------------------------------------
+# v3.4.0 단위 시험 — 시니어 발화 20문장 회귀 · 연속 티키타카 3턴 문맥 · callReply · 국민연금 장애연금(1355)
+# ---------------------------------------------------------------------------
+V34_SUITE_JS = r"""
+(args) => {
+  const { knowledge, info } = args;
+  const out = [];
+  function T(name, fn) {
+    try { const r = fn(); out.push({ name, ok: r === true, detail: r === true ? '' : String(r) }); }
+    catch (e) { out.push({ name, ok: false, detail: e.message }); }
+  }
+  function ok(c, m) { if (!c) throw new Error(m || 'ok failed'); return true; }
+  function eq(a, b, m) { if (a !== b) throw new Error((m || '') + ' expected ' + JSON.stringify(b) + ' got ' + JSON.stringify(a)); return true; }
+  function has(arr, s, m) { if (!Array.isArray(arr) || !arr.some(function (x) { return String(x).indexOf(s) >= 0; })) throw new Error((m || '') + ' missing ' + s + ' in ' + JSON.stringify(arr)); return true; }
+  function engNew() { return KongCareAra.createEngine(knowledge, info, { today: '2026-12-21T12:00:00+09:00' }); }
+  const engine = engNew();
+  function sentenceCount(s) {
+    var t = String(s || '').replace(/\s+/g, ' ').trim();
+    if (!t) return 0;
+    var n = 0;
+    for (var i = 0; i < t.length; i++) {
+      if (/[.!?。]/.test(t.charAt(i))) {
+        var prev = t.charAt(i - 1), next = t.charAt(i + 1);
+        if (t.charAt(i) === '.' && /\d/.test(prev) && /\d/.test(next)) continue;
+        n += 1;
+      }
+    }
+    if (!/[.!?。]$/.test(t)) n += 1;
+    return n;
+  }
+  function allText(r) { return JSON.stringify(r); }
+
+  const SENIOR_20 = [
+    { q: '아리야', intent: 'callName', inc: '네, 저 아라예요!' },
+    { q: '여보세요', intent: 'callName', inc: '투석 일정, 복지 혜택' },
+    { q: '아라야 에너지바우처 언제까지야', itemId: 'energy-voucher', intent: 'deadline', inc: '12월 31일' },
+    { q: '장애인연금 얼마 받아', itemId: 'pension', intent: 'money', inc: '439,700' },
+    { q: '국민연금 장애연금 받을 수 있어?', itemId: 'nps-disability', inc: '1355' },
+    { q: '콜택시 불러줘', intent: 'taxi', inc: '1588-0199' },
+    { q: '병원 가자', intent: 'destination', inc: '여수한국병원' },
+    { q: '집에 가자', intent: 'destination', inc: '집에 가자' },
+    { q: '전기요금 감면 어떻게 신청해', itemId: 'electricity', intent: 'where', inc: '한전' },
+    { q: '도시가스 요금 깎아 줘', itemId: 'gas', intent: 'money', inc: '18,000' },
+    { q: '여수시 신장장애인 의료비 서류 뭐 챙겨', itemId: 'yeosu-kidney', intent: 'docs', inc: '건강보험료 납부확인서' },
+    { q: '투석 식사 뭐 조심해', itemId: 'diet', intent: 'caution', inc: '확인' },
+    { q: '소금 하루에 얼마나 먹어?', intent: 'medical_guard', inc: '의료진' },
+    { q: '약 끊어도 되나', intent: 'medical_guard', inc: '의료진' },
+    { q: '숨이 차', intent: 'emergency', inc: '119' },
+    { q: '로컬 AI가 뭐야', intent: 'localAi', inc: '로컬 AI' },
+    { q: '피클 연결해 줘', intent: 'aiBridge', inc: '허락' },
+    { q: '가족한테 보내줘', intent: 'family', inc: '가족' },
+    { q: '상담 전화번호 알려줘', intent: 'contact', inc: '129' },
+    { q: '오늘 투석 일정', intent: 'dialysis', inc: '투석' }
+  ];
+  T('V34-SENIOR-20 시니어 발화 20문장 회귀 — 의도·항목·핵심 문구·가드레일 + callReply 1~2문장', () => {
+    eq(SENIOR_20.length, 20);
+    for (var i = 0; i < SENIOR_20.length; i++) {
+      const c = SENIOR_20[i];
+      const e = engNew();
+      const r = e.ask(c.q, {});
+      if (c.intent) eq(r.intent, c.intent, '#' + (i + 1) + ' ' + c.q);
+      if (c.itemId) eq(r.itemId, c.itemId, '#' + (i + 1) + ' ' + c.q);
+      has([allText(r)], c.inc, '#' + (i + 1) + ' ' + c.q);
+      ok(r.callReply && r.callReply.length > 0, '#' + (i + 1) + ' callReply empty');
+      ok(sentenceCount(r.callReply) <= 2, '#' + (i + 1) + ' callReply >2 sentences: ' + r.callReply);
+      ok(r.callReply.length <= 132, '#' + (i + 1) + ' callReply too long(' + r.callReply.length + '): ' + r.callReply);
+    }
+    return true;
+  });
+
+  T('V34-TIKITAKA-1 콜택시 알려줘 → 거기 전화해 줘 → 방금 번호 뭐야? (3턴 문맥 연속)', () => {
+    const e = engNew(); const ctx = {};
+    const r1 = e.ask('콜택시 알려줘', ctx);
+    eq(r1.intent, 'taxi');
+    eq(ctx.lastTopic, 'taxi');
+    has([ctx.lastTel], '1588-0199');
+    eq(r1.context.lastTel, '1588-0199');
+    const r2 = e.ask('거기 전화해 줘', ctx);
+    eq(r2.intent, 'followup-contact');
+    has([r2.paragraphs.join(' ')], '1588-0199');
+    ok((r2.chips || []).some(function (c) { return c && c.tel === '1588-0199'; }), 'tel chip 1588-0199');
+    const r3 = e.ask('방금 번호 뭐야?', ctx);
+    eq(r3.intent, 'followup-contact');
+    has([r3.callReply], '1588-0199');
+    ok((r3.chips || []).some(function (c) { return c && c.tel === '1588-0199'; }), 'tel chip 1588-0199');
+    eq(ctx.lastTopic, 'taxi');
+    return true;
+  });
+
+  T('V34-TIKITAKA-2 여수시 의료비 → 거기 서류 뭐 필요해? → 그거 다시 말해 줘 (항목 3턴)', () => {
+    const e = engNew(); const ctx = {};
+    const r1 = e.ask('여수시 신장장애인 의료비 지원', ctx);
+    eq(r1.itemId, 'yeosu-kidney'); eq(ctx.lastTopic, 'yeosu-kidney');
+    const r2 = e.ask('거기 서류 뭐 필요해?', ctx);
+    eq(r2.intent, 'docs'); eq(r2.itemId, 'yeosu-kidney');
+    has(r2.bullets, '건강보험료 납부확인서');
+    const r3 = e.ask('그거 다시 말해 줘', ctx);
+    eq(r3.intent, 'followup-replay');
+    has([r3.callReply], '다시 말씀드릴게요');
+    eq(ctx.lastTopic, 'yeosu-kidney');
+    return true;
+  });
+
+  T('V34-TIKITAKA-3 여수한국병원 가자 → 거기 전화해 줘 → 거기 어디야? (목적지 문맥)', () => {
+    const e = engNew(); const ctx = {};
+    const r1 = e.ask('여수한국병원 가자', ctx);
+    eq(r1.intent, 'destination'); eq(ctx.lastPlace, '여수한국병원'); has([ctx.lastTel], '061-689-9045');
+    const r2 = e.ask('거기 전화해 줘', ctx);
+    eq(r2.intent, 'followup-contact'); has([r2.paragraphs.join(' ')], '061-689-9045');
+    const r3 = e.ask('거기 어디야?', ctx);
+    eq(r3.intent, 'followup-place'); has([r3.paragraphs.join(' ')], '여수한국병원');
+    return true;
+  });
+
+  T('V34-TIKITAKA-4 거기 + 새 후속 의도(거기 자격 조건이 뭐야?) → 직전 항목에 이어 답', () => {
+    const e = engNew(); const ctx = {};
+    const r1 = e.ask('에너지바우처 마감 언제야?', ctx);
+    eq(r1.itemId, 'energy-voucher'); eq(r1.intent, 'deadline');
+    const r2 = e.ask('거기 자격 조건이 뭐야?', ctx);
+    eq(r2.intent, 'eligibility'); eq(r2.itemId, 'energy-voucher');
+    has([r2.paragraphs.join(' ')], '생계');
+    return true;
+  });
+
+  T('V34-CONTEXT-KEYS 문맥 객체(lastTopic·lastIntent·lastTel·lastPlace)와 resp.context 스냅샷', () => {
+    const e = engNew(); const ctx = {};
+    const r = e.ask('여수한국병원 가자', ctx);
+    ['lastTopic', 'lastIntent', 'lastTel', 'lastPlace'].forEach(function (k) {
+      ok(Object.prototype.hasOwnProperty.call(ctx, k), 'ctx missing ' + k);
+      ok(Object.prototype.hasOwnProperty.call(r.context, k), 'resp.context missing ' + k);
+    });
+    eq(ctx.lastTopic, 'destination'); eq(ctx.lastIntent, 'destination'); eq(ctx.lastPlace, '여수한국병원'); eq(ctx.lastTel, '061-689-9045');
+    const e2 = engNew(); const c2 = {};
+    const r2 = e2.ask('콜택시 알려줘', c2);
+    ok(r2.context.lastTopic === 'taxi' && r2.context.lastIntent === 'taxi' && r2.context.lastTel === '1588-0199', JSON.stringify(r2.context));
+    return true;
+  });
+
+  T('V34-CALLREPLY 모든 복지 항목·의도에서 callReply 가 1~2문장(≤132자)이고 핵심 숫자 유지', () => {
+    const e = engNew();
+    const ids = e.items.map(function (x) { return x.id; });
+    eq(ids.length, 21);
+    ids.forEach(function (id) {
+      ['summary', 'docs', 'where', 'money', 'eligibility', 'deadline', 'caution', 'contact'].forEach(function (itn) {
+        const ctx = { lastItemId: id };
+        let r;
+        if (itn === 'summary') r = e.openForItem(id);
+        else r = e.ask({ docs: '서류 뭐 필요해?', where: '어디서 신청해?', money: '얼마 받아?', eligibility: '자격 조건이 뭐야?', deadline: '마감이 언제야?', caution: '주의할 점 있어?', contact: '전화번호 알려줘' }[itn], ctx);
+        if (itn === 'contact' && r.intent === 'contact') { /* item contact via follow-up */ }
+        ok(r.callReply && r.callReply.length > 0, id + '/' + itn + ' callReply empty');
+        ok(sentenceCount(r.callReply) <= 2, id + '/' + itn + ' >2 sentences: ' + r.callReply);
+        ok(r.callReply.length <= 132, id + '/' + itn + ' too long(' + r.callReply.length + '): ' + r.callReply);
+      });
+    });
+    const p = e.ask('장애인연금 얼마 받아?', {});
+    has([p.callReply], '439,700');
+    const ev = e.ask('에너지바우처 마감 언제야?', {});
+    has([ev.callReply], '12월 31일');
+    const tx = e.ask('콜택시 불러줘', {});
+    has([tx.callReply], '1588-0199');
+    eq(KongCareAra.callReply(p), p.callReply);
+    return true;
+  });
+
+  T('V34-NPS 국민연금 장애연금(1355) — 별개 제도·1~3급 매월/4급 일시보상금·만성신부전·투석·1355/129 안내, 장애인연금과 구분', () => {
+    const e = engNew();
+    ok(e.items.some(function (x) { return x.id === 'nps-disability'; }), 'item missing');
+    const r1 = e.ask('국민연금 장애연금 얼마 받아?', {});
+    eq(r1.itemId, 'nps-disability'); eq(r1.intent, 'money');
+    has([allText(r1)], '1~3급'); has([allText(r1)], '4급'); has([allText(r1)], '일시보상금'); has([allText(r1)], '1355'); has([allText(r1)], '확인 필요');
+    const r2 = e.ask('국민연금 장애연금 신청 어디서 해?', {});
+    eq(r2.itemId, 'nps-disability'); eq(r2.intent, 'where'); has([r2.where], '1355');
+    const r3 = e.ask('국민연금 장애연금 자격 조건이 뭐야?', {});
+    eq(r3.itemId, 'nps-disability'); eq(r3.intent, 'eligibility');
+    const t3 = allText(r3);
+    ['장애인연금', '별개', '초진일', '만성신부전', '투석'].forEach(function (w) { has([t3], w, 'nps eligibility'); });
+    const r4 = e.ask('국민연금 장애연금 전화번호 알려줘', {});
+    eq(r4.itemId, 'nps-disability'); eq(r4.intent, 'contact');
+    ok((r4.chips || []).some(function (c) { return c && c.tel === '1355'; }), 'tel chip 1355');
+    ok((r4.chips || []).some(function (c) { return c && c.tel === '129'; }), 'tel chip 129');
+    has([allText(r4)], '1355');
+    const r5 = e.ask('국민연금 장애연금 가입이력 없어도 받을 수 있어?', {});
+    ok(r5.itemId === 'nps-disability' || allText(r5).indexOf('1355') >= 0, 'nps follow question');
+    const r6 = e.ask('장애인연금 얼마 받아?', {});
+    eq(r6.itemId, 'pension');
+    return true;
+  });
+
+  return out;
+}
+"""
+
+
+# ---------------------------------------------------------------------------
 # UI E2E + PWA + XSS + 업데이트 + 스크린샷
 # ---------------------------------------------------------------------------
 def run_browser(checks, port, info, rules, knowledge):
     base_url = f"http://127.0.0.1:{port}/"
     os.makedirs(SHOT_DIR, exist_ok=True)
+    os.makedirs(SHOT_DIR34, exist_ok=True)
     os.makedirs(os.path.dirname(RECEIPT_PATH), exist_ok=True)
     console_errors = []
     external_requests = []
@@ -1361,6 +1556,19 @@ def run_browser(checks, port, info, rules, knowledge):
         path = os.path.join(SHOT_DIR, name)
         page.screenshot(path=path, full_page=full_page)
         shots.append(os.path.relpath(path, ROOT))
+
+    def shot34(page, name, full_page=False):
+        """v3.4 대표 스크린샷 — docs/v34_shots/"""
+        try:
+            page.evaluate("var t=document.getElementById('toast'); if(t) t.removeAttribute('data-show');")
+            page.wait_for_timeout(140)
+        except Exception:
+            pass
+        path = os.path.join(SHOT_DIR34, name)
+        page.screenshot(path=path, full_page=full_page)
+        rel = os.path.relpath(path, ROOT)
+        shots.append(rel)
+        return rel
 
     def open_ara(pg, wait_ms=250):
         """v3.3: 앱바 아라 버튼 컷 — 하단 통일 바 입력으로 아라 시트를 엽니다."""
@@ -1400,9 +1608,12 @@ def run_browser(checks, port, info, rules, knowledge):
             "quick": page.locator("#quickCalls a").count(),
             "news": page.locator("#newsList .news").count(),
         }
-        checks.check("render", "20개 항목 카드 렌더", counts["medical"] == 6 and counts["living"] == 5 and counts["transport"] == 4 and counts["care"] == 4 and counts["health"] == 1, str(counts))
+        checks.check("render", "21개 항목 카드 렌더", counts["medical"] == 6 and counts["living"] == 5 and counts["transport"] == 4 and counts["care"] == 5 and counts["health"] == 1, str(counts))
         checks.check("render", "홈 핵심 카드 4개·자주 쓰는 전화 4개·소식", counts["highlights"] == 4 and counts["quick"] == 4 and counts["news"] >= 5, str(counts))
-        checks.check("render", "확인 기준일 표시", "2026.12.21" in page.inner_text("#todayCard"), page.inner_text("#todayCard")[:80])
+        today_kst = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date()
+        today_dot = today_kst.strftime("%Y.%m.%d")
+        days_left_ev = max(0, (datetime.date(2026, 12, 31) - today_kst).days)
+        checks.check("render", "확인 기준일 표시", today_dot in page.inner_text("#todayCard"), f"expect {today_dot} | " + page.inner_text("#todayCard")[:80])
 
         # 탭 이동 (v3.3: 5탭 — 오늘·돈·복지·콜·외출·병원·약·내 설정)
         tab_results = {}
@@ -1487,7 +1698,7 @@ def run_browser(checks, port, info, rules, knowledge):
         page.press("#araInput", "Enter")
         page.wait_for_timeout(200)
         t_deadline = page.inner_text("#araLog")
-        checks.check("ara-ui", "아라 입력 질문 → 에너지바우처 D-day", "12월 31일" in t_deadline and "10일" in t_deadline)
+        checks.check("ara-ui", "아라 입력 질문 → 에너지바우처 D-day", "12월 31일" in t_deadline and f"{days_left_ev}일" in t_deadline, f"days={days_left_ev}")
         page.fill("#araInput", "숨이 차고 가슴이 아파")
         page.press("#araInput", "Enter")
         page.wait_for_timeout(200)
@@ -2452,8 +2663,8 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.click("#araDockVoice")
         pv.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
         pv.wait_for_timeout(200)
-        vf0 = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), w: Math.round(document.getElementById('vfBig').getBoundingClientRect().width), h: Math.round(document.getElementById('vfBig').getBoundingClientRect().height), heardFs: getComputedStyle(document.getElementById('vfHeard')).fontSize, tabVis: getComputedStyle(document.getElementById('tabbar')).visibility, appVis: getComputedStyle(document.querySelector('.appbar')).visibility, status: document.getElementById('vfStatus').textContent})")
-        checks.check("v33-voice", "🎙 말하기 첫 탭 → 전체화면(200px 원형 버튼·23.5px 글씨·탭/앱바 숨김)", vf0["open"] == "1" and abs(vf0["w"] - 200) <= 2 and abs(vf0["h"] - 200) <= 2 and vf0["heardFs"] == "23.5px" and vf0["tabVis"] == "hidden" and vf0["appVis"] == "hidden", str(vf0))
+        vf0 = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), w: Math.round(document.getElementById('vfBig').getBoundingClientRect().width), h: Math.round(document.getElementById('vfBig').getBoundingClientRect().height), heardFs: getComputedStyle(document.getElementById('vfHeard')).fontSize, statusFs: getComputedStyle(document.getElementById('vfStatus')).fontSize, bg: getComputedStyle(document.getElementById('voiceFull')).backgroundColor, tabVis: getComputedStyle(document.getElementById('tabbar')).visibility, appVis: getComputedStyle(document.querySelector('.appbar')).visibility, status: document.getElementById('vfStatus').textContent})")
+        checks.check("v33-voice", "🎙 말하기 첫 탭 → 전체화면(v3.4 슬림 112px 원형 마이크·본문 20px·탭/앱바 숨김·200px 쨍한 노랑 제거)", vf0["open"] == "1" and abs(vf0["w"] - 112) <= 2 and abs(vf0["h"] - 112) <= 2 and vf0["heardFs"] == "20px" and vf0["statusFs"] == "20px" and vf0["bg"] == "rgb(12, 47, 58)" and vf0["tabVis"] == "hidden" and vf0["appVis"] == "hidden", str(vf0))
         pv.click("#vfBig")
         pv.wait_for_timeout(300)
         pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
@@ -2931,6 +3142,10 @@ def run_browser(checks, port, info, rules, knowledge):
     this.abort=function(){ window.__calls.push({ fn:'sr.abort' }); };
   }
   window.SpeechRecognition = SR; window.webkitSpeechRecognition = SR;
+  window.__speech = {
+    get started(){ return (window.__calls || []).filter(function(c){ return c.fn === 'sr.start'; }).length; },
+    emit: function(text){ var inst = window.__sr; if (!inst || !inst.onresult) return; var res = [[{ transcript: text }]]; res[0].isFinal = true; inst.onresult({ resultIndex: 0, results: res }); }
+  };
   document.addEventListener('pointerdown', function(){ window.__gestureAt = Date.now(); }, true);
 })();"""
         ANDROID_UA = "Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
@@ -3073,6 +3288,344 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("v331-name", "비서 이름을 '콩이'로 바꿔도 '콩이야' 호칭에 '네, 저 콩이예요!'로 반응", "네, 저 콩이예요!" in renamed_log and "투석 일정, 복지 혜택" in renamed_log, renamed_log[-120:])
         ctx_b.close()
 
+        # ===================================================================
+        # 13) v3.4 — 연속 티키타카 통화(단일 상태기계·문맥·callReply) · 반응 캐릭터 · 말하기 창 · 국민연금(1355) · 피클 원터치 · 팔레트
+        # ===================================================================
+        def has_seq(seq, sub):
+            for i in range(len(seq) - len(sub) + 1):
+                if seq[i:i + len(sub)] == sub:
+                    return True
+            return False
+
+        def last_spoken_chunk(spoken):
+            parts = [x.strip() for x in str(spoken or '').split('|') if x.strip()]
+            return parts[-1] if parts else ''
+
+        def short_reply_ok(chunk):
+            return bool(chunk) and len(chunk) <= 132 and (chunk.count('.') + chunk.count('?') + chunk.count('!')) <= 2
+
+        V34_MO_INIT = r"""
+(function(){
+  window.addEventListener('load', function(){
+    setTimeout(function(){
+      ['callCritter','vfCritter'].forEach(function(id){
+        var el = document.getElementById(id);
+        if (!el) return;
+        var key = id === 'callCritter' ? '__critterStates' : '__vfStates';
+        window[key] = [el.getAttribute('data-voice-state') || 'idle'];
+        try { new MutationObserver(function(recs){
+          var arr = window[key];
+          (recs || []).forEach(function(rec){ if (rec.attributeName === 'data-voice-state' && rec.oldValue) { if (arr[arr.length-1] !== rec.oldValue) arr.push(rec.oldValue); } });
+          var s = el.getAttribute('data-voice-state');
+          if (arr[arr.length-1] !== s) arr.push(s);
+        }).observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-voice-state'] }); } catch(e){}
+      });
+    }, 60);
+  });
+})();"""
+        ALLOWED_STATES = ["idle", "listening", "thinking", "speaking"]
+
+        # ---- A) 통화: 단일 상태기계 + 3턴 연속 티키타카 + 절전 복귀( RED-31 ) + 캐릭터 ----
+        ctx_t = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_t.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        ctx_t.add_init_script(V331_SPEECH_INIT)
+        ctx_t.add_init_script(V34_MO_INIT)
+        pt = ctx_t.new_page()
+        t_errs = []
+        pt.on("pageerror", lambda e: t_errs.append(str(e)))
+        pt.on("console", lambda m: t_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pt.goto(base_url, wait_until="networkidle")
+        pt.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pt.wait_for_timeout(350)
+        pt.tap("#araDockCall")
+        pt.wait_for_selector("#callScreen[data-open='1']", timeout=3000)
+        pt.wait_for_timeout(520)
+        t0 = pt.evaluate("({state: KongCareCore.getController('ara-ai').getVoiceState(), log: KongCareCore.getController('ara-ai').getVoiceStateLog(), crit: document.getElementById('callCritter').getAttribute('data-voice-state'), cls: document.getElementById('callCritter').className, attr: document.getElementById('callScreen').getAttribute('data-voice-state'), bodyAttr: document.body.getAttribute('data-voice-state'), htmlAttr: document.documentElement.getAttribute('data-voice-state'), critterStates: window.__critterStates || [], status: document.getElementById('callStatus').textContent, spoken: window.__spoken})")
+        checks.check("v34-state", "V34-STATE 단일 음성 상태기계 — 초기 idle→speaking(인사)→listening·허용 상태 4개만·data-voice-state(body/callScreen/critter) 일치",
+                     t0["state"] == "listening" and set(t0["log"]) <= set(ALLOWED_STATES) and t0["log"][0] == "idle" and "speaking" in t0["log"] and t0["log"][-1] == "listening" and t0["crit"] == "listening" and "listening" in t0["cls"] and t0["attr"] == "listening" and t0["bodyAttr"] == "listening" and t0["htmlAttr"] == "listening" and "지금 보고 계신" in t0["spoken"] and "speaking" in t0["critterStates"] and "listening" in t0["critterStates"], str(t0))
+        shot34(pt, "v34-01-call-tikitaka.png")
+
+        pt.evaluate("window.__spoken=''; window.__calls=[]; window.__critterStates=['listening']; window.__speech.emit('콜택시 알려줘')")
+        pt.wait_for_timeout(720)
+        t1 = pt.evaluate("({log: document.getElementById('araLog').textContent, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVoiceState(), ctx: KongCareCore.getController('ara-ai').getCallContext(), vlog: KongCareCore.getController('ara-ai').getVoiceStateLog(), crit: window.__critterStates || [], status: document.getElementById('callStatus').textContent, critCls: document.getElementById('callCritter').className})")
+        t1_chunk = last_spoken_chunk(t1["spoken"])
+        checks.check("v34-tikitaka", "1턴 '콜택시 알려줘' → listening→thinking→speaking→listening·문맥 lastTopic=taxi·lastTel=1588-0199·짧은 통화 응답(callReply)",
+                     "콜택시 불러주기" in t1["log"] and "1588-0199" in t1["spoken"] and t1["state"] == "listening" and t1["ctx"]["lastTopic"] == "taxi" and t1["ctx"]["lastTel"] == "1588-0199" and has_seq(t1["vlog"], ["listening", "thinking", "speaking", "listening"]) and set(t1["vlog"]) <= set(ALLOWED_STATES) and "말씀하세요" in t1["status"] and has_seq(t1["crit"], ["listening", "thinking", "speaking", "listening"]) and short_reply_ok(t1_chunk) and "listening" in t1["critCls"],
+                     f"state={t1['state']} ctx={t1['ctx']} vlog={t1['vlog']} crit={t1['crit']} chunk={t1_chunk!r}")
+
+        pt.evaluate("window.__spoken=''; window.__critterStates=['listening']; window.__speech.emit('거기 전화해 줘')")
+        pt.wait_for_timeout(720)
+        t2 = pt.evaluate("({log: document.getElementById('araLog').textContent, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVoiceState(), ctx: KongCareCore.getController('ara-ai').getCallContext(), chips: Array.from(document.querySelectorAll('#araChips a[href^=\"tel:\"]')).map(function(a){return a.getAttribute('href');}), crit: window.__critterStates || [], status: document.getElementById('callStatus').textContent, mode: KongCareCore.getController('ara-ai').isCallMode()})")
+        t2_chunk = last_spoken_chunk(t2["spoken"])
+        checks.check("v34-tikitaka", "2턴 '거기 전화해 줘' → 직전 문맥 이어받아 1588-0199 전화 칩·통화 유지(끊김 0)·callReply 1~2문장",
+                     "1588-0199" in t2["log"] and "1588-0199" in t2["spoken"] and "바로 걸어 드릴까요" in t2_chunk and short_reply_ok(t2_chunk) and "tel:15880199" in t2["chips"] and t2["mode"] is True and t2["state"] == "listening" and "말씀하세요" in t2["status"] and t2["ctx"]["lastTopic"] == "taxi" and t2["ctx"]["lastTel"] == "1588-0199" and "thinking" in t2["crit"] and "speaking" in t2["crit"],
+                     f"state={t2['state']} chunk={t2_chunk!r} chips={t2['chips']} crit={t2['crit']} ctx={t2['ctx']}")
+
+        pt.evaluate("window.__spoken=''; window.__critterStates=['listening']; window.__speech.emit('방금 번호 뭐야?')")
+        pt.wait_for_timeout(720)
+        t3 = pt.evaluate("({log: document.getElementById('araLog').textContent, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVoiceState(), ctx: KongCareCore.getController('ara-ai').getCallContext(), vlog: KongCareCore.getController('ara-ai').getVoiceStateLog(), crit: window.__critterStates || [], mode: KongCareCore.getController('ara-ai').isCallMode(), critCls: document.getElementById('callCritter').className, attr: document.getElementById('callScreen').getAttribute('data-voice-state')})")
+        t3_chunk = last_spoken_chunk(t3["spoken"])
+        checks.check("v34-tikitaka", "3턴 '방금 번호 뭐야?' → 1588-0199 유지·통화 계속·callReply 1~2문장·상태 listening 복귀",
+                     "1588-0199" in t3_chunk and short_reply_ok(t3_chunk) and t3["mode"] is True and t3["state"] == "listening" and t3["ctx"]["lastTel"] == "1588-0199" and t3["ctx"]["lastTopic"] == "taxi" and has_seq(t3["vlog"], ["listening", "thinking", "speaking", "listening"]) and set(t3["vlog"]) <= set(ALLOWED_STATES) and "listening" in t3["critCls"] and t3["attr"] == "listening" and "thinking" in t3["crit"] and "speaking" in t3["crit"],
+                     f"state={t3['state']} chunk={t3_chunk!r} crit={t3['crit']} ctx={t3['ctx']} vlog={t3['vlog']}")
+        checks.check("v34-critter", "통화 캐릭터 상태 클래스 전환(idle→speaking·listening→thinking→speaking→listening) + data-voice-state",
+                     t0["critterStates"][0] == "idle" and "speaking" in t0["critterStates"] and "thinking" in t2["crit"] and "speaking" in t2["crit"] and "listening" in t2["crit"] and (set(t0["critterStates"] + t2["crit"] + t3["crit"]) <= set(ALLOWED_STATES)), f"t0={t0['critterStates']} t2={t2['crit']} t3={t3['crit']}")
+
+        # ---- RED-31 (절전복귀): hidden→visible 복귀 시 자동 재듣기 ----
+        pt.evaluate("window.__speech.emit('콜택시 알려줘')")
+        pt.wait_for_timeout(720)
+        before_sleep = pt.evaluate("window.__speech.started")
+        pt.evaluate("""(()=>{ try { Object.defineProperty(document,'visibilityState',{configurable:true,get:function(){return 'visible';}}); Object.defineProperty(document,'hidden',{configurable:true,get:function(){return false;}}); } catch(e){} document.dispatchEvent(new Event('visibilitychange')); })()""")
+        pt.wait_for_timeout(480)
+        red31 = pt.evaluate("({started: window.__speech.started, state: KongCareCore.getController('ara-ai').getVoiceState(), status: document.getElementById('callStatus').textContent, mode: KongCareCore.getController('ara-ai').isCallMode()})")
+        checks.check("RED-31 (절전복귀)", "RED-31: 절전 복귀(hidden→visible) 시 멈춘 인식·발화를 정리하고 200ms 뒤 자동 재듣기(listening) — 멈춘 채 남지 않음(결함주입: 복귀 미처리면 실패)",
+                     red31["started"] > before_sleep and red31["state"] == "listening" and "말씀하세요" in red31["status"] and red31["mode"], f"before={before_sleep} after={red31}")
+
+        pt.click("#callEnd"); pt.wait_for_timeout(180)
+        t_end = pt.evaluate("({state: KongCareCore.getController('ara-ai').getVoiceState(), crit: document.getElementById('callCritter').getAttribute('data-voice-state'), cls: document.getElementById('callCritter').className, mode: KongCareCore.getController('ara-ai').isCallMode()})")
+        checks.check("v34-state", "V34-STATE 통화 종료 → 상태 idle·캐릭터 idle·통화 모드 해제", t_end["state"] == "idle" and t_end["crit"] == "idle" and "idle" in t_end["cls"] and t_end["mode"] is False, str(t_end))
+        checks.check("v34-tikitaka", "연속 티키타카 통화 흐름 브라우저 오류 0건", len(t_errs) == 0, str(t_errs[:3]))
+        ctx_t.close()
+
+        # ---- B) 말하기 창: 슬림 마이크·본문 20px·대비 7:1+·반응 캐릭터·동작 줄이기 ----
+        ctx_v34 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_v34.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        ctx_v34.add_init_script(V32_INIT)
+        ctx_v34.add_init_script(V34_MO_INIT)
+        pvv = ctx_v34.new_page()
+        v34_errs = []
+        pvv.on("pageerror", lambda e: v34_errs.append(str(e)))
+        pvv.on("console", lambda m: v34_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pvv.goto(base_url, wait_until="networkidle")
+        pvv.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pvv.wait_for_timeout(350)
+        pvv.click("#araDockVoice")
+        pvv.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
+        pvv.wait_for_timeout(250)
+        vf_open = pvv.evaluate("""(()=>{
+          function rgb(s){ var m=String(s).match(/\\d+(\\.\\d+)?/g); return m ? m.slice(0,3).map(Number) : [0,0,0]; }
+          function lum(c){ var a=c.map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}); return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]; }
+          function cr(a,b){ var x=lum(rgb(a)), y=lum(rgb(b)); var hi=Math.max(x,y), lo=Math.min(x,y); return (hi+0.05)/(lo+0.05); }
+          var big=document.getElementById('vfBig'), layer=document.getElementById('voiceFull'), crit=document.getElementById('vfCritter');
+          var cs=getComputedStyle(big), r=big.getBoundingClientRect();
+          var st=getComputedStyle(document.getElementById('vfStatus')), hd=getComputedStyle(document.getElementById('vfHeard'));
+          var bg=getComputedStyle(layer).backgroundColor;
+          return { w: Math.round(r.width), h: Math.round(r.height), radius: cs.borderRadius, bgImg: cs.backgroundImage, bgColor: cs.backgroundColor, layerBg: bg, statusFs: st.fontSize, heardFs: hd.fontSize, statusCr: cr(st.color, bg), heardCr: cr(hd.color, bg), critState: crit.getAttribute('data-voice-state'), critCls: crit.className, ariaHidden: crit.getAttribute('aria-hidden'), pointer: getComputedStyle(crit).pointerEvents, critW: Math.round(crit.getBoundingClientRect().width), critSvg: !!crit.querySelector('svg'), bgOldYellow: cs.backgroundColor === 'rgb(255, 212, 0)' };
+        })()""")
+        checks.check("v34-critter", "말하기 창 첫 진입 — 캐릭터 idle(data-voice-state·클래스)·장식 전용(aria-hidden·pointer-events none)·순수 SVG",
+                     vf_open["critState"] == "idle" and "idle" in vf_open["critCls"] and vf_open["ariaHidden"] == "true" and vf_open["pointer"] == "none" and vf_open["critSvg"] and vf_open["critW"] >= 56, str(vf_open))
+        checks.check("v34-critter", "말하기 창 디자인·대비 — 112px 슬림 원형 마이크(200px 쨍한 노랑 제거)·본문 20px·배경 rgb(12,47,58)·상태/본문 대비 7:1 이상(실측)",
+                     abs(vf_open["w"] - 112) <= 2 and abs(vf_open["h"] - 112) <= 2 and vf_open["w"] >= 56 and vf_open["radius"] == "50%" and (not vf_open["bgOldYellow"]) and "radial-gradient" in vf_open["bgImg"] and vf_open["layerBg"] == "rgb(12, 47, 58)" and vf_open["statusFs"] == "20px" and vf_open["heardFs"] == "20px" and vf_open["statusCr"] >= 7 and vf_open["heardCr"] >= 7, str(vf_open))
+
+        pvv.click("#vfBig"); pvv.wait_for_timeout(160)
+        vf_listen = pvv.evaluate("({critState: document.getElementById('vfCritter').getAttribute('data-voice-state'), critCls: document.getElementById('vfCritter').className, bigCls: document.getElementById('vfBig').className, bigPr: document.getElementById('vfBig').getAttribute('aria-pressed'), wave: getComputedStyle(document.getElementById('vfBig'), '::after').animationName, critAnim: getComputedStyle(document.querySelector('#vfCritter .kc-critter-wave')).animationName, status: document.getElementById('vfStatus').textContent})")
+        checks.check("v34-critter", "listening — 캐릭터 끄덕임 클래스·잔잔한 파동 링(vfWave/kcCritterWave)·마이크 listening 전환",
+                     vf_listen["critState"] == "listening" and "listening" in vf_listen["critCls"] and "listening" in vf_listen["bigCls"] and vf_listen["bigPr"] == "true" and "vfWave" in vf_listen["wave"] and "kcCritterWave" in vf_listen["critAnim"] and "듣고 있어요" in vf_listen["status"], str(vf_listen))
+        shot34(pvv, "v34-02-voice-window-listening.png")
+
+        pvv.evaluate("window.__spoken=''; window.__speech.emit('에너지바우처 마감 언제야?')")
+        pvv.wait_for_timeout(350)
+        vf_after = pvv.evaluate("({res: document.getElementById('vfResult').innerText, states: window.__vfStates || [], critState: document.getElementById('vfCritter').getAttribute('data-voice-state'), critCls: document.getElementById('vfCritter').className, spoken: window.__spoken})")
+        checks.check("v34-critter", "thinking→speaking→idle 상태 클래스 전환 — 말한 내용 결과 카드·읽어주기 후 조용히 idle",
+                     "12월 31일" in vf_after["res"] and "12월 31일" in vf_after["spoken"] and "listening" in vf_after["states"] and "thinking" in vf_after["states"] and "speaking" in vf_after["states"] and vf_after["critState"] == "idle" and "idle" in vf_after["critCls"] and set(vf_after["states"]) <= set(ALLOWED_STATES), str(vf_after)[:400])
+
+        pvv.emulate_media(reduced_motion="reduce"); pvv.wait_for_timeout(120)
+        rm = pvv.evaluate("({svg: getComputedStyle(document.querySelector('#vfCritter .kc-critter-svg')).animationName, wave: getComputedStyle(document.querySelector('#vfCritter .kc-critter-wave')).animationName})")
+        checks.check("v34-critter", "prefers-reduced-motion — 캐릭터·파동 애니메이션 정지(animation-name none)", rm["svg"] == "none" and rm["wave"] == "none", str(rm))
+        pvv.emulate_media(reduced_motion="no-preference")
+        pvv.click("#vfDone"); pvv.wait_for_timeout(150)
+        checks.check("v34-critter", "말하기 창·캐릭터 흐름 브라우저 오류 0건", len(v34_errs) == 0, str(v34_errs[:3]))
+        ctx_v34.close()
+
+        # ---- C) 팔레트·국민연금 장애연금(1355) UI ----
+        ctx_n = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_n.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        pn = ctx_n.new_page()
+        n_errs = []
+        pn.on("pageerror", lambda e: n_errs.append(str(e)))
+        pn.on("console", lambda m: n_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pn.goto(base_url, wait_until="networkidle")
+        pn.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pn.wait_for_timeout(420)
+        pal = pn.evaluate("""(()=>{
+          function rgb(s){ var m=String(s).match(/\\d+(\\.\\d+)?/g); return m ? m.slice(0,3).map(Number) : [0,0,0]; }
+          function lum(c){ var a=c.map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}); return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]; }
+          function cr(a,b){ var x=lum(rgb(a)), y=lum(rgb(b)); var hi=Math.max(x,y), lo=Math.min(x,y); return (hi+0.05)/(lo+0.05); }
+          var bodyBg=getComputedStyle(document.body).backgroundColor, bodyFg=getComputedStyle(document.body).color;
+          var card=document.querySelector('#page-money .card'); var cardBg=card?getComputedStyle(card).backgroundColor:'';
+          var title=card?card.querySelector('.card-title'):null; var sum=card?card.querySelector('.card-sum'):null;
+          var tabBg=getComputedStyle(document.querySelector('.tabbar')).backgroundColor;
+          return { bodyBg: bodyBg, bodyFg: bodyFg, cardBg: cardBg, titleFg: title?getComputedStyle(title).color:'', sumFg: sum?getComputedStyle(sum).color:'', bodyCr: cr(bodyFg, bodyBg), cardCr: title?cr(getComputedStyle(title).color, cardBg):0, sumCr: sum?cr(getComputedStyle(sum).color, cardBg):0, tabBg: tabBg };
+        })()""")
+        checks.check("v34-palette", "은은한 청록·민트 팔레트 — 배경 rgb(237,246,244)·카드면 rgb(244,250,249)·진한 청록먹 rgb(18,41,42)·본문/보조 대비 7:1 이상(실측)",
+                     pal["bodyBg"] == "rgb(237, 246, 244)" and pal["bodyFg"] == "rgb(18, 41, 42)" and pal["cardBg"] == "rgb(244, 250, 249)" and pal["titleFg"] == "rgb(18, 41, 42)" and pal["bodyCr"] >= 7 and pal["cardCr"] >= 7 and pal["sumCr"] >= 7 and "244, 250, 249" in pal["tabBg"], str(pal))
+
+        pn.click("#tab-money"); pn.wait_for_timeout(220)
+        pn.click("#moneysub-living"); pn.wait_for_timeout(260)
+        nps_ui = pn.evaluate("(()=>{ var c=document.getElementById('item-nps-disability'); return {exists: !!c, txt: c ? c.innerText : '', inCare: !!(c && c.closest('#list-care')), section: !!document.querySelector('#page-living .sec-head h2') && document.querySelector('#page-living').innerText.indexOf('연금 · 서비스') >= 0}; })()")
+        checks.check("v34-nps", "돈·복지 > 생활비·연금 '연금 · 서비스'에 국민연금 장애연금(1355) 카드 표시",
+                     nps_ui["exists"] and nps_ui["inCare"] and nps_ui["section"] and "국민연금 장애연금" in nps_ui["txt"] and "1355" in nps_ui["txt"] and "1~3급" in nps_ui["txt"], str(nps_ui)[:260])
+        pn.locator("#item-nps-disability .card-sum").click()
+        pn.wait_for_selector("#araBack[data-open='1']", timeout=3000)
+        pn.wait_for_timeout(280)
+        nps_ara = pn.inner_text("#araLog")
+        checks.check("v34-nps", "카드 탭 → 아라가 국민연금 장애연금(별개·1~3급 매월·4급 일시보상금·만성신부전·투석·1355·확인 필요) 설명",
+                     all(k in nps_ara for k in ["국민연금 장애연금", "별개", "1~3급", "4급", "일시보상금", "만성신부전", "1355", "확인 필요"]), nps_ara[:300].replace("\n", " | "))
+        pn.fill("#araInput", "국민연금 장애연금 신청 어디서 해?"); pn.press("#araInput", "Enter"); pn.wait_for_timeout(320)
+        nps_ara2 = pn.inner_text("#araLog")
+        checks.check("v34-nps", "아라 '국민연금 장애연금 신청 어디서 해?' → 국민연금공단 고객센터 1355(유료)·지사·누리집 안내",
+                     nps_ara2.count("1355(유료)") >= 1 and "지사" in nps_ara2 and "누리집" in nps_ara2, nps_ara2[-240:].replace("\n", " | "))
+        pn.fill("#araInput", "국민연금 장애연금 전화번호 알려줘"); pn.press("#araInput", "Enter"); pn.wait_for_timeout(320)
+        nps_ara3 = pn.inner_text("#araLog")
+        checks.check("v34-nps", "아라 '국민연금 장애연금 전화번호 알려줘' → 1355·129 전화 칩(1355 우선)",
+                     pn.locator("#araChips a[href='tel:1355']").count() == 1 and pn.locator("#araChips a[href='tel:129']").count() >= 1 and "1355" in nps_ara3, nps_ara3[-180:].replace("\n", " | "))
+        pn.click("#araClose"); pn.wait_for_timeout(150)
+        pn.click("#moneysub-medical"); pn.wait_for_timeout(200)
+        pn.evaluate("window.scrollTo(0,0)")
+        shot34(pn, "v34-03-money-pickle-cta.png")
+        checks.check("v34-nps", "팔레트·국민연금 카드 흐름 브라우저 오류 0건", len(n_errs) == 0, str(n_errs[:3]))
+        ctx_n.close()
+
+        # ---- D) [피클 비서에게 바로 부탁하기] 원터치 (문구 복사 → pickle:// → 1.2초 폴백 시트) ----
+        ctx_p = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_p.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        pp = ctx_p.new_page()
+        p_errs = []
+        pp.on("pageerror", lambda e: p_errs.append(str(e)))
+        pp.on("console", lambda m: p_errs.append(f"console.{m.type}: {m.text}") if (m.type == "error" and "pickle" not in m.text.lower()) else None)
+        pp.goto(base_url, wait_until="networkidle")
+        pp.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pp.wait_for_timeout(320)
+        pp.evaluate("Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function(t){ window.__copied = t; return Promise.resolve(); } } });")
+        pp.click("#tab-money"); pp.wait_for_timeout(220)
+        doc_vis = pp.evaluate("(()=>{var s=document.getElementById('pickleDocSection'), b=document.getElementById('pickleDocBtn'); return {s: !!s && s.offsetHeight>0, txt: b ? b.innerText : '', req: b ? b.getAttribute('data-pickle-text') : '', secTxt: s ? s.innerText : ''};})()")
+        checks.check("v34-pickle", "돈·복지(서류 준비) 카드 + [피클 비서에게 바로 부탁하기] 버튼·요청 문구",
+                     doc_vis["s"] and "피클 비서에게 바로 부탁하기" in doc_vis["txt"] and doc_vis["req"] == "정부24 장애인증명서·건보 서류 발급 도와주세요" and "서류 준비" in doc_vis["secTxt"], str(doc_vis))
+        pp.click("#pickleDocBtn"); pp.wait_for_timeout(130)
+        pk1 = pp.evaluate("({copied: window.__copied || '', tryUrl: (window.__kcLastPickleTry||{}).url || '', tryText: (window.__kcLastPickleTry||{}).text || '', toast: document.getElementById('toast').textContent, sheet: document.getElementById('sheetBack').getAttribute('data-open')})")
+        checks.check("v34-pickle", "클릭 즉시 요청 문구 클립보드 복사 + pickle:// 열기 시도 + 복사 토스트 (1.2초 전엔 안내 시트 닫힘)",
+                     pk1["copied"] == "정부24 장애인증명서·건보 서류 발급 도와주세요" and pk1["tryUrl"] == "pickle://" and pk1["tryText"] == "정부24 장애인증명서·건보 서류 발급 도와주세요" and "복사" in pk1["toast"] and pk1["sheet"] == "0", str(pk1))
+        pp.wait_for_timeout(1400)
+        pk2 = pp.evaluate("({open: document.getElementById('sheetBack').getAttribute('data-open'), title: document.getElementById('sheetTitle').textContent, body: document.getElementById('sheetBody').innerText, reqTxt: (document.getElementById('pickleRequestText')||{}).textContent || '', store: (document.getElementById('pickleStoreLink')||{}).href || ''})")
+        checks.check("v34-pickle", "1.2초 뒤에도 페이지에 있으면 '피클 앱이 열리지 않았나요?' 안내 시트(정확 문구·요청 문구·Play 스토어 링크) — 먹통 0",
+                     pk2["open"] == "1" and pk2["title"] == "피클 앱이 열리지 않았나요?" and "피클 앱이 열리지 않았나요? 아래에서 피클 설치하거나 요청 문구를 붙여 넣어 바로 부탁할 수 있어요!" in pk2["body"] and pk2["reqTxt"] == "정부24 장애인증명서·건보 서류 발급 도와주세요" and "play.google.com/store/search" in pk2["store"] and "피클 설치" in pk2["body"], str(pk2)[:420])
+        shot34(pp, "v34-04-pickle-fallback.png")
+        pp.evaluate("window.__copied=''")
+        pp.click("[data-pickle-act='recopy']"); pp.wait_for_timeout(120)
+        pk3 = pp.evaluate("({copied: window.__copied || '', toast: document.getElementById('toast').textContent})")
+        checks.check("v34-pickle", "[요청 문구 다시 복사] → 같은 문구 재복사·안내", pk3["copied"] == "정부24 장애인증명서·건보 서류 발급 도와주세요" and "복사" in pk3["toast"], str(pk3))
+        pp.click("#sheetClose"); pp.wait_for_timeout(130)
+        pp.click("#tab-go"); pp.wait_for_timeout(260)
+        taxi_vis = pp.evaluate("(()=>{var s=document.getElementById('pickleTaxiSection'), b=document.getElementById('pickleTaxiBtn'); return {s: !!s && s.offsetHeight>0, txt: b ? b.innerText : '', req: b ? b.getAttribute('data-pickle-text') : '', secTxt: s ? s.innerText : ''};})()")
+        checks.check("v34-pickle", "콜·외출(콜택시) 카드 + [피클 비서에게 바로 부탁하기] 버튼·요청 문구",
+                     taxi_vis["s"] and "피클 비서에게 바로 부탁하기" in taxi_vis["txt"] and taxi_vis["req"] == "여수 바우처택시 1588-0199 호출 도와주세요" and "콜택시" in taxi_vis["secTxt"], str(taxi_vis))
+        pp.evaluate("window.__copied=''")
+        pp.click("#pickleTaxiBtn"); pp.wait_for_timeout(130)
+        pk4 = pp.evaluate("({copied: window.__copied || '', tryUrl: (window.__kcLastPickleTry||{}).url || '', tryText: (window.__kcLastPickleTry||{}).text || '', sheet: document.getElementById('sheetBack').getAttribute('data-open')})")
+        checks.check("v34-pickle", "콜택시 버튼 클릭 → '여수 바우처택시 1588-0199 호출 도와주세요' 복사 + pickle:// 시도",
+                     pk4["copied"] == "여수 바우처택시 1588-0199 호출 도와주세요" and pk4["tryUrl"] == "pickle://" and pk4["tryText"] == "여수 바우처택시 1588-0199 호출 도와주세요" and pk4["sheet"] == "0", str(pk4))
+        pp.wait_for_timeout(1400)
+        pk5 = pp.evaluate("({open: document.getElementById('sheetBack').getAttribute('data-open'), body: document.getElementById('sheetBody').innerText, reqTxt: (document.getElementById('pickleRequestText')||{}).textContent || ''})")
+        checks.check("v34-pickle", "콜택시 1.2초 폴백 시트 — 요청 문구 표시·안내 문구", pk5["open"] == "1" and pk5["reqTxt"] == "여수 바우처택시 1588-0199 호출 도와주세요" and "피클 앱이 열리지 않았나요" in pk5["body"], str(pk5)[:240])
+        pp.click("#sheetClose"); pp.wait_for_timeout(130)
+        pp.click("#tab-money"); pp.wait_for_timeout(220)
+        pp.evaluate("try{ Object.defineProperty(document,'visibilityState',{configurable:true,get:function(){return 'hidden';}}); }catch(e){}")
+        pp.click("#pickleDocBtn"); pp.wait_for_timeout(1400)
+        pk6 = pp.evaluate("document.getElementById('sheetBack').getAttribute('data-open')")
+        checks.check("v34-pickle", "앱이 열려 화면을 벗어나면(hidden) 1.2초 폴백 시트를 띄우지 않음", pk6 == "0", str(pk6))
+        checks.check("v34-pickle", "피클 바로 부탁하기 흐름 브라우저 오류 0건", len(p_errs) == 0, str(p_errs[:3]))
+        ctx_p.close()
+
+        # ---- E) RED 결함주입: RED-28(getVoices()===0) · RED-30(권한거부) ----
+        ctx_r = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_r.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        ctx_r.add_init_script(V331_SPEECH_INIT)
+        prr = ctx_r.new_page()
+        r_errs = []
+        prr.on("pageerror", lambda e: r_errs.append(str(e)))
+        prr.on("console", lambda m: r_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        prr.goto(base_url, wait_until="networkidle")
+        prr.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        prr.wait_for_timeout(350)
+        red28_pre = prr.evaluate("window.__voices.length")
+        prr.tap("#araDockCall")
+        prr.wait_for_selector("#callScreen[data-open='1']", timeout=3000)
+        prr.wait_for_timeout(520)
+        prr.evaluate("window.__spoken=''; window.__speech.emit('에너지바우처 마감 언제야?')")
+        prr.wait_for_timeout(760)
+        red28 = prr.evaluate("({voices: window.__voices.length, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVoiceState(), status: document.getElementById('callStatus').textContent, mode: KongCareCore.getController('ara-ai').isCallMode(), log: document.getElementById('araLog').textContent})")
+        checks.check("RED-28 (getVoices()===0)", "RED-28: 한국어 TTS 목소리 0개여도 통화 답변 발화·재듣기 루프 정상(결함주입: 0종에서 멈추면 실패)",
+                     red28_pre == 0 and red28["voices"] == 0 and "12월 31일" in red28["spoken"] and red28["state"] == "listening" and "말씀하세요" in red28["status"] and red28["mode"] and "12월 31일" in red28["log"], str(red28))
+        # 목소리 0종 설정 안내
+        prr.click("#callEnd"); prr.wait_for_timeout(150)
+        prr.click("#tab-settings"); prr.wait_for_timeout(300)
+        red28_set = prr.evaluate("({note: document.getElementById('voiceNote').textContent, dis: document.getElementById('voiceSampleBtn').disabled})")
+        checks.check("RED-28 (getVoices()===0)", "RED-28: 목소리 0종이면 설정에서 정직한 안내 + 샘플 버튼 비활성(먹통 0)",
+                     "목소리가 없어요" in red28_set["note"] and red28_set["dis"] is True, str(red28_set))
+
+        prr.click("#tab-home"); prr.wait_for_timeout(200)
+        prr.tap("#araDockCall"); prr.wait_for_selector("#callScreen[data-open='1']", timeout=3000); prr.wait_for_timeout(520)
+        prr.evaluate("if (window.__sr && window.__sr.onerror) window.__sr.onerror({ error: 'not-allowed' })")
+        prr.wait_for_timeout(200)
+        red30 = prr.evaluate("({status: document.getElementById('callStatus').textContent, textBtn: !document.getElementById('callTextBtn').hidden, muted: document.getElementById('callMute').getAttribute('aria-pressed'), state: KongCareCore.getController('ara-ai').getVoiceState()})")
+        checks.check("RED-30 (권한거부)", "RED-30: 마이크 권한 거부(not-allowed) → 원인 표시·음소거·큰 [글로 물어보기]·상태 idle(결함주입: 무반응이면 실패)",
+                     "마이크 권한이 차단됐어요" in red30["status"] and red30["textBtn"] and red30["muted"] == "true" and red30["state"] == "idle", str(red30))
+        prr.tap("#callTextBtn"); prr.wait_for_timeout(300)
+        red30b = prr.evaluate("({call: document.getElementById('callScreen').getAttribute('data-open'), ara: document.getElementById('araBack').getAttribute('data-open'), mode: KongCareCore.getController('ara-ai').isCallMode()})")
+        checks.check("RED-30 (권한거부)", "RED-30: [글로 물어보기] → 통화 안전 종료 + 아라 글 입력 시트 이동", red30b["call"] == "0" and red30b["ara"] == "1" and red30b["mode"] is False, str(red30b))
+        checks.check("RED-28/30", "결함주입(목소리 0종·권한거부) 흐름 브라우저 오류 0건", len(r_errs) == 0, str(r_errs[:3]))
+        ctx_r.close()
+
+        # ---- F) RED-29(느린 응답): TTS가 onstart/onend 없이 먹통이어도 1.5초 failsafe로 복귀 ----
+        ctx_r2 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_r2.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        ctx_r2.add_init_script(V331_SPEECH_INIT)
+        pr2 = ctx_r2.new_page()
+        r2_errs = []
+        pr2.on("pageerror", lambda e: r2_errs.append(str(e)))
+        pr2.on("console", lambda m: r2_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pr2.goto(base_url, wait_until="networkidle")
+        pr2.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pr2.wait_for_timeout(300)
+        pr2.evaluate("window.__cfg.autoEnd = false; window.__cfg.noStart = true;")
+        pr2.tap("#araDockCall")
+        pr2.wait_for_selector("#callScreen[data-open='1']", timeout=3000)
+        pr2.wait_for_timeout(1900)
+        pre29 = pr2.evaluate("({started: window.__speech.started, state: KongCareCore.getController('ara-ai').getVoiceState(), status: document.getElementById('callStatus').textContent})")
+        pr2.evaluate("window.__spoken=''; window.__speech.emit('콜택시 알려줘')")
+        pr2.wait_for_timeout(2600)
+        red29 = pr2.evaluate("({started: window.__speech.started, state: KongCareCore.getController('ara-ai').getVoiceState(), status: document.getElementById('callStatus').textContent, spoken: window.__spoken, mode: KongCareCore.getController('ara-ai').isCallMode()})")
+        checks.check("RED-29 (느린 응답)", "RED-29: TTS가 onstart/onend 없이 먹통(느린 응답)이어도 1.5초 무음 failsafe → 250ms 뒤 자동 재듣기(무한 대기 0)",
+                     pre29["state"] == "listening" and red29["started"] > pre29["started"] and red29["state"] == "listening" and "말씀하세요" in red29["status"] and "1588-0199" in red29["spoken"] and red29["mode"] and len(r2_errs) == 0, f"pre={pre29} red={red29} errs={r2_errs[:2]}")
+        ctx_r2.close()
+
+        # ---- G) RED-32(터치지연): pointerdown 후 420ms 늦은 click에서도 클릭 시점 ≤150ms 시작·중복 탭 0 ----
+        ctx_r3 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_r3.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        ctx_r3.add_init_script(V331_SPEECH_INIT)
+        pr3 = ctx_r3.new_page()
+        r3_errs = []
+        pr3.on("pageerror", lambda e: r3_errs.append(str(e)))
+        pr3.on("console", lambda m: r3_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pr3.goto(base_url, wait_until="networkidle")
+        pr3.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pr3.wait_for_timeout(300)
+        pr3.tap("#araDockVoice"); pr3.wait_for_selector("#voiceFull[data-open='1']", timeout=3000); pr3.wait_for_timeout(180)
+        pr3.dispatch_event("#vfBig", "pointerdown")
+        pr3.wait_for_timeout(420)
+        pr3.evaluate("window.__calls=[]; window.__tapAt=Date.now(); document.getElementById('vfBig').click();")
+        pr3.wait_for_timeout(140)
+        red32 = pr3.evaluate("({calls: window.__calls.filter(function(c){return c.fn==='sr.start';}), tapAt: window.__tapAt, bigCls: document.getElementById('vfBig').className, pr: document.getElementById('vfBig').getAttribute('aria-pressed'), crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), status: document.getElementById('vfStatus').textContent})")
+        starts32 = red32["calls"]
+        delta32 = (starts32[0]["t"] - red32["tapAt"]) if starts32 else -1
+        pr3.evaluate("document.getElementById('vfBig').click();")
+        pr3.wait_for_timeout(140)
+        red32b = pr3.evaluate("({starts: window.__calls.filter(function(c){return c.fn==='sr.start';}).length, status: document.getElementById('vfStatus').textContent, pr: document.getElementById('vfBig').getAttribute('aria-pressed'), crit: document.getElementById('vfCritter').getAttribute('data-voice-state')})")
+        checks.check("RED-32 (터치지연)", "RED-32: pointerdown 뒤 420ms 늦은 click에서도 클릭 시점 ≤150ms 인식 시작·listening 전환·중복 탭으로 두 번 시작 0(결함주입: 무반응이면 실패)",
+                     0 <= delta32 <= 150 and len(starts32) == 1 and "listening" in red32["bigCls"] and red32["pr"] == "true" and red32["crit"] == "listening" and "듣고 있어요" in red32["status"] and red32b["starts"] == 1 and red32b["pr"] == "false" and "멈췄" in red32b["status"] and red32b["crit"] == "idle" and len(r3_errs) == 0,
+                     f"delta={delta32} starts={len(starts32)} a={red32['bigCls']} b={red32b} errs={r3_errs[:2]}")
+        ctx_r3.close()
+
         ctx.close()
         browser.close()
 
@@ -3117,6 +3670,9 @@ def main():
             v33_results = page.evaluate(V33_SUITE_JS, {"knowledge": knowledge, "info": info})
             for item in v33_results:
                 checks.add("v33-unit", item["name"], item["ok"], item["detail"])
+            v34_results = page.evaluate(V34_SUITE_JS, {"knowledge": knowledge, "info": info})
+            for item in v34_results:
+                checks.add("v34-unit", item["name"], item["ok"], item["detail"])
             browser.close()
 
         browser_summary = run_browser(checks, port, info, rules, knowledge)
@@ -3165,7 +3721,7 @@ def main():
     os.makedirs(os.path.dirname(RECEIPT_PATH), exist_ok=True)
     with open(RECEIPT_PATH, "w", encoding="utf-8") as f:
         json.dump(receipt, f, ensure_ascii=False, indent=2)
-    for alias in ("v3_test_receipt_20261221.json", "v32_test_receipt_20261221.json"):
+    for alias in ("v34_test_receipt_20261221.json", "v33_test_receipt_20261221.json", "v32_test_receipt_20261221.json"):
         with open(os.path.join(ROOT, "tests", "receipts", alias), "w", encoding="utf-8") as f:
             json.dump(receipt, f, ensure_ascii=False, indent=2)
 

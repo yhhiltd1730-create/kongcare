@@ -877,8 +877,8 @@ def check_v33(info, rules, knowledge):
     if "휴대폰 기본 음성 기능" not in ln or "서버 전송 0" not in ln:
         fail("data/ara_knowledge.json: localNote 가 정직 표기(휴대폰 안에만 저장/음성은 기본 기능)가 아닙니다")
     ver = load_json("version.json") or {}
-    if ver.get("appVersion") != "3.3.1":
-        fail("version.json: appVersion 이 3.3.1 이 아닙니다")
+    if ver.get("appVersion") != "3.4.0":
+        fail("version.json: appVersion 이 3.4.0 이 아닙니다")
 
 
 def check_v331(info, rules, knowledge):
@@ -961,8 +961,8 @@ def check_v331(info, rules, knowledge):
         fail("index.html: v3.3.1 #callTextBtn(글로 물어보기 버튼)이 없습니다")
 
     # 4) 서비스워커 캐시 버전
-    if "const CACHE = 'kongcare-v3.3.1'" not in sw:
-        fail("sw.js: CACHE 가 kongcare-v3.3.1 이 아닙니다")
+    if "const CACHE = 'kongcare-v3.4.0'" not in sw:
+        fail("sw.js: CACHE 가 kongcare-v3.4.0 이 아닙니다")
     if "isCodePath" not in sw:
         fail("sw.js: JS·CSS 네트워크 우선(isCodePath) 처리가 없습니다")
 
@@ -978,6 +978,248 @@ def check_v331(info, rules, knowledge):
     ):
         if need not in app:
             fail(f"js/app.js: v3.3.1 목소리 프리셋({label})이 아닙니다")
+
+
+def _rel_lum(hex_color):
+    h = hex_color.lstrip("#")
+    vals = [int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+    def f(c):
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = [f(v) for v in vals]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(fg, bg):
+    a, b = _rel_lum(fg), _rel_lum(bg)
+    hi, lo = max(a, b), min(a, b)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+CONTRAST_PAIRS = [
+    ("본문 청록먹 on 카드면", "#12292a", "#f4faf9"),
+    ("본문 청록먹 on 배경", "#12292a", "#edf6f4"),
+    ("보조 글자 on 카드면", "#24403f", "#f4faf9"),
+    ("뮤트 글자 on 카드면", "#3d5756", "#f4faf9"),
+    ("뮤트 글자 on 배경", "#3d5756", "#edf6f4"),
+    ("링크 on 카드면", "#0d5a72", "#f4faf9"),
+    ("말하기 상태 글자 on 짙은 청록", "#dff2ec", "#0c2f3a"),
+    ("말하기 본문 on 짙은 청록", "#f4fbf9", "#0c2f3a"),
+    ("말하기 절제 골드 on 짙은 청록", "#e6c77a", "#0c2f3a"),
+    ("확정 버튼 글자 on 절제 골드", "#0a2320", "#e6c77a"),
+]
+
+
+def check_v34(info, rules, knowledge):
+    """v3.4.0 — 연속 티키타카 통화(단일 상태기계·문맥·callReply)·심플 말하기 창+반응 캐릭터·
+    국민연금 장애연금(1355)·[피클 비서에게 바로 부탁하기]·은은한 청록 팔레트·5대 QA 게이트."""
+    html = read_text("index.html") or ""
+    app = read_text("js/app.js") or ""
+    ara = read_text("js/ara.js") or ""
+    blk = read_text("blocks/ara-ai/block.js") or ""
+    css = read_text("assets/styles.css") or ""
+    sw = read_text("sw.js") or ""
+    kr = load_json("data/ara_knowledge.json") or {}
+    inf = load_json("data/info.json") or {}
+    ver = load_json("version.json") or {}
+    man = load_json("blocks/manifest.json") or {}
+
+    # 1) 버전
+    if ver.get("appVersion") != "3.4.0":
+        fail(f"version.json: appVersion 이 3.4.0 이 아닙니다 — {ver.get('appVersion')}")
+    if ver.get("swVersion") != "kongcare-v3.4.0":
+        fail(f"version.json: swVersion 이 kongcare-v3.4.0 이 아닙니다 — {ver.get('swVersion')}")
+    if "const CACHE = 'kongcare-v3.4.0'" not in sw or "const VERSION = '3.4.0'" not in sw:
+        fail("sw.js: VERSION/CACHE 가 3.4.0 이 아닙니다")
+    if (man.get("core") or {}).get("version") != "3.4.0":
+        fail("blocks/manifest.json: core.version 이 3.4.0 이 아닙니다")
+    ara_blk = next((b for b in man.get("blocks", []) if b.get("id") == "ara-ai"), {})
+    if ara_blk.get("version") != "3.4.0":
+        fail("blocks/manifest.json: ara-ai 블록 version 이 3.4.0 이 아닙니다")
+    if 'data-version="3.4.0"' not in html or "var APP_VERSION = '3.4.0'" not in app:
+        fail("index.html/js/app.js: 버전 표기가 3.4.0 이 아닙니다")
+
+    # 2) 0회전 계약서 · 실기기 스모크
+    contract = read_text("docs/V34_CONTRACT.md") or ""
+    if not contract:
+        fail("docs/V34_CONTRACT.md: 0회전 계약서가 없습니다")
+    else:
+        for need, label in (
+            ("0회전 계약서", "계약서 표제"),
+            ("idle → listening → thinking → speaking → listening", "단일 상태기계 순서"),
+            ("stopRec(true)", "인식 중지"),
+            ("200ms", "200ms 발화 간격"),
+            ("250ms", "250ms 자동 재듣기"),
+            ("무음 1.5초 failsafe", "무음 1.5초 failsafe"),
+            ("lastTopic", "문맥 lastTopic"),
+            ("lastIntent", "문맥 lastIntent"),
+            ("lastTel", "문맥 lastTel"),
+            ("lastPlace", "문맥 lastPlace"),
+            ("callReply", "짧은 통화 응답"),
+            ("국민연금 장애연금", "국민연금 장애연금"),
+            ("1355", "국민연금공단 1355"),
+            ("피클 비서에게 바로 부탁하기", "피클 원터치 버튼"),
+            ("pickle://", "pickle:// 열기"),
+            ("1.2초", "1.2초 폴백"),
+            ("RED-28", "RED 결함주입 5종"),
+            ("RED-32", "RED 결함주입 5종 끝"),
+            ("7:1", "대비 7:1"),
+        ):
+            if need not in contract:
+                fail(f"docs/V34_CONTRACT.md: {label}('{need}')가 없습니다")
+    smoke = read_text("docs/REAL_DEVICE_SMOKE.md") or ""
+    if not smoke:
+        fail("docs/REAL_DEVICE_SMOKE.md: 실기기 스모크 체크리스트가 없습니다")
+    else:
+        for need, label in (("5분", "5분 스모크"), ("실기기", "실기기")):
+            if need not in smoke:
+                fail(f"docs/REAL_DEVICE_SMOKE.md: {label}('{need}')가 없습니다")
+        for need in ("getVoices", "절전", "권한", "터치", "pickle://", "Fake", "한계"):
+            if need not in smoke:
+                fail(f"docs/REAL_DEVICE_SMOKE.md: '{need}' 항목이 없습니다")
+
+    # 3) 단일 상태기계 · 문맥 기억 · callReply
+    for need, label in (
+        ("function setVoiceState", "단일 상태 진입점"),
+        ("VOICE_STATE_SET", "허용 상태 4개"),
+        ("stopRec(true)", "통화 답변 전 인식 중지"),
+        ("var gap = callMode ? 200 : 80;", "통화 답변 200ms 간격"),
+        ("}, 1500);", "무음 1.5초 failsafe"),
+        ("}, 250);", "발화 뒤 250ms 재듣기"),
+        ("afterVoiceSpeech", "재듣기 루프"),
+        ("recoverVoiceOnResume", "절전 복귀"),
+        ("getVoiceStateLog", "상태 로그"),
+        ("getCallContext", "문맥 조회"),
+        ("callReplyText", "통화 짧은 응답"),
+        ("data-voice-state", "상태 데이터 속성"),
+        ("setVoiceState('thinking')", "thinking 전이"),
+        ("setVoiceState('speaking')", "speaking 전이"),
+        ("setVoiceState('listening')", "listening 전이"),
+    ):
+        if need not in blk:
+            fail(f"blocks/ara-ai/block.js: v3.4 {label}('{need}')가 없습니다")
+    for need, label in (
+        ("function finalize", "문맥 갱신"),
+        ("lastTopic", "lastTopic"),
+        ("lastIntent", "lastIntent"),
+        ("lastTel", "lastTel"),
+        ("lastPlace", "lastPlace"),
+        ("followup-contact", "전화 이어 말하기"),
+        ("followup-replay", "다시 말해줘"),
+        ("followup-place", "장소 이어 말하기"),
+        ("function buildCallReply", "callReply 생성"),
+        ("KongCareAra = {", "callReply 노출"),
+        ("callReply: function", "KongCareAra.callReply"),
+    ):
+        if need not in ara:
+            fail(f"js/ara.js: v3.4 {label}('{need}')가 없습니다")
+    if "ara:voice-state" not in app:
+        fail("js/app.js: ara:voice-state 상태 이벤트 반영이 없습니다")
+
+    # 4) 심플·세련된 말하기 창 + 반응 캐릭터 (200px 쨍한 노란 원형 제거)
+    if "width:200px; height:200px; border-radius:50%; border:0; background:#ffd400" in css:
+        fail("assets/styles.css: 투박한 200px 쨍한 노란 원형 버튼이 남아 있습니다")
+    for need, label in (
+        ("width:112px; height:112px", "슬림 원형 마이크 112px(터치 56dp 이상)"),
+        ("@keyframes vfWave", "듣는 중 잔잔한 파동 링"),
+        ("@keyframes kcNod", "listening 고개 끄덕임"),
+        ("@keyframes kcTilt", "thinking 기울임"),
+        ("@keyframes kcTalk", "speaking 입 움직임"),
+        ("@keyframes kcBreathe", "idle 숨쉬기"),
+        ("@keyframes kcBlink", "idle 눈 깜빡임"),
+        ("prefers-reduced-motion", "동작 줄이기 지원"),
+        (".vf-status{ margin:0; font-size:20px", "상태 20px"),
+        (".vf-heard{ margin:0; min-height:1.4em; font-size:20px", "알아들은 말 20px"),
+        ("background:#0c2f3a", "어두운 청록 말하기 배경"),
+    ):
+        if need not in css:
+            fail(f"assets/styles.css: v3.4 {label}('{need}')가 없습니다")
+    for need, label in (
+        ('id="callCritter"', "통화 화면 캐릭터"),
+        ('id="vfCritter"', "말하기 창 캐릭터"),
+        ('class="call-avatar kc-critter idle"', "통화 캐릭터 상태 클래스"),
+        ('class="vf-critter kc-critter idle"', "말하기 캐릭터 상태 클래스"),
+    ):
+        if need not in html:
+            fail(f"index.html: v3.4 {label}('{need}')가 없습니다")
+    if ".kc-critter.listening" not in css or ".kc-critter.thinking" not in css or ".kc-critter.speaking" not in css or ".kc-critter.idle" not in css:
+        fail("assets/styles.css: 캐릭터 상태별(idle/listening/thinking/speaking) 스타일이 없습니다")
+
+    # 5) 인체공학 청록·민트 팔레트 + 대비 7:1 이상
+    for need, label in (
+        ("--bg:#edf6f4", "은은한 청록·민트 배경"),
+        ("--surface:#f4faf9", "카드면 틴트 #F4FAF9"),
+        ("--surface-2:#e9f4f1", "구분면 틴트"),
+        ("--ink:#12292a", "진한 청록먹 #12292A"),
+        ("--line:#d2e4e0", "옅은 민트 구분선"),
+        ("--brand-soft:#e0f1ed", "옅은 민트 선택 강조"),
+    ):
+        if need not in css:
+            fail(f"assets/styles.css: 인체공학 팔레트 {label}('{need}')가 없습니다")
+    for label, fg, bg in CONTRAST_PAIRS:
+        ratio = contrast_ratio(fg, bg)
+        if ratio < 7.0:
+            fail(f"대비 {label}: {fg} on {bg} = {ratio:.2f}:1 (< 7:1)")
+
+    # 6) 국민연금 장애연금 (국민연금공단 1355) — #61348
+    nps = next((it for it in inf.get("items", []) if it.get("id") == "nps-disability"), None)
+    if not nps:
+        fail("data/info.json: 국민연금 장애연금 항목(nps-disability)이 없습니다")
+    else:
+        blob = json.dumps(nps, ensure_ascii=False)
+        for need in ("국민연금", "장애연금", "1355", "장애인연금", "별개", "1~3급", "4급", "일시보상금", "만성신부전", "투석", "확인 필요"):
+            if need not in blob:
+                fail(f"data/info.json nps-disability: '{need}' 안내가 없습니다")
+    knps = (kr.get("items") or {}).get("nps-disability") or {}
+    if not knps:
+        fail("data/ara_knowledge.json: nps-disability 지식이 없습니다")
+    else:
+        kblob = json.dumps(knps, ensure_ascii=False)
+        for need in ("국민연금 장애연금", "1355", "1~3급", "4급", "일시보상금", "만성신부전", "장애인연금", "별개", "129"):
+            if need not in kblob:
+                fail(f"data/ara_knowledge.json nps-disability: '{need}' 안내가 없습니다")
+        if "1355" not in json.dumps(knps.get("aliases", []), ensure_ascii=False):
+            fail("data/ara_knowledge.json nps-disability: 별칭에 1355 가 없습니다")
+
+    # 7) [피클 비서에게 바로 부탁하기] — #61374
+    for need, label in (
+        ('id="pickleDocSection"', "돈·복지 서류 준비 카드"),
+        ('id="pickleDocBtn"', "서류 준비 피클 버튼"),
+        ('data-pickle-text="정부24 장애인증명서·건보 서류 발급 도와주세요"', "서류 요청 문구"),
+        ('id="pickleTaxiSection"', "콜·외출 콜택시 카드"),
+        ('id="pickleTaxiBtn"', "콜택시 피클 버튼"),
+        ('data-pickle-text="여수 바우처택시 1588-0199 호출 도와주세요"', "콜택시 요청 문구"),
+    ):
+        if need not in html:
+            fail(f"index.html: v3.4 {label}('{need}')가 없습니다")
+    for need, label in (
+        ("pickle://", "pickle:// 앱 열기"),
+        ("var PICKLE_FALLBACK_MS = 1200;", "1.2초 폴백 타이머"),
+        ("피클 앱이 열리지 않았나요? 아래에서 피클 설치하거나 요청 문구를 붙여 넣어 바로 부탁할 수 있어요!", "폴백 안내 문구"),
+        ("피클 앱이 열리지 않았나요?", "폴백 시트 제목"),
+        ("play.google.com/store/search", "Play 스토어 검색 링크"),
+        ("requestPickleAssistant", "피클 요청 처리"),
+        ("tryOpenPickleApp", "pickle:// 열기 시도"),
+        ("navigator.clipboard", "클립보드 복사"),
+    ):
+        if need not in app:
+            fail(f"js/app.js: v3.4 {label}('{need}')가 없습니다")
+    if ".pickle-cta" not in css or ".pickle-btn" not in css:
+        fail("assets/styles.css: v3.4 피클 바로 부탁하기 스타일(.pickle-cta/.pickle-btn)이 없습니다")
+
+    # 7.5) 외부 무료 AI 블라인드 교차검증 기록
+    cc = read_text("docs/V34_CROSSCHECK.md") or ""
+    if not cc:
+        fail("docs/V34_CROSSCHECK.md: 무료 AI 블라인드 교차검증 기록이 없습니다")
+    else:
+        for need in ("GM-01", "NV-01", "NV-03", "VERDICT", "P0", "P1", "PASS"):
+            if need not in cc:
+                fail(f"docs/V34_CROSSCHECK.md: '{need}' 기록이 없습니다")
+
+    # 8) 5대 QA 게이트 시험 존재
+    tests = read_text("tests/test_v3.py") or ""
+    for need in ("V34-SENIOR-20", "V34-TIKITAKA", "V34-STATE", "RED-28", "RED-29", "RED-30", "RED-31", "RED-32", "v34-pickle", "v34-critter"):
+        if need not in tests:
+            fail(f"tests/test_v3.py: v3.4 시험 항목 '{need}' 가 없습니다")
 
 
 def main():
@@ -996,6 +1238,7 @@ def main():
     check_html(info, rules, knowledge)
     check_v33(info, rules, knowledge)
     check_v331(info, rules, knowledge)
+    check_v34(info, rules, knowledge)
     if with_links:
         check_links(info, news)
 
@@ -1004,6 +1247,8 @@ def main():
           f"계산 프로그램 {len(rules.get('programs', [])) if rules else 0}개, "
           f"아라 지식 {len((knowledge or {}).get('items', {}))}개, "
           f"블록 {len((manifest or {}).get('blocks', []))}개")
+    ratios = ", ".join(f"{label} {contrast_ratio(fg, bg):.2f}:1" for label, fg, bg in CONTRAST_PAIRS)
+    print(f"· 대비 실측(WCAG, 기준 7:1): {ratios}")
     for w in warnings:
         print(f"경고: {w}")
     if errors:

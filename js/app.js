@@ -1,7 +1,8 @@
-/* 콩케어 플러스 v3.3.1 핫픽스 — 앱 셸 (5탭·오늘 카드·내 설정·목소리 3종·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
+/* 콩케어 플러스 v3.4.0 — 앱 셸 (5탭·오늘 카드·내 설정·목소리 3종·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
  * - 의존성 없는 Vanilla JS. 모든 텍스트는 textContent 로만 그립니다.
  * - 자가계산기 입력값은 저장하지 않습니다.
- * - v3.3.1: 카카오톡·인앱 브라우저 큰 안내 바(크롬 원터치) · 통화 버튼 무반응 긴급 복구 · Android Chrome 음성 잠금 해제·80ms 간격·자연스러운 한국어 목소리 우선.
+ * - v3.4.0: [피클 비서에게 바로 부탁하기] 원터치 연동(문구 복사 → pickle:// → 1.2초 뒤 안내 시트),
+ *   아라 음성 상태기계 이벤트 반영, 국민연금 장애연금(1355) 카드, 은은한 청록·민트 팔레트.
  */
 (function () {
   'use strict';
@@ -9,7 +10,7 @@
   var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
   var FAMILY_URL = INSTALL_URL + '&role=family';
   var VERSION_URL = 'version.json';
-  var APP_VERSION = '3.3.1';
+  var APP_VERSION = '3.4.0';
   /* v3.3.1: 3.3.0에서 이미 본 3줄 고지는 패치 업로드 때 다시 띄우지 않습니다 */
   var NOTICE_VERSION = '3.3.0';
   var CHROME_INTENT_URL = 'intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end';
@@ -38,7 +39,7 @@
     'rare-disease': 'i-dna', 'yeosu-kidney': 'i-drop', 'transplant': 'i-heart',
     'electricity': 'i-bolt', 'gas': 'i-bolt', 'water': 'i-drop', 'telecom': 'i-install',
     'energy-voucher': 'i-bolt', 'toll': 'i-car', 'vehicle-tax': 'i-car', 'rail': 'i-car',
-    'yeosu-transport': 'i-car', 'register': 'i-shield', 'pension': 'i-coins',
+    'yeosu-transport': 'i-car', 'register': 'i-shield', 'pension': 'i-coins', 'nps-disability': 'i-coins',
     'activity': 'i-heart', 'emergency': 'i-lifebuoy', 'diet': 'i-drop'
   };
   var SVG_NS = 'http://www.w3.org/2000/svg';
@@ -328,6 +329,58 @@
     } else {
       copyText(url, '주소를 복사했습니다. 카톡에 붙여넣으세요.');
     }
+  }
+
+  /* ===== v3.4: [피클 비서에게 바로 부탁하기] 원터치 연동 (#61374) — 2중 안전장치 =====
+     ① 요청 문구 클립보드 복사 → ② pickle:// 앱 열기 시도 → ③ 1.2초 뒤에도 페이지에 있으면 안내 시트(먹통 0). */
+  var PICKLE_SCHEME = 'pickle://';
+  var PICKLE_FALLBACK_MS = 1200;
+  var lastPickleText = '';
+  var pickleFallbackTimer = null;
+  function pickleStoreLink() {
+    return 'https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps';
+  }
+  function tryOpenPickleApp(text) {
+    window.__kcLastPickleTry = { url: PICKLE_SCHEME, text: text, at: Date.now() };
+    try {
+      var a = document.createElement('a');
+      a.href = PICKLE_SCHEME;
+      a.setAttribute('data-pickle-launch', '1');
+      a.setAttribute('aria-hidden', 'true');
+      a.tabIndex = -1;
+      a.style.position = 'fixed'; a.style.left = '-9999px'; a.style.top = '0';
+      document.body.appendChild(a);
+      try { a.click(); } catch (e1) { /* ignore */ }
+      setTimeout(function () { try { if (a.parentNode) a.parentNode.removeChild(a); } catch (e2) { /* ignore */ } }, 80);
+    } catch (e) { /* ignore */ }
+  }
+  function openPickleFallbackSheet(text) {
+    var nodes = [];
+    nodes.push(el('p', { class: 'pickle-fallback-msg', text: '피클 앱이 열리지 않았나요? 아래에서 피클 설치하거나 요청 문구를 붙여 넣어 바로 부탁할 수 있어요!' }));
+    nodes.push(el('div', { class: 'pickle-request-box' }, [
+      el('span', { class: 'pr-label', text: '요청 문구 (복사해 두었어요)' }),
+      el('p', { id: 'pickleRequestText', text: text })
+    ]));
+    nodes.push(el('div', { class: 'btn-row' }, [
+      el('button', { type: 'button', class: 'btn', dataset: { pickleAct: 'recopy' } }, '요청 문구 다시 복사')
+    ]));
+    nodes.push(el('div', { class: 'btn-row' }, [
+      el('a', { class: 'btn ghost pickle-store-link', id: 'pickleStoreLink', href: pickleStoreLink(), target: '_blank', rel: 'noopener noreferrer' }, '피클 설치 — Play 스토어에서 찾기 ↗')
+    ]));
+    nodes.push(el('p', { class: 'dev-note', text: '앱이 설치되어 있으면 [피클 비서에게 바로 부탁하기]를 다시 눌러 주세요. 복사된 문구를 피클 앱 입력칸에 붙여 넣어도 바로 부탁할 수 있어요.' }));
+    openSheet('피클 앱이 열리지 않았나요?', nodes, 'pickle-fallback');
+  }
+  function requestPickleAssistant(btn) {
+    var text = (btn && btn.getAttribute('data-pickle-text')) || '';
+    lastPickleText = text;
+    if (pickleFallbackTimer) { clearTimeout(pickleFallbackTimer); pickleFallbackTimer = null; }
+    copyText(text, '요청 문구를 복사했어요');
+    tryOpenPickleApp(text);
+    pickleFallbackTimer = setTimeout(function () {
+      pickleFallbackTimer = null;
+      if (document.visibilityState === 'hidden') return; /* 앱이 열려 화면을 벗어났으면 안내하지 않음 */
+      openPickleFallbackSheet(text);
+    }, PICKLE_FALLBACK_MS);
   }
 
   /* ===== 5. 설치 ===== */
@@ -1167,10 +1220,10 @@
     },
     money: {
       title: '돈·복지',
-      desc: '의료비·생활비·연금·지원금 계산·내 동네를 한 곳에 모았어요. 위의 세 버튼으로 갈래를 바꿔요.',
+      desc: '의료비·생활비·연금(국민연금 장애연금 1355 포함)·지원금 계산·내 동네를 한 곳에 모았어요. 위의 세 버튼으로 갈래를 바꿔요.',
       steps: [
         '[의료비·이식]에서 산정특례와 여수시 신장장애인 의료비를 챙겨요.',
-        '[생활비·연금]에서 전기·가스·통신 감면과 연금·서비스를 확인해요.',
+        '[생활비·연금]에서 전기·가스·통신 감면과 장애인연금·국민연금 장애연금(1355)을 확인해요.',
         '[지원금 계산]을 누르면 내 지원금을 이 기기 안에서만 모의 계산해요.'
       ],
       jumps: [
@@ -1182,7 +1235,7 @@
     },
     go: {
       title: '콜·외출',
-      desc: '콜택시·투석 귀가 패턴·기차·통행료까지 외출 준비를 한 곳에 모았어요.',
+      desc: '콜택시·투석 귀가 패턴·기차·통행료까지 외출 준비를 한 곳에 모았어요. 피클 비서에게 바로 부탁하기도 1탭으로 쓸 수 있어요.',
       steps: [
         '투석 가는 날·끝나는 시각에 맞춰 귀가 콜택시를 미리 준비해요.',
         '[콜택시 불러주기] 카드에서 번호·대본·도착 준비를 확인해요.',
@@ -3196,6 +3249,17 @@
         openQR(qrBtn.getAttribute('data-qr'), qrBtn.getAttribute('data-qr-label'));
         return;
       }
+      var pickleBtn = t.closest('[data-pickle-req]');
+      if (pickleBtn) {
+        e.preventDefault();
+        requestPickleAssistant(pickleBtn);
+        return;
+      }
+      var pickleAct = t.closest('[data-pickle-act]');
+      if (pickleAct) {
+        var pa = pickleAct.getAttribute('data-pickle-act');
+        if (pa === 'recopy') { copyText(lastPickleText || '', '요청 문구를 다시 복사했어요'); return; }
+      }
       var araOpenBtn = t.closest('[data-ara-open]');
       if (araOpenBtn) {
         openAra(araOpenBtn.getAttribute('data-ara-open'));
@@ -3415,6 +3479,13 @@
     if (window.KongCareCore) {
       KongCareCore.on('ara:opened', onAraOpened);
       KongCareCore.on('calc:done', function () { renderGuardianChecklist(); });
+      /* v3.4: 아라 단일 음성 상태기계(idle/listening/thinking/speaking)를 화면·보조기술에 반영 */
+      KongCareCore.on('ara:voice-state', function (d) {
+        if (!d || !d.state) return;
+        try { document.documentElement.setAttribute('data-voice-state', d.state); } catch (e) { /* ignore */ }
+        var cs = $('#callStatus');
+        if (cs && d.callMode) cs.setAttribute('data-voice-state', d.state);
+      });
       await KongCareCore.init(api);
       /* v3.3.1: 아라 블록이 안 붙었으면(구버전 캐시·일시 오류) 버튼이 죽지 않게 한 번 더 깔아 둡니다 */
       if (KongCareCore.isEnabled('ara-ai') && !getAraController()) recoverAraBlock();

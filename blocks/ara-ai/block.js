@@ -7,6 +7,10 @@
  *   ① 통화/말하기 클릭 제스처 안에서 speechSynthesis 곧바로 발화(잠금 해제) ② cancel→speak 씹힘 방지 80ms 간격
  *   ③ 발화 전 인식 정지·onend 뒤 재시작(충돌 방지) ④ 통화 중 onend 250ms 자동 재시작 + 오류 원인 표시
  *   ⑤ onstart 1.5초 안 오면 바로 듣기로 넘어가는 짧은 failsafe ⑥ 음성 미지원·차단 시 큰 [글로 물어보기] 버튼.
+ * - v3.4.0 (연속 티키타카 통화): 단일 음성 상태기계(idle→listening→thinking→speaking→listening) —
+ *   결과 수신 → stopRec(true) → 200ms → speak() → onend(또는 무음 1.5s failsafe) → 250ms 뒤 자동 재듣기.
+ *   직전 문맥(lastTopic·lastIntent·lastTel·lastPlace) 유지, 통화에선 짧은 구어체(callReply) 1~2문장만 읽음.
+ *   말하기 창·통화 화면에 상태별로 반응하는 작은 동그란 캐릭터(kc-critter) 추가.
  */
 (function () {
   'use strict';
@@ -52,6 +56,50 @@
       var callTimerId = null, callSeconds = 0, callSpeakerOn = true, callMuted = false, callMinimized = false;
       /* v3.3 말하기 전체화면 상태 */
       var vfOpen = false, vfListening = false, vfRec = null, vfLastQuery = '';
+      /* ===== v3.4 단일 음성 상태기계 + 직전 대화 문맥 기억 =====
+         상태는 오직 idle → listening → thinking → speaking → listening (통화 종료 시 idle). */
+      var VOICE_STATE_SET = { idle: 1, listening: 1, thinking: 1, speaking: 1 };
+      var voiceState = 'idle';
+      var voiceStateLog = [];
+      var vfState = 'idle';
+      var callCtx = { lastItemId: null, lastTopic: null, lastIntent: null, lastTel: null, lastPlace: null, lastSummary: '', lastTitle: '', lastTelLabel: '' };
+      function resetCallCtx(itemId) {
+        callCtx = { lastItemId: itemId || null, lastTopic: itemId || null, lastIntent: null, lastTel: null, lastPlace: null, lastSummary: '', lastTitle: '', lastTelLabel: '' };
+      }
+      function setVoiceState(next) {
+        if (!VOICE_STATE_SET[next]) return;
+        if (voiceState === next) return;
+        voiceState = next;
+        voiceStateLog.push(next);
+        if (voiceStateLog.length > 80) voiceStateLog.shift();
+        var scr = document.getElementById('callScreen');
+        if (scr) scr.setAttribute('data-voice-state', next);
+        try { document.body.setAttribute('data-voice-state', next); } catch (e) { /* ignore */ }
+        var crit = document.getElementById('callCritter');
+        if (crit) { crit.setAttribute('data-voice-state', next); crit.setAttribute('class', 'call-avatar kc-critter ' + next); }
+        if (callMode) {
+          if (next === 'listening') setCallStatus('말씀하세요…');
+          else if (next === 'thinking') setCallStatus('생각하고 있어요…');
+          else if (next === 'speaking') setCallStatus('아라가 말하는 중…');
+          else if (next === 'idle') setCallStatus('통화 중');
+        }
+        if (typeof api.emit === 'function') api.emit('ara:voice-state', { state: next, callMode: callMode, at: Date.now() });
+      }
+      function setVfState(next) {
+        if (!VOICE_STATE_SET[next]) return;
+        if (vfState === next) return;
+        vfState = next;
+        var crit = document.getElementById('vfCritter');
+        if (crit) { crit.setAttribute('data-voice-state', next); crit.setAttribute('class', 'vf-critter kc-critter ' + next); }
+        var layer = document.getElementById('voiceFull');
+        if (layer) layer.setAttribute('data-voice-state', next);
+      }
+      function callReplyText(resp) {
+        if (!resp) return '';
+        if (resp.callReply) return resp.callReply;
+        if (window.KongCareAra && typeof window.KongCareAra.callReply === 'function') return window.KongCareAra.callReply(resp);
+        return (resp.title ? resp.title + ' ' : '') + ((resp.paragraphs && resp.paragraphs[0]) || '');
+      }
 
       /* ===== v3.2 음성 대화(Web Speech API · ko-KR) — 말한 내용을 바로 아라 질문으로 처리하고 TTS로 읽어 줍니다
          [📞 아라 통화]는 아라가 뿅 튀어나와 연속 음성 인식 + TTS 답변으로 전화 통화하듯 이어지는 모드입니다. ===== */
@@ -109,42 +157,54 @@
         return parts.join(' ');
       }
       function speakResponse(resp, onDone) {
-        var text = buildSpeechText(resp);
+        var text = callMode ? callReplyText(resp) : buildSpeechText(resp);
         if (!text) { if (typeof onDone === 'function') onDone(); return false; }
         /* v3.3.0 1회전 수리: 통화 중 스피커를 꺼 두었으면 답변을 읽지 않고 바로 듣기로 돌아감 */
         if (callMode && !callSpeakerOn) { if (typeof onDone === 'function') onDone(); return false; }
         var synth = getSynth();
         if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') { if (typeof onDone === 'function') onDone(); return false; }
-        /* v3.3.1: Android Chrome은 인식(마이크)과 발화(스피커)가 동시에 열려 있으면 마이크가 잠기거나 자기 목소리를 다시 듣습니다 → 발화 전에 인식 정지 */
-        if (voiceListening || voiceRec) { try { stopVoice(true); } catch (e) { /* ignore */ } }
+        /* v3.4: 통화 답변 루프 — stopRec(true) → 200ms → speak() → onend(또는 무음 1.5s failsafe) → 250ms 뒤 자동 재듣기 */
+        if (voiceListening || voiceRec) { try { stopRec(true); } catch (e) { /* ignore */ } }
         try {
           var mySeq = ++speakSeq;
           var u = makeUtterance(text);
           var done = false;
           var failsafe = null;
+          var startFailsafe = null;
+          var started = false;
           var finish = function () {
             if (done) return; done = true;
             if (failsafe) { clearTimeout(failsafe); failsafe = null; }
+            if (startFailsafe) { clearTimeout(startFailsafe); startFailsafe = null; }
             if (mySeq !== speakSeq) return;
             if (typeof onDone === 'function') onDone();
           };
+          u.onstart = function () { started = true; if (startFailsafe) { clearTimeout(startFailsafe); startFailsafe = null; } };
           u.onend = finish; u.onerror = finish;
-          /* v3.3.0 1회전 수리: onend가 오지 않는 기기에서 통화가 '아라가 말하는 중…'에 멈추지 않도록 안전 타이머 */
+          /* v3.3.0 1회전 수리: onend가 오지 않는 기기에서 통화가 멈추지 않도록 안전 타이머 */
           failsafe = setTimeout(finish, Math.min(18000, 5000 + text.length * 70));
-          if (callMode) setCallStatus('아라가 말하는 중…');
-          /* v3.3.1: 필요할 때만 cancel + 80ms 간격 뒤 speak (cancel 직후 speak 씹힘 방지) */
+          if (callMode) setVoiceState('speaking');
+          /* v3.3.1: 필요할 때만 cancel + 간격 뒤 speak (cancel 직후 speak 씹힘 방지) — 통화 답변은 200ms */
           var busy = isSynthBusy(synth);
           if (busy) { try { synth.cancel(); } catch (e) { /* ignore */ } }
+          var gap = callMode ? 200 : 80;
           setTimeout(function () {
             if (mySeq !== speakSeq || done) return;
             try { synth.speak(u); } catch (e) { finish(); }
-          }, 80);
+          }, gap);
+          /* v3.4: TTS가 onstart/onend 없이 먹통이어도 통화가 멈추지 않게 무음 1.5s failsafe */
+          if (callMode) {
+            startFailsafe = setTimeout(function () {
+              startFailsafe = null;
+              if (!started && !done) finish();
+            }, 1500);
+          }
           return true;
         } catch (e) { if (typeof onDone === 'function') onDone(); return false; }
       }
       function afterVoiceSpeech() {
-        if (callMode && callSpeakerOn) setCallStatus('말씀하세요…');
-        if (!callMode || voiceListening || callMuted) return;
+        /* v3.4: 발화가 끝난 뒤 250ms 뒤 자동 재듣기(listening) — 통화가 끊기지 않는 연속 루프 */
+        if (!callMode || voiceListening || voiceRec || callMuted) return;
         setTimeout(function () {
           if (callMode && !voiceListening && !voiceRec && !callMuted) startVoice();
         }, 250);
@@ -253,6 +313,7 @@
         var q = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
         if (!q) return false;
         if (!araOpen && !callMode) open(null);
+        if (callMode) setVoiceState('thinking');
         send(q, { viaVoice: true });
         return true;
       }
@@ -263,6 +324,8 @@
         try { if (r && typeof r.stop === 'function') { if (abort && r.abort) r.abort(); else r.stop(); } } catch (e) { /* ignore */ }
         updateVoiceUI(false);
       }
+      /* v3.4: 통화 답변 전 인식 중지 — stopRec(true) → 200ms → speak() */
+      function stopRec(abort) { return stopVoice(abort); }
       function scheduleVoiceRestart(delay, force) {
         if (!callMode || callMuted) return;
         if (voiceRestartTimer) { clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
@@ -298,17 +361,18 @@
           var rec = new SR();
           rec.lang = 'ko-KR'; rec.interimResults = false; rec.continuous = !!callMode; rec.maxAlternatives = 1;
           voiceRec = rec; voiceListening = true; voiceStartedAt = Date.now(); updateVoiceUI(true);
-          if (callMode) setCallStatus('말씀하세요…');
           rec.onresult = function (ev) {
             var text = '';
             try { text = ev.results[ev.resultIndex][0].transcript; } catch (e) { text = ''; }
             voiceListening = false; voiceRec = null; updateVoiceUI(false);
+            if (callMode) setVoiceState('thinking');
             try { if (rec && typeof rec.stop === 'function') rec.stop(); } catch (e) { /* ignore */ }
             handleVoiceResult(text);
           };
           rec.onerror = function (ev) {
             voiceListening = false; voiceRec = null; updateVoiceUI(false);
             var code = ev && ev.error;
+            if (callMode && code !== 'no-speech' && code !== 'aborted') setVoiceState('idle');
             if (code === 'not-allowed' || code === 'service-not-allowed') showVoiceFallback('denied');
             else if (code === 'no-speech') {
               api.toast('말씀이 들리지 않았어요. 다시 눌러 말씀해 주세요.');
@@ -340,6 +404,7 @@
             scheduleVoiceRestart(250);
           };
           rec.start();
+          if (callMode) setVoiceState('listening');
           return true;
         } catch (e) {
           voiceListening = false; voiceRec = null; updateVoiceUI(false);
@@ -415,7 +480,7 @@
             };
             u.onstart = function () { started = true; if (startShortTimer) { clearTimeout(startShortTimer); startShortTimer = null; } };
             u.onend = fin; u.onerror = fin;
-            if (callMode) setCallStatus('아라가 말하는 중…');
+            if (callMode) setVoiceState('speaking');
             var busy = isSynthBusy(synth);
             if (fromGesture && !busy) {
               /* v3.3.1: 통화 버튼 클릭(사용자 제스처) 순간에 첫 인사를 곧바로 발화 → Android Chrome 무음 차단·음성 잠금 해제 */
@@ -489,6 +554,15 @@
         else if (voiceListening) setCallStatus('말씀하세요…');
         else setCallStatus('통화 중 — 말씀하시면 듣고 답해 드려요');
       }
+      function resetVoiceStateForCall() {
+        voiceState = 'idle';
+        voiceStateLog = ['idle'];
+        try {
+          document.body.setAttribute('data-voice-state', 'idle');
+          var scr = callEl('callScreen'); if (scr) scr.setAttribute('data-voice-state', 'idle');
+          var crit = callEl('callCritter'); if (crit) { crit.setAttribute('data-voice-state', 'idle'); crit.setAttribute('class', 'call-avatar kc-critter idle'); }
+        } catch (e) { /* ignore */ }
+      }
       function endCall() {
         var was = callMode;
         callMode = false;
@@ -500,6 +574,7 @@
         stopCallClock();
         stopVoice(true);
         try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+        setVoiceState('idle');
         hideCallScreenOnly();
         var cons = callEl('callConsent'); if (cons) cons.hidden = true;
         hideCallTextBtn();
@@ -515,6 +590,8 @@
         callMuted = false;
         callSpeakerOn = true;
         quickEndCount = 0; voiceStartedAt = 0;
+        resetCallCtx(lastItemId || null);
+        resetVoiceStateForCall();
         hideCallTextBtn();
         openCallScreen();
         startCallClock();
@@ -565,6 +642,7 @@
         if (callMuted) {
           stopVoice(true);
           try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+          setVoiceState('idle');
           if (callMode) setCallStatus('음소거됨 — 다시 말하려면 [음소거]를 눌러 주세요');
         } else if (callMode && !voiceListening) {
           setCallStatus('말씀하세요…');
@@ -593,7 +671,7 @@
         } catch (e) { /* ignore */ }
       }
 
-      /* ===== v3.3 말하기 전체화면 모드 (200px 원형 버튼 · 23.5px 글씨 · 조회·기록 자동, 호출·발신·전송은 확인 1탭) ===== */
+      /* ===== v3.4 말하기 전체화면 모드 (슬림·세련된 원형 마이크 버튼 · 반응 캐릭터 · 본문 20px · 조회·기록 자동, 호출·발신·전송은 확인 1탭) ===== */
       function vfEl(id) { return document.getElementById(id); }
       function setVfStatus(t) { var s = vfEl('vfStatus'); if (s) s.textContent = t; }
       function setVfBig(listening) {
@@ -606,6 +684,7 @@
         try { if (vfRec && typeof vfRec.stop === 'function') { if (abort && vfRec.abort) vfRec.abort(); else vfRec.stop(); } } catch (e) { /* ignore */ }
         vfListening = false; vfRec = null;
         setVfBig(false);
+        setVfState('idle');
       }
       function openVoiceFull() {
         var layer = vfEl('voiceFull'); if (!layer) return;
@@ -617,6 +696,8 @@
         setVfPrompt('');
         setVfStatus('동그란 버튼을 누르고 하고 싶은 말을 해 주세요');
         setVfBig(false);
+        vfState = '';
+        setVfState('idle');
         var b = vfEl('vfClose'); if (b) { try { b.focus(); } catch (e) { /* ignore */ } }
       }
       function closeVoiceFull(skipHistory) {
@@ -644,6 +725,7 @@
           var rec = new SR();
           rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
           vfRec = rec; vfListening = true; setVfBig(true);
+          setVfState('listening');
           setVfStatus('듣고 있어요… 하고 싶은 말을 해 주세요');
           rec.onresult = function (ev) {
             var text = '';
@@ -656,37 +738,41 @@
             try { last = ev.results[ev.results.length - 1]; } catch (e) { last = null; }
             if (last && last.isFinal) {
               vfListening = false; vfRec = null; setVfBig(false);
+              setVfState('thinking');
               try { rec.stop(); } catch (e) { /* ignore */ }
               handleVfResult(text);
             }
           };
           rec.onerror = function (ev) {
             vfListening = false; vfRec = null; setVfBig(false);
+            setVfState('idle');
             var code = ev && ev.error;
             if (code === 'not-allowed' || code === 'service-not-allowed') setVfStatus('마이크 권한이 거부됐어요. 하단 입력칸에 글로 물어봐 주세요.');
             else if (code === 'no-speech') setVfStatus('말씀이 들리지 않았어요. 다시 눌러 말씀해 주세요.');
             else if (code !== 'aborted') setVfStatus('말씀을 알아듣지 못했어요. 다시 눌러 주세요.');
           };
-          rec.onend = function () { if (vfListening) { vfListening = false; vfRec = null; setVfBig(false); } };
+          rec.onend = function () { if (vfListening) { vfListening = false; vfRec = null; setVfBig(false); setVfState('idle'); } };
           rec.start();
-        } catch (e) { vfListening = false; vfRec = null; setVfBig(false); setVfStatus('말하기를 시작하지 못했어요. 다시 눌러 주세요.'); }
+        } catch (e) { vfListening = false; vfRec = null; setVfBig(false); setVfState('idle'); setVfStatus('말하기를 시작하지 못했어요. 다시 눌러 주세요.'); }
       }
       function handleVfResult(text) {
         var q = String(text || '').trim();
-        if (!q) { setVfStatus('말씀이 들리지 않았어요. 다시 눌러 주세요'); return; }
+        if (!q) { setVfStatus('말씀이 들리지 않았어요. 다시 눌러 주세요'); setVfState('idle'); return; }
         vfLastQuery = q;
         if (!engine) initEngine();
-        if (!engine) { setVfStatus('아라를 준비하고 있어요. 잠시 뒤 다시 해 주세요.'); return; }
-        var resp = engine.ask(q, { lastItemId: lastItemId });
+        if (!engine) { setVfStatus('아라를 준비하고 있어요. 잠시 뒤 다시 해 주세요.'); setVfState('idle'); return; }
+        setVfState('thinking');
+        callCtx.lastItemId = lastItemId || callCtx.lastItemId || null;
+        var resp = engine.ask(q, callCtx);
         localizeResp(resp);
-        if (resp.itemId) lastItemId = resp.itemId;
+        if (resp.itemId) { lastItemId = resp.itemId; callCtx.lastItemId = resp.itemId; }
         if (typeof api.emit === 'function') api.emit('ara:opened', { itemId: resp.itemId || null, consent: resp.consent || null });
         setVfStatus('알아들었어요');
         showVfResult(resp, q);
       }
       function speakVf(text) {
         var synth = getSynth();
-        if (!synth || typeof window.SpeechSynthesisUtterance !== 'function' || !text) return;
+        if (!synth || typeof window.SpeechSynthesisUtterance !== 'function' || !text) { setVfState('idle'); return; }
         try {
           /* v3.3.1: 발화 전에 인식 정지 + 필요할 때만 cancel + 80ms 간격 */
           if (vfListening || vfRec) { try { stopVfVoice(true); } catch (e0) { /* ignore */ } }
@@ -694,11 +780,14 @@
           var u = makeUtterance(text);
           var busy = isSynthBusy(synth);
           if (busy) { try { synth.cancel(); } catch (e1) { /* ignore */ } }
+          setVfState('speaking');
+          u.onend = function () { if (mySeq === speakSeq) setVfState('idle'); };
+          u.onerror = u.onend;
           setTimeout(function () {
             if (mySeq !== speakSeq) return;
-            try { synth.speak(u); } catch (e2) { /* ignore */ }
+            try { synth.speak(u); } catch (e2) { setVfState('idle'); }
           }, 80);
-        } catch (e) { /* ignore */ }
+        } catch (e) { setVfState('idle'); }
       }
       function showVfResult(resp, q) {
         var box = vfEl('vfResult'); if (!box) return;
@@ -717,7 +806,7 @@
           if (c.kind === 'action' && c.action === 'open-taxi' && !taxiChip) taxiChip = c;
           if (c.kind === 'action' && c.action === 'go-home' && !homeChip) homeChip = c;
         });
-        var confirmTip = api.el('p', { class: 'vf-hint', text: '조회와 기록은 바로 보여 드렸어요. 전화·호출·보내시려면 아래 노란 버튼을 한 번만 눌러 주세요.' });
+        var confirmTip = api.el('p', { class: 'vf-hint', text: '조회와 기록은 바로 보여 드렸어요. 전화·호출·보내시려면 아래 확인 버튼을 한 번만 눌러 주세요.' });
         if (resp.consent) {
           box.appendChild(confirmTip);
           var b1 = api.el('button', { type: 'button', class: 'btn vf-confirm', id: 'vfConfirm', text: '네, 보낼게요' });
@@ -744,8 +833,9 @@
           try {
             var spoken = [resp.title].concat(resp.paragraphs || []).filter(Boolean).join(' ');
             speakVf(spoken);
-          } catch (e) { /* ignore */ }
+          } catch (e) { setVfState('idle'); }
         }
+        if (resp.consent || telChip || homeChip || taxiChip) setVfState('idle');
         if (box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
       }
       function onVoiceButton() {
@@ -933,9 +1023,10 @@
         if (!engine) initEngine();
         if (!engine) { api.toast('아라를 준비하고 있어요.'); return null; }
         appendUserBubble(q);
-        var resp = engine.ask(q, { lastItemId: lastItemId });
+        callCtx.lastItemId = lastItemId || callCtx.lastItemId || null;
+        var resp = engine.ask(q, callCtx);
         localizeResp(resp);
-        if (resp.itemId) lastItemId = resp.itemId;
+        if (resp.itemId) { lastItemId = resp.itemId; callCtx.lastItemId = resp.itemId; }
         appendAraBubble(resp);
         setChips(resp.chips || []);
         if (typeof api.emit === 'function') {
@@ -958,6 +1049,7 @@
         var log = $('#araLog');
         if (itemId) {
           lastItemId = itemId;
+          callCtx.lastItemId = itemId; callCtx.lastTopic = itemId;
           var resp = engine.openForItem(itemId);
           localizeResp(resp);
           api.clearNode(log);
@@ -991,6 +1083,27 @@
         api.refreshBodyLock();
       }
       function isOpen() { return araOpen; }
+
+      /* ===== v3.4 절전 복귀 — 화면이 다시 보이면 멈춘 인식·발화를 정리하고 200ms 뒤 자동 재듣기 ===== */
+      function recoverVoiceOnResume() {
+        if (!callMode || callMuted) return false;
+        if (voiceListening || voiceRec) { try { stopRec(true); } catch (e) { /* ignore */ } }
+        if (isSynthBusy(getSynth())) {
+          speakSeq += 1;
+          try { getSynth().cancel(); } catch (e2) { /* ignore */ }
+        }
+        if (voiceRestartTimer) { clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
+        if (voiceState !== 'listening') setVoiceState('idle');
+        setTimeout(function () {
+          if (!callMode || callMuted) return;
+          if (!voiceListening && !voiceRec) startVoice(true);
+        }, 200);
+        return true;
+      }
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState !== 'visible') return;
+        if (callMode) { try { recoverVoiceOnResume(); } catch (e) { /* ignore */ } }
+      });
 
       // 이벤트 바인딩 (v3.3.1: 요소 하나가 비어도 통화 버튼까지 바인딩이 끊기지 않게 안전 부착)
       function onEl(sel, ev, fn) { var node = $(sel); if (node && typeof node.addEventListener === 'function') node.addEventListener(ev, fn); return node; }
@@ -1097,7 +1210,13 @@
         speakResponse: speakResponse,
         grantVoiceConsent: grantVoiceConsent,
         disable: function () { close(); endCall(); closeVoiceFull(true); },
-        getLastItemId: function () { return lastItemId; }
+        getLastItemId: function () { return lastItemId; },
+        getVoiceState: function () { return voiceState; },
+        getVoiceStateLog: function () { return voiceStateLog.slice(); },
+        getCallContext: function () { return { lastTopic: callCtx.lastTopic || null, lastIntent: callCtx.lastIntent || null, lastTel: callCtx.lastTel || null, lastPlace: callCtx.lastPlace || null, lastItemId: callCtx.lastItemId || null }; },
+        recoverVoiceOnResume: recoverVoiceOnResume,
+        stopRec: stopRec,
+        callReplyOf: function (resp) { return callReplyText(resp); }
       };
     }
   });
