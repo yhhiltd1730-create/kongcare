@@ -2433,7 +2433,7 @@
       var dd = Math.round((Date.UTC(Number(d[0]), Number(d[1]) - 1, Number(d[2])) - base) / 86400000);
       if (dd >= 0 && (!best || dd < best.n)) best = { n: dd, item: x };
     });
-    if (!best) return { show: false, text: '이식·검사 일정은 아직 없어요 — 병원·약 탭에서 추가할 수 있어요' };
+    if (!best) return { show: false, text: '등록된 이식·검사 일정이 없어요 · 병원·약 탭에서 추가할 수 있어요' };
     var label = best.n === 0 ? '오늘 (D-DAY)' : 'D-' + best.n;
     var md = String(best.item.date).slice(5).split('-');
     var placeNames = { cnuh: '전남대학교병원', 'cnuh-hwasun': '화순전남대학교병원', hankook: '여수한국병원' };

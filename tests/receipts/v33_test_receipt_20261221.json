@@ -1,7 +1,7 @@
 {
   "receipt": "KONGCARE-V3-SELFTEST",
-  "generatedAt": "2026-12-21T22:19:21.317312+09:00",
-  "durationSeconds": 145.97,
+  "generatedAt": "2026-12-21T22:24:01.996766+09:00",
+  "durationSeconds": 148.59,
   "result": "PASS",
   "summary": {
     "total": 311,
@@ -267,8 +267,8 @@
     "assets/styles.css": "13adf704b9a4903799f510be354003fae17be4b485567ac06f159ee67f876122",
     "js/core.js": "e215401f9b85cf9198e217cde121dbdd18380891c66a9eb6691d9f50c4e89161",
     "js/family.js": "095287ef4388c6f154eecd58073189879f8c54dca9744e27e13d1d265bc0ccac",
-    "js/app.js": "4e846bf795531ae5c495f811aca15bc69cf5782b126a40da76f9f58e16f0285a",
-    "js/ara.js": "8cd02542b83206cde9709ecdd66cf8aec19b36030aa2f11834211bbfa9295e2b",
+    "js/app.js": "f764ee2044ce79ba51482246b3d73291ace24016acf8953702d5d0e8aa1792dc",
+    "js/ara.js": "c115fa2aeb4760c8205c2984cd4636f257a178ba1979d37554685ff4f74a26be",
     "js/calculator.js": "0186f389e31542929c04e41ca559b4ba62092f623c829abcb97b8b14e74ae3e3",
     "blocks/manifest.json": "1411e6585d8a59d4f9183c694c9bb422dd9b98e84d233ecbe083104a42dfbc03",
     "blocks/welfare-calc/block.js": "c9249c307b0948b078d7f0e7a1088dfcc67e3300625906774ec18888e6960d0b",
@@ -1185,7 +1185,7 @@
       "group": "ai-connect",
       "name": "① 피클 선택 → 기기 저장 + 공식 스토어 링크만 표시",
       "ok": true,
-      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T13:17:26.343Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
+      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-21T13:22:04.796Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
     },
     {
       "group": "ai-connect",
@@ -1629,7 +1629,7 @@
       "group": "v32-ui",
       "name": "콜택시 선택 카드 ①~④ · 특별교통수단 고지 · 3/4 카드 1899-1110 · 5분 알림 · 바우처 +1 · 통화 메모",
       "ok": true,
-      "detail": "special=True inter=True timer={'until': 1797859395671, 'minutes': 5} rides=1 log=1"
+      "detail": "special=True inter=True timer={'until': 1797859673509, 'minutes': 5} rides=1 log=1"
     },
     {
       "group": "v32-ui",
@@ -1695,7 +1695,7 @@
       "group": "v32-ui",
       "name": "아라 '병원 가자' → 저장된 병원으로 목적지 인식 + 콜택시 선택칩",
       "ok": true,
-      "detail": "' |  | 반가워요! 말하기·읽어주기는 휴대폰 기본 음성 기능을 이용해요. 복지 카드를 누르면 서류·신청처·금액·마감을 쉽게 알려 드려요. ‘로컬 AI가 뭐야?’처럼 물어보셔도 돼요. |  | 병원 가자 | 콜택시 준비 — 여수한국병원 |  | 여수한국병원으로 가는 콜택시를 준비할게요. 저장된 내 병원이에요."
+      "detail": "요 |  | 반가워요! 말하기·읽어주기는 휴대폰 기본 음성 기능을 이용해요. 복지 카드를 누르면 서류·신청처·금액·마감을 쉽게 알려 드려요. ‘로컬 AI가 뭐야?’처럼 물어보셔도 돼요. |  | 병원 가자 | 콜택시 준비 — 여수한국병원 |  | 여수한국병원으로 가는 콜택시를 준비할게요. 저장된 내 병원이에요."
     },
     {
       "group": "v32-ui",
@@ -1881,7 +1881,7 @@
       "group": "v32-ui",
       "name": "아라 시트 풀스크린(100dvh·위아래 꽉 참·border-radius 0) + 가이드 기본 접힘(1줄 요약+[펼치기])·본문 스크롤 안",
       "ok": true,
-      "detail": "{'top': 0, 'h': 844, 'vh': 844, 'radius': '0px', 'guideInScroll': True, 'bodyHidden': True, 'toggle': '펼치기', 'exp': 'false', 'guideH': 61, 'logH': 3536}"
+      "detail": "{'top': 0, 'h': 844, 'vh': 844, 'radius': '0px', 'guideInScroll': True, 'bodyHidden': True, 'toggle': '펼치기', 'exp': 'false', 'guideH': 61, 'logH': 3509}"
     },
     {
       "group": "v32-ui",
@@ -1905,7 +1905,7 @@
       "group": "v32-beta",
       "name": "불편한 점 이 기기에 저장(kc.betaFeedback) — 저장만으로는 공유·전송 0",
       "ok": true,
-      "detail": "[{'id': 'bf-1797859128120', 'at': '2026-12-21T13:18:48.120Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
+      "detail": "[{'id': 'bf-1797859407691', 'at': '2026-12-21T13:23:27.691Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
     },
     {
       "group": "v32-beta",
@@ -2013,7 +2013,7 @@
       "group": "v33-today",
       "name": "🏠 오늘 최상단 오늘 한 장 카드 — 아라 인사·날짜·투석일 미설정 안내·오늘 할 일 3줄 (앱바 브랜딩은 1곳만)",
       "ok": true,
-      "detail": "아라가 오늘을 챙겨 드려요 |  | 2026.12.21 (월) · 투석일 미설정 |  | 오늘도 편안한 하루 보내세요 |  | 내 설정 > 초기 세팅에서 투석 요일을 적어 두면 다음 투석일을 알려 드려요. |  | 이식·검사 일정은 아직 없어요 — 병"
+      "detail": "아라가 오늘을 챙겨 드려요 |  | 2026.12.21 (월) · 투석일 미설정 |  | 오늘도 편안한 하루 보내세요 |  | 내 설정 > 초기 세팅에서 투석 요일을 적어 두면 다음 투석일을 알려 드려요. |  | 등록된 이식·검사 일정이 없어요 · "
     },
     {
       "group": "v33-today",

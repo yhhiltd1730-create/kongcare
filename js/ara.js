@@ -314,7 +314,8 @@
         localAi: '로컬 AI가 뭐야?'
       };
       r.title = titles[key] || '사람과 상담하기';
-      r.subtitle = knowledge.tagline || '';
+      /* v3.3.0 3회전: 첫 인사는 앱바 브랜딩과 겹치지 않게 부제를 비움 */
+      r.subtitle = (key === 'help') ? '' : (knowledge.tagline || '');
       r.paragraphs.push(g.reply);
       var chips = [];
       (g.chips || []).forEach(function (c) {
