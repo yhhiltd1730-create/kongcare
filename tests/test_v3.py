@@ -1231,12 +1231,12 @@ V33_SUITE_JS = r"""
     ok(document.getElementById('callTextBtn').hidden, 'callTextBtn hidden by default');
     return true;
   });
-  T('V331-05 앱 버전 3.4.0·블록 매니페스트 버전 3.4.0', () => {
-    eq(document.body.getAttribute('data-version'), '3.4.0');
+  T('V331-05 앱 버전 3.4.1·블록 매니페스트 버전 3.4.1', () => {
+    eq(document.body.getAttribute('data-version'), '3.4.1');
     const man = KongCareCore.getManifest();
-    eq(man && man.core && man.core.version, '3.4.0', 'manifest core version');
+    eq(man && man.core && man.core.version, '3.4.1', 'manifest core version');
     const araBlk = (man.blocks || []).filter(function (b) { return b.id === 'ara-ai'; })[0];
-    eq(araBlk && araBlk.version, '3.4.0', 'ara-ai block version');
+    eq(araBlk && araBlk.version, '3.4.1', 'ara-ai block version');
     return true;
   });
   T('RED-27 (v3.3.1): 아리야를 fallback 으로 떨구면 잡힌다', () => {
@@ -1528,6 +1528,64 @@ V34_SUITE_JS = r"""
     const r6 = e.ask('장애인연금 얼마 받아?', {});
     eq(r6.itemId, 'pension');
     return true;
+  });
+
+  T('v341-smalltalk 일상 인사·수다·티키타카 — 따뜻한 구어체 1~2문장 + 이어가는 질문으로 "잘 모르는 내용" 벽 없이 응답', () => {
+    const e = engNew();
+    const talks = [
+      { q: '티키타카 하자', inc: '오늘 컨디션은 어떠세요?', title: '티키타카 좋아요!' },
+      { q: '티키톡 하자', inc: '?' },
+      { q: '대화하자', inc: '?' },
+      { q: '수다 떨자', inc: '?' },
+      { q: '안녕', title: '안녕하세요, 콩케어 도우미 아라예요', inc: '반가워요!' },
+      { q: '안녕하세요', inc: '오늘 컨디션은 어떠세요?' },
+      { q: '잘 지냈어', inc: '그쪽은 오늘 하루 어떠셨어요?' },
+      { q: '고마워', inc: '별말씀을요' },
+      { q: '심심해', inc: '수다 떨어 드릴게요' },
+      { q: '목소리 좋네', inc: '칭찬 고맙습니다' },
+      { q: '이름이 뭐야', inc: '제 이름은 아라예요' },
+      { q: '넌 누구야', inc: '도우미 아라예요' },
+      { q: '오늘 기분 어때', inc: '기분이 어떠세요?' },
+      { q: '뭐해', inc: '?' },
+      { q: '뭐하고 있어?', inc: '?' }
+    ];
+    for (const c of talks) {
+      const r = e.ask(c.q, {});
+      eq(r.intent, 'smalltalk', c.q);
+      const all = allText(r);
+      ok(all.indexOf('잘 모르는 내용') < 0, c.q + ' fallback wall');
+      has([all], c.inc, c.q);
+      if (c.title) eq(r.title, c.title, c.q);
+      const rep = (r.paragraphs || []).join(' ');
+      ok(rep.indexOf('?') >= 0, c.q + ' no follow-up question: ' + rep);
+      ok(sentenceCount(rep) <= 2, c.q + ' >2 sentences: ' + rep);
+      ok(r.callReply && sentenceCount(r.callReply) <= 2 && r.callReply.length <= 132, c.q + ' callReply: ' + r.callReply);
+    }
+    /* 기존 호칭·경계·복지 회귀는 그대로 */
+    eq(e.ask('누구야', {}).intent, 'callName', '누구야 callName 유지');
+    eq(e.ask('여보세요', {}).intent, 'callName', '여보세요 callName 유지');
+    eq(e.ask('심심해 놀아줘', {}).intent, 'scope', '심심해 놀아줘 scope 유지');
+    const ev = e.ask('에너지바우처 마감 언제야?', {});
+    eq(ev.itemId, 'energy-voucher', '복지 질문 그대로');
+    const g = e.ask('안녕', { lastItemId: null });
+    has(g.paragraphs, '말하기·읽어주기는 휴대폰 기본 음성 기능', '정직 표기 유지');
+    ok(g.paragraphs.join(' ').indexOf('안녕하세요, 콩케어 도우미 아라예요') < 0, '제목·본문 중복 0');
+    /* 말하기 창·통화에서도 티키타카 답은 짧은 구어체(callReply)로 이어짐 */
+    const c1 = e.ask('티키타카 하자', {}); const c2 = e.ask('고마워', {});
+    has([c1.callReply], '오늘 컨디션은 어떠세요?', 'callReply tikitaka');
+    has([c2.callReply], '별말씀을요', 'callReply thanks');
+    return true;
+  });
+
+  T('RED-33 (v3.4.1): smalltalk 의도를 빼면 일상 수다가 "잘 모르는 내용" 벽으로 떨어져 잡힌다', () => {
+    const k2 = JSON.parse(JSON.stringify(knowledge));
+    delete k2.global.smalltalk;
+    const e2 = KongCareAra.createEngine(k2, info, { today: '2026-12-21T12:00:00+09:00' });
+    const mut = e2.ask('티키타카 하자', {});
+    if (mut.intent !== 'unknown' || allText(mut).indexOf('잘 모르는 내용') < 0) return '뮤턴트가 벽을 치지 않았습니다: ' + mut.intent;
+    const real = engNew().ask('티키타카 하자', {});
+    if (real.intent === 'smalltalk' && allText(real).indexOf('잘 모르는 내용') < 0) return true;
+    return '정상 엔진이 smalltalk 로 답하지 않습니다: ' + real.intent;
   });
 
   return out;
@@ -2048,6 +2106,74 @@ def run_browser(checks, port, info, rules, knowledge):
             ctx2.set_offline(False)
         p5.close()
         ctx2.close()
+
+        # ---------- 7.5) v3.4.1 Service Worker 구버전 캐시 정리 + 자동 새로고침 1회 가드 ----------
+        sw_src = open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read()
+        app_src = open(os.path.join(ROOT, "js/app.js"), encoding="utf-8").read()
+
+        def sw_cleanup_contract(sw_code, app_code):
+            need_sw = [
+                "const VERSION = '3.4.1'", "const CACHE = 'kongcare-v3.4.1'", "await self.skipWaiting()",
+                "k !== CACHE && k.indexOf('kongcare-') === 0", "caches.delete(k)",
+                "await self.clients.claim()", "type: 'KC_SW_UPDATED'"
+            ]
+            need_app = ["kc.swReloaded.", "sessionStorage.getItem(key)", "sessionStorage.setItem(key, '1')",
+                        "function reloadOnceForSwUpdate", "controllerchange", "KC_SW_UPDATED", "location.reload()"]
+            return all(x in sw_code for x in need_sw) and all(x in app_code for x in need_app)
+
+        sw_ok = sw_cleanup_contract(sw_src, app_src)
+        checks.check("v341-sw-cleanup", "소스 계약 — install skipWaiting · activate 구 kongcare-* 캐시 삭제 · clients.claim · KC_SW_UPDATED 알림 + 앱 sessionStorage 1회 자동 새로고침 가드",
+                     sw_ok, "sw/app 계약 문자열 누락")
+        # RED 결함주입: 구 캐시를 남기거나(삭제 0건), 현재까지 지우거나, 1회 가드를 빼면 실패해야 한다
+        mut_keep = sw_src.replace("k !== CACHE && k.indexOf('kongcare-') === 0", "false")
+        mut_none = sw_src.replace("k !== CACHE && k.indexOf('kongcare-') === 0", "false /* mutant: keep old cache */")
+        mut_noguard = app_src.replace("sessionStorage.getItem(key)", "false").replace("sessionStorage.setItem(key, '1')", "")
+        checks.check("RED-35 (v3.4.1 SW 캐시 정리)", "RED-35: 결함주입 — 구 캐시 정리 조건을 빼거나(구버전 잔존)·1회 가드를 빼면(무한 새로고침 위험) 잡힌다",
+                     (not sw_cleanup_contract(mut_keep, app_src)) and (not sw_cleanup_contract(mut_none, app_src)) and (not sw_cleanup_contract(sw_src, mut_noguard)),
+                     "뮤턴트가 통과했습니다")
+
+        ctx_sw = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_sw.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');}catch(e){}; (function(){ try { if (location.search.indexOf('nosw=1') >= 0 && navigator.serviceWorker) { navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; } } catch(e){} })();")
+        psw = ctx_sw.new_page()
+        sw_errs = []
+        psw.on("pageerror", lambda e: sw_errs.append(str(e)))
+        psw.goto(base_url + "?nosw=1", wait_until="networkidle")
+        psw.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        psw.evaluate("async () => { const a = await caches.open('kongcare-v3.3.1'); await a.put('/old-331', new Response('old')); const b = await caches.open('kongcare-v3.4.0'); await b.put('/old-340', new Response('old')); const c = await caches.open('other-app-cache'); await c.put('/other', new Response('x')); }")
+        seeded_keys = psw.evaluate("caches.keys()")
+        psw.goto(base_url, wait_until="networkidle")
+        psw.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        psw.wait_for_function("navigator.serviceWorker.controller !== null", timeout=15000)
+        psw.wait_for_timeout(500)
+        psw.evaluate("window.__firstAlive = 'yes'")
+        # 첫 설치(claim)에는 자동 새로고침하지 않는다
+        psw.evaluate("navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'KC_SW_UPDATED', version: '3.4.1' } }))")
+        psw.wait_for_timeout(420)
+        sw_first = psw.evaluate("({alive: window.__firstAlive === 'yes', keys: null})")
+        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.4.1') >= 0 ? await caches.open('kongcare-v3.4.1') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
+        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.4.1 프리캐시 유지",
+                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.4.1" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
+                     f"seeded={seeded_keys} after={sw_caches}")
+        checks.check("v341-sw-cleanup", "첫 설치(controllerchange·알림)에는 자동 새로고침하지 않음(새 방문자 화면 깜빡임 0)", sw_first["alive"], str(sw_first))
+
+        # 이제 컨트롤러가 있는 페이지 = 업데이트 시나리오. 업데이트 알림을 받으면 1회 자동 새로고침 + 1회 가드
+        psw.reload(wait_until="networkidle")
+        psw.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        psw.wait_for_timeout(300)
+        psw.evaluate("window.__beforeUpdate = 'alive'")
+        psw.evaluate("navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'KC_SW_UPDATED', version: '3.4.1' } }))")
+        psw.wait_for_timeout(800)
+        after_sw_update = psw.evaluate("({marker: window.__beforeUpdate || null, guard: sessionStorage.getItem('kc.swReloaded.3.4.1'), ready: window.__KONGCARE_READY__ === true})")
+        checks.check("v341-sw-cleanup", "업데이트 알림(KC_SW_UPDATED) → sessionStorage 1회 가드 기록 + 자동으로 딱 1회 새로고침(최신 화면 통일)",
+                     after_sw_update["marker"] is None and after_sw_update["guard"] == "1" and after_sw_update["ready"], str(after_sw_update))
+        # 같은 버전 알림이 또 와도 sessionStorage 가드로 두 번 새로고침하지 않는다
+        psw.evaluate("window.__afterSecond = 'alive'")
+        psw.evaluate("navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'KC_SW_UPDATED', version: '3.4.1' } }))")
+        psw.wait_for_timeout(520)
+        second_alive = psw.evaluate("window.__afterSecond === 'alive'")
+        checks.check("v341-sw-cleanup", "같은 버전 알림 반복 → sessionStorage 가드로 무한 새로고침 0(루프 방지)", second_alive, "두 번째 알림에서 또 새로고침됨")
+        checks.check("v341-sw-cleanup", "SW·자동 새로고침 흐름 브라우저 오류 0건", len(sw_errs) == 0, str(sw_errs[:3]))
+        ctx_sw.close()
 
         # ---------- 8) 스크린샷: 고대비·아주 큰 글씨·데스크톱 ----------
         p6 = ctx.new_page()
@@ -3444,10 +3570,10 @@ def run_browser(checks, port, info, rules, knowledge):
                      eq_states["listening"] == "vfEqListen" and eq_states["speaking"] == "vfEqSpeak" and eq_states["thinking"] == "vfEqThink" and eq_states["idle"] == "none" and eq_states["delay4"] not in ("", "0s"), str(eq_states))
 
         pvv.evaluate("window.__spoken=''; window.__speech.emit('에너지바우처 마감 언제야?')")
-        pvv.wait_for_timeout(350)
+        pvv.wait_for_timeout(800)
         vf_after = pvv.evaluate("({res: document.getElementById('vfResult').innerText, states: window.__vfStates || [], critState: document.getElementById('vfCritter').getAttribute('data-voice-state'), critCls: document.getElementById('vfCritter').className, spoken: window.__spoken})")
-        checks.check("v34-critter", "thinking→speaking→idle 상태 클래스 전환 — 말한 내용 결과 카드·읽어주기 후 조용히 idle",
-                     "12월 31일" in vf_after["res"] and "12월 31일" in vf_after["spoken"] and "listening" in vf_after["states"] and "thinking" in vf_after["states"] and "speaking" in vf_after["states"] and vf_after["critState"] == "idle" and "idle" in vf_after["critCls"] and set(vf_after["states"]) <= set(ALLOWED_STATES), str(vf_after)[:400])
+        checks.check("v34-critter", "thinking→speaking→listening 상태 클래스 전환 — 결과 카드·읽어주기 뒤 v3.4.1 연속 계약으로 250ms 뒤 자동 재듣기(구 1회전 idle 계약 갱신)",
+                     "12월 31일" in vf_after["res"] and "12월 31일" in vf_after["spoken"] and "listening" in vf_after["states"] and "thinking" in vf_after["states"] and "speaking" in vf_after["states"] and vf_after["critState"] == "listening" and "listening" in vf_after["critCls"] and set(vf_after["states"]) <= set(ALLOWED_STATES), str(vf_after)[:400])
 
         pvv.emulate_media(reduced_motion="reduce"); pvv.wait_for_timeout(120)
         pvv.evaluate("document.getElementById('voiceFull').setAttribute('data-voice-state', 'listening');")
@@ -3459,6 +3585,75 @@ def run_browser(checks, port, info, rules, knowledge):
         pvv.click("#vfDone"); pvv.wait_for_timeout(150)
         checks.check("v34-critter", "말하기 창·캐릭터 흐름 브라우저 오류 0건", len(v34_errs) == 0, str(v34_errs[:3]))
         ctx_v34.close()
+
+        # ---- B-2) v3.4.1 말하기 창 연속 티키타카: 답변 speak() 끝 → 250ms 자동 재듣기, [말하기 멈추기]/[닫기]까지 ----
+        ctx_v41 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_v41.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        ctx_v41.add_init_script(V331_SPEECH_INIT)
+        ctx_v41.add_init_script(V34_MO_INIT)
+        pv41 = ctx_v41.new_page()
+        v41_errs = []
+        pv41.on("pageerror", lambda e: v41_errs.append(str(e)))
+        pv41.on("console", lambda m: v41_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pv41.goto(base_url, wait_until="networkidle")
+        pv41.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pv41.wait_for_timeout(320)
+        pv41.click("#araDockVoice")
+        pv41.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
+        pv41.wait_for_timeout(260)
+        pv41.click("#vfToggle")
+        pv41.wait_for_timeout(200)
+        v41_t0 = pv41.evaluate("({started: window.__speech.started, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), toggle: document.getElementById('vfToggle').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), status: document.getElementById('vfStatus').textContent})")
+        checks.check("v341-voicefull-continuous", "말하기 창 [말하기 시작] → 세션 시작(listening)·버튼 '말하기 멈추기'·연속 상태 true", v41_t0["state"] == "listening" and v41_t0["cont"] and v41_t0["toggle"] == "말하기 멈추기" and v41_t0["crit"] == "listening" and "듣고 있어요" in v41_t0["status"] and v41_t0["started"] >= 1, str(v41_t0))
+
+        pv41.evaluate("window.__vfStates.length = 0; window.__vfStates.push('listening'); window.__spoken='';")
+        pv41.evaluate("window.__speech.emit('티키타카 하자')")
+        pv41.wait_for_timeout(900)
+        v41_t1 = pv41.evaluate("({result: document.getElementById('vfResult').innerText, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started, toggle: document.getElementById('vfToggle').textContent, pr: document.getElementById('vfToggle').getAttribute('aria-pressed'), status: document.getElementById('vfStatus').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), critCls: document.getElementById('vfCritter').className, states: (window.__vfStates || []).slice(), open: document.getElementById('voiceFull').getAttribute('data-open')})")
+        shot34(pv41, "v341-tikitaka-smalltalk.png")
+        checks.check("v341-voicefull-continuous", "1턴 '티키타카 하자' → 듣기→생각→말하기→250ms 자동 재듣기(listening)·따뜻한 대답+이어가는 질문·버튼 '말하기 멈추기' 유지",
+                     "티키타카 좋아요" in v41_t1["result"] and "오늘 컨디션은 어떠세요?" in v41_t1["result"] and "오늘 컨디션은 어떠세요?" in v41_t1["spoken"] and v41_t1["state"] == "listening" and v41_t1["cont"] and v41_t1["started"] > v41_t0["started"] and v41_t1["toggle"] == "말하기 멈추기" and v41_t1["pr"] == "true" and "듣고 있어요" in v41_t1["status"] and v41_t1["crit"] == "listening" and "listening" in v41_t1["critCls"] and has_seq(v41_t1["states"], ["listening", "thinking", "speaking"]) and ("thinking" in v41_t1["states"] and "speaking" in v41_t1["states"]) and v41_t1["open"] == "1" and set(v41_t1["states"]) <= set(ALLOWED_STATES),
+                     f"state={v41_t1['state']} cont={v41_t1['cont']} started={v41_t0['started']}->{v41_t1['started']} states={v41_t1['states']} status={v41_t1['status']} res={v41_t1['result'][:80]!r}")
+
+        pv41.evaluate("window.__spoken='';")
+        pv41.evaluate("window.__speech.emit('고마워')")
+        pv41.wait_for_timeout(900)
+        v41_t2 = pv41.evaluate("({result: document.getElementById('vfResult').innerText, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started, toggle: document.getElementById('vfToggle').textContent, status: document.getElementById('vfStatus').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state')})")
+        checks.check("v341-voicefull-continuous", "2턴 '고마워' → 자동 재듣기 상태에서 말만 하면 바로 이어 대답(무전기처럼 1턴 만에 멈추지 않음)",
+                     "별말씀을요" in v41_t2["result"] and "별말씀을요" in v41_t2["spoken"] and v41_t2["state"] == "listening" and v41_t2["cont"] and v41_t2["started"] > v41_t1["started"] and v41_t2["toggle"] == "말하기 멈추기" and "듣고 있어요" in v41_t2["status"] and v41_t2["crit"] == "listening",
+                     f"state={v41_t2['state']} started={v41_t1['started']}->{v41_t2['started']} res={v41_t2['result'][:60]!r}")
+
+        pv41.click("#vfToggle")
+        pv41.wait_for_timeout(220)
+        v41_stop = pv41.evaluate("({state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), toggle: document.getElementById('vfToggle').textContent, pr: document.getElementById('vfToggle').getAttribute('aria-pressed'), status: document.getElementById('vfStatus').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), started: window.__speech.started, open: document.getElementById('voiceFull').getAttribute('data-open')})")
+        checks.check("v341-voicefull-continuous", "[말하기 멈추기] → 연속 세션 종료·idle·버튼 '말하기 시작'·안내 문구", v41_stop["state"] == "idle" and v41_stop["cont"] is False and v41_stop["toggle"] == "말하기 시작" and v41_stop["pr"] == "false" and "멈췄" in v41_stop["status"] and v41_stop["crit"] == "idle" and v41_stop["open"] == "1", str(v41_stop))
+        pv41.wait_for_timeout(650)
+        v41_stop2 = pv41.evaluate("({started: window.__speech.started, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous()})")
+        checks.check("v341-voicefull-continuous", "멈춘 뒤 650ms 지켜도 자동 재듣기 0 — 사용자가 멈추면 정말 멈춤", v41_stop2["started"] == v41_stop["started"] and v41_stop2["state"] == "idle" and v41_stop2["cont"] is False, str(v41_stop2))
+
+        checks.check("v341-voicefull-continuous", "말하기 창 연속 티키타카 1·2턴 흐름 브라우저 오류 0건", len(v41_errs) == 0, str(v41_errs[:3]))
+
+        # ---- RED-34 (v3.4.1 말하기 창 TTS 먹통): 1.5초 무음 failsafe → 250ms 뒤 자동 재듣기 ----
+        pv41.click("#vfToggle")
+        pv41.wait_for_timeout(160)
+        pv41.evaluate("window.__cfg.noStart = true; window.__cfg.autoEnd = false; window.__spoken='';")
+        pre34 = pv41.evaluate("window.__speech.started")
+        pv41.evaluate("window.__speech.emit('에너지바우처 마감 언제야?')")
+        pv41.wait_for_timeout(420)
+        mid34 = pv41.evaluate("({state: KongCareCore.getController('ara-ai').getVfState(), status: document.getElementById('vfStatus').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state')})")
+        pv41.wait_for_timeout(2400)
+        red34 = pv41.evaluate("({state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started, spoken: window.__spoken, status: document.getElementById('vfStatus').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), result: document.getElementById('vfResult').innerText})")
+        checks.check("RED-34 (v3.4.1 말하기 창 TTS 먹통)", "RED-34: 말하기 창에서 TTS가 onstart/onend 없이 먹통이어도 1.5s 무음 failsafe → 250ms 뒤 자동 재듣기(listening)·연속 티키타카 유지(결함주입: failsafe 없으면 speaking에 갇힘)",
+                     mid34["state"] == "speaking" and "12월 31일" in red34["spoken"] and "12월 31일" in red34["result"] and red34["state"] == "listening" and red34["cont"] and red34["started"] > pre34 and "듣고 있어요" in red34["status"] and red34["crit"] == "listening",
+                     f"mid={mid34} red={red34['state']}/{red34['started']}/{red34['status']} pre={pre34} errs={v41_errs[:2]}")
+        pv41.evaluate("window.__cfg.noStart = false; window.__cfg.autoEnd = true;")
+        pv41.click("#vfDone")
+        pv41.wait_for_timeout(250)
+        v41_close = pv41.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), cont: KongCareCore.getController('ara-ai').isVfContinuous(), state: KongCareCore.getController('ara-ai').getVfState(), started: window.__speech.started})")
+        pv41.wait_for_timeout(450)
+        v41_close2 = pv41.evaluate("({started: window.__speech.started, open: document.getElementById('voiceFull').getAttribute('data-open')})")
+        checks.check("v341-voicefull-continuous", "[닫기] → 연속 세션 종료·창 닫힘·닫은 뒤 자동 재듣기 0", v41_close["open"] == "0" and v41_close["cont"] is False and v41_close["state"] == "idle" and v41_close2["started"] == v41_close["started"] and v41_close2["open"] == "0", f"close={v41_close} after={v41_close2}")
+        ctx_v41.close()
 
         # ---- C) 팔레트·국민연금 장애연금(1355) UI ----
         ctx_n = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")

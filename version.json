@@ -1,9 +1,9 @@
 {
-  "appVersion": "3.4.0",
-  "dataVersion": "2026.12.21.5",
-  "checkedAt": "2026-12-21",
-  "builtAt": "2026-12-21T23:30:00+09:00",
+  "appVersion": "3.4.1",
+  "dataVersion": "2026.12.22.1",
+  "checkedAt": "2026-12-22",
+  "builtAt": "2026-12-22T01:00:00+09:00",
   "installUrl": "https://kongcare.vercel.app/?install=1",
-  "swVersion": "kongcare-v3.4.0",
-  "notes": "v3.4.0 — 연속 티키타카 통화(단일 음성 상태기계 idle→listening→thinking→speaking→listening·stopRec(true)→200ms→speak→onend/무음 1.5s failsafe→250ms 재듣기·직전 문맥 lastTopic/lastIntent/lastTel/lastPlace·짧은 구어체 callReply), 심플·세련된 말하기 창(112px 원형 마이크·은은한 파동 링·본문 20px·대비 7:1+), 상태별 반응 캐릭터(까딱까딱), 국민연금 장애연금(1355) 카드·지식, [피클 비서에게 바로 부탁하기] 원터치(문구 복사→pickle://→1.2초 폴백 안내 시트), 은은한 청록·민트 인체공학 팔레트, 5대 실기 QA 게이트."
+  "swVersion": "kongcare-v3.4.1",
+  "notes": "v3.4.1 핫픽스 — ① 홈 화면 PWA 구버전 캐시 잔존 수리: sw.js v3.4.1(skipWaiting·activate에서 구 kongcare-* 캐시 삭제·clients.claim·KC_SW_UPDATED 알림), 앱은 controllerchange/알림 시 sessionStorage 1회 가드로 자동 새로고침해 홈 화면 앱과 브라우저 화면 통일. ② 일상 인사·수다·티키타카(smalltalk) 의도 추가 — 티키타카·티키톡·대화하자·수다·안녕·잘 지냈어·고마워·심심해·목소리 좋네·이름이 뭐야·넌 누구야·오늘 기분 어때·뭐해에 따뜻한 구어체 1~2문장+이어가는 질문. ③ 말하기 창(#voiceFull) 연속 티키타카 — 답변 speak() onend/무음 1.5s failsafe 뒤 250ms 자동 재듣기, [말하기 멈추기]/[닫기]까지 이어짐."
 }

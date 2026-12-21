@@ -1,4 +1,4 @@
-/* 콩케어 v3.4.0 — 아라(ARA-01) 로컬 복지 도우미 엔진
+/* 콩케어 v3.4.1 — 아라(ARA-01) 로컬 복지 도우미 엔진
  * - 신장·투석 환자 전용 AI 에이전트 '아라'. 이 기기 안의 규칙 + 사전지식(data/ara_knowledge.json + data/info.json)으로만 대답합니다.
  * - 외부 LLM·서버 호출 없음. 모르는 것은 지어내지 않고 목록/129를 안내합니다.
  * - 의료 진단·처방·약/수치/물 양 안내는 하지 않습니다(가드레일).
@@ -10,11 +10,13 @@
  * - v3.4.0: 연속 티키타카 통화 — 직전 대화 문맥 기억(lastTopic·lastIntent·lastTel·lastPlace)으로
  *   '거기 전화해 줘'·'방금 번호 뭐야?'·'그거 다시 말해 줘'·'거기 서류 뭐 필요해?'를 이어 잡고,
  *   통화에선 귀로 듣기 편한 1~2문장 짧은 구어체(callReply)로 답합니다. 국민연금 장애연금(1355) 지식 추가.
+ * - v3.4.1: 일상 인사·수다·티키타카(smalltalk) — '티키타카·수다·대화하자·안녕·잘 지냈어·고마워·심심해·목소리 좋네·
+ *   이름이 뭐야·넌 누구야·오늘 기분 어때·뭐해'에 따뜻한 구어체 1~2문장 + 이어가는 질문으로 "잘 모르는 내용" 벽을 없앱니다.
  */
 (function (root) {
   'use strict';
 
-  var VERSION = '3.4.0';
+  var VERSION = '3.4.1';
   var DAY_MS = 86400000;
 
   function compact(s) {
@@ -147,6 +149,42 @@
         try { return new RegExp(p, 'i'); } catch (e) { return null; }
       }).filter(Boolean);
     });
+    /* v3.4.1 일상 인사·수다·티키타카(smalltalk) — 따뜻한 구어체 1~2문장 + 이어가는 질문 */
+    var smalltalk = global.smalltalk || {};
+    var smalltalkPatterns = (smalltalk.patterns || []).map(function (p) {
+      try { return new RegExp(p, 'i'); } catch (e) { return null; }
+    }).filter(Boolean);
+    var smalltalkReplies = (smalltalk.replies || []).map(function (v) {
+      var re = null;
+      try { re = v && v.pattern ? new RegExp(v.pattern, 'i') : null; } catch (e) { re = null; }
+      return { re: re, v: v || {} };
+    });
+    function smalltalkVariant(c) {
+      for (var i = 0; i < smalltalkReplies.length; i++) {
+        if (smalltalkReplies[i].re && smalltalkReplies[i].re.test(c)) return smalltalkReplies[i].v;
+      }
+      return null;
+    }
+    function smalltalkChips(list) {
+      var chips = [];
+      (list || []).forEach(function (c) {
+        if (!c) return;
+        if (c.tel) chips.push(chipTel(c.label, c.tel));
+        else if (c.action) chips.push(chipAction(c.label, c.action, c.dest ? { dest: c.dest } : {}));
+        else if (c.text) chips.push({ label: c.label, kind: 'ask', text: c.text });
+      });
+      return chips;
+    }
+    function smalltalkResponse(c) {
+      var v = smalltalkVariant(c) || {};
+      var r = baseResponse('smalltalk', null);
+      r.title = v.title || smalltalk.title || '이야기해요';
+      r.subtitle = '';
+      r.paragraphs.push(v.reply || smalltalk.reply || '네, 편하게 말씀해 주세요. 오늘 기분은 어떠세요?');
+      if (v.callReply || smalltalk.callReply) r.callReply = v.callReply || smalltalk.callReply;
+      r.chips = smalltalkChips(v.chips || smalltalk.chips || []);
+      return r;
+    }
 
     function matchItem(text) {
       var c = compact(text);
@@ -794,6 +832,11 @@
           });
           return finish(mr);
         }
+      }
+
+      // 2.3) v3.4.1 일상 인사·수다·티키타카 — 따뜻한 구어체 1~2문장 + 이어가는 질문으로 대화를 잇습니다.
+      for (var st = 0; st < smalltalkPatterns.length; st++) {
+        if (smalltalkPatterns[st] && smalltalkPatterns[st].test(cq)) return finish(smalltalkResponse(cq));
       }
 
       // 2.4) v3.3.1 호칭·인사 — '아라야·아리야·알라·여보세요·누구야'는 반갑게 받고, 호칭 뒤 질문은 호칭만 걷어 냅니다.
