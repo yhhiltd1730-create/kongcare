@@ -1,9 +1,10 @@
-/* 콩케어 플러스 v3.6.1 — 무료 AI 대화 두뇌 클라이언트 + 개인정보 마스킹 + 익명 1KB 질문 패턴 큐
+/* 콩케어 플러스 v3.6.2 — 무료 AI 대화 두뇌 클라이언트 + 개인정보 마스킹 + 익명 1KB 질문 패턴 큐
  * ---------------------------------------------------------------------------
- * 의존성 0. 전부 기기 안에서 돌며, 기본은 꺼짐(kc.aiBrain.enabled=false)입니다.
+ * 의존성 0. 전부 기기 안에서 돌며, v3.6.2부터 기본은 켜짐(kc.aiBrain.enabled=true,
+ * 무료 Cloudflare Worker 주소가 기본 내장)입니다 — 어르신이 주소를 붙여 넣지 않아도 바로 대화합니다.
  *
  * ① KongCareAiBrain — Cloudflare Worker(worker/kongcare-ai-worker.js) 또는 집 PC 브릿지와 이야기합니다.
- *    - POST {baseUrl}/chat (없으면 /talk 호환) · AbortController timeoutMs(기본 2500ms) 하드 데드라인.
+ *    - POST {baseUrl}/chat (없으면 /talk 호환) · AbortController timeoutMs(기본 8000ms) 하드 데드라인.
  *    - 보내기 전에 이름·전화번호·주소·주민번호를 [이름]·[전화번호]·[주소]·[주민번호]로 가립니다(원문 전송 0).
  *    - 요청 본문은 UTF-8 1024바이트(≤1KB)를 넘지 않게 오래된 대화부터 줄입니다.
  *    - 받은 답은 sanitizeReply 로 한 번 더 검사합니다: 한국어만, 1~2문장 ≤90자(+ 짧은 되묻기 질문),
@@ -16,6 +17,11 @@
  * ③ KongCareShadowQueue — 로컬/브릿지에서 못 알아들은 질문을 '가린 패턴'으로만 localStorage(kc.shadowQueue)에
  *    모읍니다. 큐 전체·내보내기 패킷 모두 ≤1024바이트. 외부로 자동 전송하지 않습니다(검증된 백신 동기화용 구조만).
  *
+ * ⑤ v3.6.2 어르신 원터치 자동 연결(2026-12-22):
+ *    - 기본 Worker 주소 https://kongcare-ai.a45871730.workers.dev 를 기본 내장하고 enabled=true 로 시작합니다.
+ *      (공개 Worker 엔드포인트 URL만 내장 — API 키·비밀값은 클라이언트에 0, Cloudflare Worker 비밀값으로만 보관)
+ *    - 내 설정에서 언제든 끄거나 주소를 바꿀 수 있고, 119 응급 가드·의료 판단 거부·≤1KB PII 마스킹은 그대로 지킵니다.
+ *
  * ④ v3.6.1 실측 팁(@kimisag19 2026-12-22 10:00) 반영:
  *    - Gemini 는 `gemini-flash-lite-latest` 만 동작합니다(구버전 gemini-2.5-flash-lite·2.0-flash-lite 는 404). 기본 Worker 가 그 모델을 부릅니다.
  *    - 추론형 모델은 max_tokens=16 처럼 작으면 빈 문자열을 돌려주므로 Worker 는 넉넉한 maxOutputTokens·max_tokens(512)를 씁니다.
@@ -25,7 +31,9 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '3.6.1';
+  var VERSION = '3.6.2';
+  /* v3.6.2: 무료 AI 브릿지 기본 주소(공개 Worker 엔드포인트 · API 키 없음) — 첫 설치부터 자동 연결 */
+  var DEFAULT_BASE_URL = 'https://kongcare-ai.a45871730.workers.dev';
   /* v3.6.1: 따뜻한 한국어 1~2문장 ≤90자 + 짧은 되묻기 질문 (Gemini/NVIDIA/Mistral 실측 팁 반영) */
   var MAX_REPLY_CHARS = 90;
   var RECOMMENDED_GEMINI_MODEL = 'gemini-flash-lite-latest';
@@ -134,7 +142,7 @@
 
   /* ===== 요청 패킷 — 가린 질문 + 최근 대화(3턴=6메시지) + 문맥 힌트, UTF-8 ≤1024바이트 ===== */
   var DEFAULTS = {
-    baseUrl: '',
+    baseUrl: DEFAULT_BASE_URL,
     token: '',
     enabled: true,
     timeoutMs: 8000,
@@ -471,6 +479,7 @@
 
   root.KongCareAiBrain = {
     VERSION: VERSION,
+    DEFAULT_BASE_URL: DEFAULT_BASE_URL,
     DEFAULTS: DEFAULTS,
     MAX_REPLY_CHARS: MAX_REPLY_CHARS,
     RECOMMENDED_GEMINI_MODEL: RECOMMENDED_GEMINI_MODEL,

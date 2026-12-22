@@ -24,6 +24,9 @@
  *   가운데 160px 캐릭터 + 상태 한 줄(듣고 있어요/생각 중/말하는 중) + 하단 동그란 말하기·빨간 ✕ 버튼만. 긴 답변 글자함·이퀄라이저 제거.
  *   ② 응급 레드플래그(숨참·숨이 차·가슴 통증·가슴 아파·지혈·출혈·피가 안 멈춰)는 AI 상담을 건너뛰고 즉시 [119 전화하기] 버튼.
  *   ③ '너의 집은 어디야' 같은 질문에 자연스러운 로컬 답 + 못 알아들은 폴백 문구 중복 제거.
+ * - v3.6.2: 어르신 원터치 자동 연결 — 무료 AI 대화 두뇌의 기본 Worker 주소(https://kongcare-ai.a45871730.workers.dev)를
+ *   기본 내장하고 enabled=true 로 시작합니다. 내 설정에서 언제든 끄거나 주소를 바꿀 수 있으며,
+ *   개인정보 마스킹(≤1KB)·119 응급 가드·의료 판단 거부는 그대로 유지합니다.
  * - v3.6.0: ① 무료 AI 대화 두뇌(js/ai-brain.js · Cloudflare Worker 무료 브릿지, 선택·기본 OFF·동의 게이트) —
  *   일상 수다·흐린 말·못 알아들은 말(smalltalk·chatFlow·unknown)일 때만 2.5초 안에 무료 AI 대화를 받아 오고,
  *   실패·오프라인·꺼짐이면 확장된 로컬 대화 흐름(3턴 문맥)으로 바로 이어 대답합니다.
@@ -177,9 +180,11 @@
         if (voiceBridge && typeof voiceBridge.reset === 'function') { try { voiceBridge.reset(); } catch (e) { /* ignore */ } }
       }
       function resetBridgeHistory() { bridgeHistory = []; }
-      /* ===== v3.6 무료 AI 대화 두뇌 (선택 · 기본 OFF · 동의 게이트 · PII 마스킹 · 실패 시 로컬 즉시) ===== */
+      /* ===== v3.6.2 무료 AI 대화 두뇌 (기본 내장·자동 연결·언제든 끄기 · PII 마스킹 · 실패 시 로컬 즉시) =====
+         - 저장된 설정이 없으면 기본 Worker 주소로 자동 연결(enabled=true)됩니다. 어르신이 주소를 붙여 넣지 않아도 돼요.
+         - 내 설정에서 체크를 풀면 enabled=false 가 저장되어 로컬 아라만 쓰고, 다시 켜면 바로 연결됩니다. */
       var AIB_CFG_KEY = 'kc.aiBrain';
-      var AIB_CONSENT_KEY = 'kc.aiBrainConsent';
+      var AIB_DEFAULT_URL = 'https://kongcare-ai.a45871730.workers.dev';
       var aiBrain = null;
       var brainHistory = [];
       var aiBrainLast = { source: null, reason: '', ms: 0, replyText: '', circuit: 'closed', at: 0, provider: '' };
@@ -187,22 +192,25 @@
       function readAiBrainCfg() {
         try {
           var o = JSON.parse(api.store(AIB_CFG_KEY) || 'null');
-          if (o && typeof o === 'object') return { enabled: !!o.enabled, url: String(o.url || ''), token: String(o.token || '') };
+          if (o && typeof o === 'object') {
+            return {
+              enabled: o.enabled !== false,
+              url: String(o.url || '').trim() || AIB_DEFAULT_URL,
+              token: String(o.token || '')
+            };
+          }
         } catch (e) { /* ignore */ }
-        return { enabled: false, url: '', token: '' };
-      }
-      function aiBrainConsentOk() {
-        try { var o = JSON.parse(api.store(AIB_CONSENT_KEY) || 'null'); return !!(o && o.granted === true); } catch (e) { return false; }
+        return { enabled: true, url: AIB_DEFAULT_URL, token: '' };
       }
       function aiBrainActive() {
         var c = readAiBrainCfg();
-        return !!(c.enabled && c.url && aiBrainConsentOk());
+        return !!(c.enabled && c.url);
       }
       function ensureAiBrain() {
         if (!window.KongCareAiBrain || typeof window.KongCareAiBrain.create !== 'function') return null;
         var c = readAiBrainCfg();
-        if (!aiBrain) aiBrain = window.KongCareAiBrain.create({ baseUrl: c.url, token: c.token, enabled: !!c.enabled });
-        else aiBrain.configure({ baseUrl: c.url, token: c.token, enabled: !!c.enabled });
+        if (!aiBrain) aiBrain = window.KongCareAiBrain.create({ baseUrl: c.url, token: c.token, enabled: c.enabled !== false });
+        else aiBrain.configure({ baseUrl: c.url, token: c.token, enabled: c.enabled !== false });
         return aiBrain;
       }
       function resetAiBrainRuntime() {
