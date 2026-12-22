@@ -137,7 +137,7 @@
     baseUrl: '',
     token: '',
     enabled: true,
-    timeoutMs: 2500,
+    timeoutMs: 8000,
     maxChars: 512,
     historyTurns: 3,
     maxHistoryChars: 120,
@@ -355,7 +355,7 @@
 
     function health(timeoutMs) {
       if (!base()) return Promise.resolve(null);
-      return fetchTextWithTimeout(base() + '/health', { method: 'GET', headers: authHeaders({}) }, timeoutMs || 1500).then(function (resp) {
+      return fetchTextWithTimeout(base() + '/health', { method: 'GET', headers: authHeaders({}) }, timeoutMs || 4000).then(function (resp) {
         if (!resp.ok) return null;
         try { return JSON.parse(resp.text); } catch (e) { return null; }
       }).catch(function () { return null; });
