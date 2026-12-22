@@ -20,6 +20,10 @@
  *   "더 자세히 들려드릴까요?"·"번호 바로 눌러 드릴까요?"로 되묻고, "응/그래" 하면 다음 1~2문장을 이어 말합니다.
  *   ② 집 PC AI 두뇌 + 1.2배속 사람 목소리(Supertonic 3) 브리지(선택·기본 OFF) — 켰을 때만 1.5초 안에
  *   오디오·공감 응답을 받아 재생하고, 꺼짐·오프라인·타임아웃·실패 시 0ms 추가 지연 없이 로컬 아라로 안전 복귀합니다.
+ * - v3.6.1: ① 말하기 창(#voiceFull)을 피클식 보이스콜로 단순화 — 소프트 세이지 미스트 그라데이션(#E6F1EE→#E8F0F4),
+ *   가운데 160px 캐릭터 + 상태 한 줄(듣고 있어요/생각 중/말하는 중) + 하단 동그란 말하기·빨간 ✕ 버튼만. 긴 답변 글자함·이퀄라이저 제거.
+ *   ② 응급 레드플래그(숨참·숨이 차·가슴 통증·가슴 아파·지혈·출혈·피가 안 멈춰)는 AI 상담을 건너뛰고 즉시 [119 전화하기] 버튼.
+ *   ③ '너의 집은 어디야' 같은 질문에 자연스러운 로컬 답 + 못 알아들은 폴백 문구 중복 제거.
  * - v3.6.0: ① 무료 AI 대화 두뇌(js/ai-brain.js · Cloudflare Worker 무료 브릿지, 선택·기본 OFF·동의 게이트) —
  *   일상 수다·흐린 말·못 알아들은 말(smalltalk·chatFlow·unknown)일 때만 2.5초 안에 무료 AI 대화를 받아 오고,
  *   실패·오프라인·꺼짐이면 확장된 로컬 대화 흐름(3턴 문맥)으로 바로 이어 대답합니다.
@@ -71,6 +75,7 @@
       /* v3.3 말하기 전체화면 상태 · v3.4.1 연속 티키타카 세션 */
       var vfOpen = false, vfListening = false, vfRec = null, vfLastQuery = '';
       var vfContinuous = false, vfRestartTimer = null, vfSpeakFailsafe = null, vfSpeakStartFailsafe = null;
+      var vfEmergencyHold = false; /* v3.6.1: 응급 119 안내 뒤에는 자동 재듣기를 멈추고 119 버튼에 집중 */
       var vfQuickEndCount = 0, vfQuickEndWindowStart = 0, vfStartedAt = 0;
       /* ===== v3.4 단일 음성 상태기계 + 직전 대화 문맥 기억 =====
          상태는 오직 idle → listening → thinking → speaking → listening (통화 종료 시 idle). */
@@ -110,6 +115,12 @@
         if (crit) { crit.setAttribute('data-voice-state', next); crit.setAttribute('class', 'vf-critter kc-critter ' + next); }
         var layer = document.getElementById('voiceFull');
         if (layer) layer.setAttribute('data-voice-state', next);
+        /* v3.6.1: 상태 한 줄만 짧게 — 듣고 있어요 / 생각 중 / 말하는 중 */
+        if (vfOpen) {
+          if (next === 'listening') setVfStatus('듣고 있어요');
+          else if (next === 'thinking') setVfStatus('생각 중');
+          else if (next === 'speaking') setVfStatus('말하는 중');
+        }
       }
       function callReplyText(resp) {
         if (!resp) return '';
@@ -258,9 +269,8 @@
         });
       }
       function appendBrainVfText(text) {
-        var box = document.getElementById('vfResult'); if (!box || !text) return;
-        box.appendChild(api.el('p', { class: 'vf-res-bridge', text: '✨ 무료 AI 두뇌: ' + text }));
-        if (box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
+        /* v3.6.1: 긴 글자함 없음 — 무료 AI 답은 목소리(speakVf)로만 말합니다. */
+        return text;
       }
       function stopBridgeAudio() {
         try {
@@ -296,9 +306,8 @@
         } catch (e) { fin(false); }
       }
       function showBridgeVfText(text) {
-        var box = document.getElementById('vfResult'); if (!box || !text) return;
-        box.appendChild(api.el('p', { class: 'vf-res-bridge', text: '🏠 집 PC 아라 · Supertonic 3 사람 목소리: ' + text }));
-        if (box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
+        /* v3.6.1: 긴 글자함 없음 — 집 PC 아라 답은 사람 목소리 오디오로만 들려줍니다. */
+        return text;
       }
       function vfAfterSpeech() {
         setVfState('idle');
@@ -704,7 +713,7 @@
           var ms = (st && st.moneySub) || 'medical';
           return { medical: '의료비 혜택', living: '생활비·연금', calc: '내 지원금 계산기' }[ms] || '돈·복지';
         }
-        if (tab === 'go') return '콜·외출';
+        if (tab === 'go') return '차 부르기·외출';
         if (tab === 'settings' || tab === 'app') return '내 설정';
         if (tab === 'family') return '가족·보호자 모드';
         return '오늘';
@@ -964,8 +973,6 @@
       function vfEl(id) { return document.getElementById(id); }
       function setVfStatus(t) { var s = vfEl('vfStatus'); if (s) s.textContent = t; }
       function setVfBig(listening) {
-        var eq = vfEl('vfEq');
-        if (eq) eq.classList.toggle('listening', !!listening);
         var tg = vfEl('vfToggle');
         if (tg) {
           var lab = listening ? '말하기 멈추기' : '말하기 시작';
@@ -977,7 +984,6 @@
           if (lsp) lsp.textContent = lab;
         }
       }
-      function setVfPrompt(text) { var h = vfEl('vfHeard'); if (h) h.textContent = text || ''; }
       function vfSessionActive() { return !!(vfOpen && vfContinuous); }
       function syncVfButton() { setVfBig(vfSessionActive()); }
       function clearVfTimers() {
@@ -1029,13 +1035,13 @@
         layer.setAttribute('data-open', '1'); layer.setAttribute('aria-hidden', 'false');
         document.body.classList.add('vf-open');
         try { if (!(history.state && history.state.kcVoiceFull)) history.pushState({ kcVoiceFull: true }, ''); } catch (e) { /* ignore */ }
-        var res = vfEl('vfResult'); if (res) { res.hidden = true; api.clearNode(res); }
-        setVfPrompt('');
+        hideVfEmergency();
+        hideVfConfirm();
         setVfStatus('아래 버튼을 누르고 말씀해 주세요');
         setVfBig(false);
         vfState = '';
         setVfState('idle');
-        var b = vfEl('vfClose'); if (b) { try { b.focus(); } catch (e) { /* ignore */ } }
+        var b = vfEl('vfToggle'); if (b) { try { b.focus(); } catch (e) { /* ignore */ } }
       }
       function closeVoiceFull(skipHistory) {
         if (!vfOpen) return;
@@ -1075,6 +1081,7 @@
       /* 실제 인식 1회 시작 — 결과가 오면 thinking → showVfResult → speakVf → (onend/failsafe) → 250ms → 다시 여기로 */
       function startVfListening() {
         if (!vfOpen || !vfContinuous) return false;
+        vfEmergencyHold = false;
         if (vfListening || vfRec) return false;
         if (!voiceSupported()) {
           vfContinuous = false; syncVfButton(); setVfState('idle');
@@ -1092,7 +1099,7 @@
           vfRec = rec; vfListening = true; vfStartedAt = Date.now();
           syncVfButton();
           setVfState('listening');
-          setVfStatus('듣고 있어요… 하고 싶은 말을 해 주세요');
+          setVfStatus('듣고 있어요');
           rec.onresult = function (ev) {
             if (vfRec !== rec) return;
             var text = '';
@@ -1100,7 +1107,6 @@
               for (var i = 0; i < ev.results.length; i++) text += ev.results[i][0].transcript;
             } catch (e) { text = ''; }
             text = String(text || '').replace(/\s+/g, ' ').trim();
-            setVfPrompt(text);
             var last = null;
             try { last = ev.results[ev.results.length - 1]; } catch (e) { last = null; }
             if (last && last.isFinal) {
@@ -1174,6 +1180,12 @@
           return;
         }
         vfLastQuery = q;
+        /* v3.6.1 응급 레드플래그(숨참·가슴 통증·지혈·출혈·피가 안 멈춰) — AI 상담을 건너뛰고 즉시 119 버튼을 띄웁니다. */
+        if (isEmergencyRedFlag(q)) {
+          setVfState('thinking');
+          showVfResult({ intent: 'emergency', emergency: true, paragraphs: [VF_EMERGENCY_SPEECH], callReply: VF_EMERGENCY_SPEECH, chips: [] }, q);
+          return;
+        }
         if (!engine) initEngine();
         if (!engine) {
           setVfStatus('아라를 준비하고 있어요. 잠시 뒤 다시 해 주세요.');
@@ -1187,13 +1199,13 @@
         localizeResp(resp);
         if (resp.itemId) { lastItemId = resp.itemId; callCtx.lastItemId = resp.itemId; }
         if (typeof api.emit === 'function') api.emit('ara:opened', { itemId: resp.itemId || null, consent: resp.consent || null });
-        setVfStatus('알아들었어요');
         showVfResult(resp, q);
       }
       function speakVf(text) {
         var synth = getSynth();
         if (!synth || typeof window.SpeechSynthesisUtterance !== 'function' || !text) {
           setVfState('idle');
+          if (vfEmergencyHold && vfOpen) { vfContinuous = false; setVfStatus('지금 바로 119에 전화해 주세요'); syncVfButton(); return; }
           if (vfContinuous && vfOpen) scheduleVfListen(250); else syncVfButton();
           return;
         }
@@ -1214,6 +1226,8 @@
             if (vfSpeakStartFailsafe) { clearTimeout(vfSpeakStartFailsafe); vfSpeakStartFailsafe = null; }
             if (mySeq !== speakSeq) return;
             setVfState('idle');
+            /* v3.6.1: 응급 119 안내 뒤에는 119 버튼에 집중하도록 자동 재듣기를 멈추고 안내 문구를 유지합니다. */
+            if (vfEmergencyHold && vfOpen) { vfContinuous = false; setVfStatus('지금 바로 119에 전화해 주세요'); syncVfButton(); return; }
             /* v3.4.1: 답변 speak()가 끝나면(onend 또는 failsafe) idle로 죽지 않고 250ms 뒤 자동 재듣기 */
             if (vfContinuous && vfOpen) scheduleVfListen(250); else syncVfButton();
           };
@@ -1230,19 +1244,57 @@
           }, 80);
         } catch (e) {
           setVfState('idle');
+          if (vfEmergencyHold && vfOpen) { vfContinuous = false; setVfStatus('지금 바로 119에 전화해 주세요'); syncVfButton(); return; }
           if (vfContinuous && vfOpen) scheduleVfListen(250); else syncVfButton();
         }
       }
+      /* ===== v3.6.1 응급 119 즉시 카드 + 확인 1탭 박스 (긴 답변 글자함 vfResult 대체) =====
+         - 응급 레드플래그: 숨참·숨이 차·가슴 통증·가슴 아파·지혈·출혈·피가 안 멈춰. AI 상담을 건너뛰고 119 버튼을 바로 띄웁니다.
+           (안내 문구는 투석실 의료진 검수를 권장합니다.) */
+      var VF_EMERGENCY_SPEECH = '지금 바로 119에 전화하세요. 숨이 차거나 가슴이 아프고 피가 멈추지 않으면 혼자 계시지 말고 바로 119에 전화해 주세요.';
+      var EMERGENCY_REDFLAG_RE = /(숨이?\s*참|숨이\s*차|숨\s*차|가슴\s*(이\s*)?(통증|아[파프])|지혈|출혈|피가?\s*(?:안|못)\s*(?:멈|멎)|쓰러[졌지]|의식이?\s*없|호흡\s*곤란)/;
+      function isEmergencyRedFlag(text) {
+        var q = String(text == null ? '' : text);
+        if (EMERGENCY_REDFLAG_RE.test(q)) return true;
+        return !!(window.KongCareAra && typeof window.KongCareAra.isEmergencyText === 'function' && window.KongCareAra.isEmergencyText(q));
+      }
+      function hideVfConfirm() {
+        var box = vfEl('vfConfirmBox');
+        if (box) { box.hidden = true; api.clearNode(box); }
+      }
+      function hideVfEmergency() {
+        var box = vfEl('vfEmergency');
+        if (box) box.hidden = true;
+        vfEmergencyHold = false;
+      }
+      function showVfEmergency() {
+        hideVfConfirm();
+        var box = vfEl('vfEmergency');
+        if (box) box.hidden = false;
+        var call = vfEl('vfEmergencyCall');
+        if (call) call.setAttribute('href', 'tel:119');
+        setVfStatus('지금 바로 119에 전화해 주세요');
+      }
       function showVfResult(resp, q) {
-        var box = vfEl('vfResult'); if (!box) return;
-        api.clearNode(box);
-        box.hidden = false;
-        if (resp.title) box.appendChild(api.el('h3', { class: 'vf-res-title', text: resp.title }));
-        (resp.paragraphs || []).forEach(function (p) { if (p) box.appendChild(api.el('p', { class: 'vf-res-p', text: p })); });
-        if (resp.money) box.appendChild(api.el('p', { class: 'vf-res-p', text: '받는 금액: ' + resp.money }));
-        if (resp.where) box.appendChild(api.el('p', { class: 'vf-res-p', text: '어디서: ' + resp.where }));
-        (resp.bullets || []).slice(0, 5).forEach(function (b) { if (b) box.appendChild(api.el('p', { class: 'vf-res-li', text: '• ' + b })); });
-        if (resp.warm) box.appendChild(api.el('p', { class: 'vf-res-warm', text: VF_WARM_LINE }));
+        var q2 = String(q || '');
+        var emergency = !!(resp && resp.emergency) || isEmergencyRedFlag(q2);
+        if (emergency) {
+          showVfEmergency();
+          vfEmergencyHold = true;
+          vfContinuous = false;
+          syncVfButton();
+          var emText = (resp && resp.paragraphs && resp.paragraphs[0]) ? resp.paragraphs[0] : VF_EMERGENCY_SPEECH;
+          try {
+            voiceTurn(q2, { intent: 'emergency', emergency: true, callReply: emText, paragraphs: [emText] }, 'vf', vfAfterSpeech);
+          } catch (e) {
+            setVfState('idle');
+            if (vfContinuous && vfOpen) scheduleVfListen(250);
+          }
+          return;
+        }
+        hideVfEmergency();
+        hideVfConfirm();
+        var box = vfEl('vfConfirmBox');
         var telChip = null, taxiChip = null, homeChip = null;
         (resp.chips || []).forEach(function (c) {
           if (!c) return;
@@ -1250,50 +1302,43 @@
           if (c.kind === 'action' && c.action === 'open-taxi' && !taxiChip) taxiChip = c;
           if (c.kind === 'action' && c.action === 'go-home' && !homeChip) homeChip = c;
         });
-        var confirmTip = api.el('p', { class: 'vf-hint', text: '조회와 기록은 바로 보여 드렸어요. 전화·호출·보내시려면 아래 확인 버튼을 한 번만 눌러 주세요.' });
-        if (resp.consent) {
-          box.appendChild(confirmTip);
-          var b1 = api.el('button', { type: 'button', class: 'btn vf-confirm', id: 'vfConfirm', text: '네, 보낼게요' });
-          b1.addEventListener('click', function () {
-            closeVoiceFull(true);
-            if (!araOpen) open(null);
-            send(q);
-          });
-          box.appendChild(b1);
-        } else if (telChip) {
-          box.appendChild(confirmTip);
-          box.appendChild(api.el('a', { class: 'btn vf-confirm', id: 'vfConfirm', href: 'tel:' + String(telChip.tel).replace(/[^0-9+]/g, '') }, ['네, ' + telChip.label + ' 전화할게요']));
-        } else if (homeChip) {
-          box.appendChild(confirmTip);
-          var b2 = api.el('button', { type: 'button', class: 'btn vf-confirm', id: 'vfConfirm', text: '네, 집에 가자 준비할게요' });
-          b2.addEventListener('click', function () { closeVoiceFull(true); close(); api.openTaxiHome(); });
-          box.appendChild(b2);
-        } else if (taxiChip) {
-          box.appendChild(confirmTip);
-          var b3 = api.el('button', { type: 'button', class: 'btn vf-confirm', id: 'vfConfirm', text: '네, 콜택시 준비할게요' });
-          b3.addEventListener('click', function () { closeVoiceFull(true); close(); api.openTaxiDest(taxiChip.dest || {}); });
-          box.appendChild(b3);
-        } else {
-          try {
-            /* v3.5: 카드 본문 전체가 아니라 1~2문장(≤90자) 짧은 되묻기만 말합니다 — 브리지 ON이면 집 PC 목소리·응답.
-               화면에도 '무슨 말을 하는지' 짧은 한 줄을 같이 보여 줍니다. */
-            var sayLine = callReplyText(resp);
-            if (sayLine) {
-              var sayNode = api.el('p', { class: 'vf-res-say', text: '🗣 ' + sayLine });
-              if (box.firstChild) box.insertBefore(sayNode, box.firstChild); else box.appendChild(sayNode);
-            }
-            voiceTurn(q, resp, 'vf', vfAfterSpeech);
-          } catch (e) {
-            setVfState('idle');
-            if (vfContinuous && vfOpen) scheduleVfListen(250);
+        if ((resp.consent || telChip || homeChip || taxiChip) && box) {
+          /* 호출·발신·전송은 자동 실행 0 — 한 줄 안내 + 확인 버튼 1탭만 보여 줍니다. */
+          box.hidden = false;
+          var sayLine = callReplyText(resp);
+          if (sayLine) box.appendChild(api.el('p', { class: 'vf-res-say', text: sayLine }));
+          box.appendChild(api.el('p', { class: 'vf-hint', text: '조회와 기록은 바로 보여 드렸어요. 전화·호출·보내시려면 아래 확인 버튼을 한 번만 눌러 주세요.' }));
+          if (resp.consent) {
+            var b1 = api.el('button', { type: 'button', class: 'btn vf-confirm', id: 'vfConfirm', text: '네, 보낼게요' });
+            b1.addEventListener('click', function () {
+              closeVoiceFull(true);
+              if (!araOpen) open(null);
+              send(q);
+            });
+            box.appendChild(b1);
+          } else if (telChip) {
+            box.appendChild(api.el('a', { class: 'btn vf-confirm', id: 'vfConfirm', href: 'tel:' + String(telChip.tel).replace(/[^0-9+]/g, '') }, ['네, ' + telChip.label + ' 전화할게요']));
+          } else if (homeChip) {
+            var b2 = api.el('button', { type: 'button', class: 'btn vf-confirm', id: 'vfConfirm', text: '네, 집에 가자 준비할게요' });
+            b2.addEventListener('click', function () { closeVoiceFull(true); close(); api.openTaxiHome(); });
+            box.appendChild(b2);
+          } else if (taxiChip) {
+            var b3 = api.el('button', { type: 'button', class: 'btn vf-confirm', id: 'vfConfirm', text: '네, 콜택시 준비할게요' });
+            b3.addEventListener('click', function () { closeVoiceFull(true); close(); api.openTaxiDest(taxiChip.dest || {}); });
+            box.appendChild(b3);
           }
-        }
-        if (resp.consent || telChip || homeChip || taxiChip) {
           setVfState('idle');
-          /* v3.4.1: 확인 버튼을 보여 준 뒤에도 말하기 창은 끊기지 않고 다시 듣기로 돌아갑니다 */
+          /* 확인 버튼을 보여 준 뒤에도 말하기 창은 끊기지 않고 다시 듣기로 돌아갑니다 */
+          if (vfContinuous && vfOpen) scheduleVfListen(250);
+          return;
+        }
+        /* 일반 안내는 긴 글자함 없이 목소리로만 1~2문장(≤90자) 말합니다 — 브리지 ON이면 집 PC 목소리·응답. */
+        try {
+          voiceTurn(q, resp, 'vf', vfAfterSpeech);
+        } catch (e) {
+          setVfState('idle');
           if (vfContinuous && vfOpen) scheduleVfListen(250);
         }
-        if (box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
       }
 
       function onVoiceButton() {
@@ -1363,6 +1408,20 @@
           return;
         }
         scrollLog();
+      }
+
+      /* v3.6.1 응급 119 즉시 카드 — 숨참·가슴 통증·지혈 안 되는 출혈 등 위험 신호가 들어오면 AI 상담 대신 바로 119 버튼을 띄웁니다.
+         (안내 문구는 투석실 의료진 검수를 권장합니다.) */
+      function appendEmergencyCard(resp) {
+        var text = (resp && resp.paragraphs && resp.paragraphs[0]) ? resp.paragraphs[0] : '지금 바로 119에 전화하거나 응급실로 가세요. 혼자 계시면 문을 열어 두고 기다리세요.';
+        var card = api.el('div', { class: 'ara-emerg-card', attrs: { role: 'alert' } });
+        card.appendChild(api.el('p', { class: 'ara-emerg-title', text: '지금 바로 119에 전화해 주세요' }));
+        card.appendChild(api.el('p', { class: 'ara-emerg-text', text: text }));
+        card.appendChild(api.el('a', { class: 'ara-emerg-call', attrs: { href: 'tel:119' } }, ['119 전화하기']));
+        var msg = api.el('div', { class: 'ara-msg emergency' }, [card]);
+        var log = $('#araLog');
+        if (log) { log.appendChild(msg); scrollLog(); }
+        return msg;
       }
 
       /* ===== 1방 큰 동의 창 — 큰 글씨·고대비, [네, 허락할게요] 1클릭으로만 실행 ===== */
@@ -1504,6 +1563,7 @@
         if (resp.intent === 'unknown' && !(opts && opts.viaVoice)) enqueueShadow(q, 'local'); /* 음성은 voiceTurn 이 폴백일 때만 적재 */
         appendUserBubble(q);
         appendAraBubble(resp);
+        if (resp.emergency) appendEmergencyCard(resp); /* v3.6.1: 응급 레드플래그 → AI 상담 대신 즉시 119 버튼 */
         setChips(resp.chips || []);
         if (typeof api.emit === 'function') {
           api.emit('ara:opened', { itemId: resp.itemId || null, consent: resp.consent || null });
@@ -1631,7 +1691,6 @@
       /* v3.3 말하기 전체화면 버튼 */
       onEl('#vfToggle', 'click', startVfVoice);
       onEl('#vfDone', 'click', function () { closeVoiceFull(); });
-      onEl('#vfClose', 'click', function () { closeVoiceFull(); });
       window.addEventListener('popstate', function () { if (vfOpen) closeVoiceFull(true); });
       document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;

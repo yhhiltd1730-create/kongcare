@@ -1,4 +1,4 @@
-/* 콩케어 플러스 v3.6.0 — 무료 AI 대화 두뇌 클라이언트 + 개인정보 마스킹 + 익명 1KB 질문 패턴 큐
+/* 콩케어 플러스 v3.6.1 — 무료 AI 대화 두뇌 클라이언트 + 개인정보 마스킹 + 익명 1KB 질문 패턴 큐
  * ---------------------------------------------------------------------------
  * 의존성 0. 전부 기기 안에서 돌며, 기본은 꺼짐(kc.aiBrain.enabled=false)입니다.
  *
@@ -6,7 +6,7 @@
  *    - POST {baseUrl}/chat (없으면 /talk 호환) · AbortController timeoutMs(기본 2500ms) 하드 데드라인.
  *    - 보내기 전에 이름·전화번호·주소·주민번호를 [이름]·[전화번호]·[주소]·[주민번호]로 가립니다(원문 전송 0).
  *    - 요청 본문은 UTF-8 1024바이트(≤1KB)를 넘지 않게 오래된 대화부터 줄입니다.
- *    - 받은 답은 sanitizeReply 로 한 번 더 검사합니다: 한국어만, 1~2문장 ≤120자,
+ *    - 받은 답은 sanitizeReply 로 한 번 더 검사합니다: 한국어만, 1~2문장 ≤90자(+ 짧은 되묻기 질문),
  *      진단·처방·약 용량·투석량 조절 문구는 병원 안내로 바꿔 말하고, 응급은 119 안내.
  *    - 꺼짐·오프라인·타임아웃·HTTP 오류·서킷 열림이면 절대 reject 없이 source:'local' 로 돌려줍니다.
  *    - 연속 failThreshold(3)회 실패 시 cooldownMs(60초) 동안 회로를 열어 불필요한 대기를 없앱니다.
@@ -15,12 +15,21 @@
  *
  * ③ KongCareShadowQueue — 로컬/브릿지에서 못 알아들은 질문을 '가린 패턴'으로만 localStorage(kc.shadowQueue)에
  *    모읍니다. 큐 전체·내보내기 패킷 모두 ≤1024바이트. 외부로 자동 전송하지 않습니다(검증된 백신 동기화용 구조만).
+ *
+ * ④ v3.6.1 실측 팁(@kimisag19 2026-12-22 10:00) 반영:
+ *    - Gemini 는 `gemini-flash-lite-latest` 만 동작합니다(구버전 gemini-2.5-flash-lite·2.0-flash-lite 는 404). 기본 Worker 가 그 모델을 부릅니다.
+ *    - 추론형 모델은 max_tokens=16 처럼 작으면 빈 문자열을 돌려주므로 Worker 는 넉넉한 maxOutputTokens·max_tokens(512)를 씁니다.
+ *    - 응급 레드플래그(숨참·가슴 통증·지혈·출혈·피가 안 멈춰)는 AI 답변에서도 119 안내로 바꿔 말합니다.
+
  */
 (function (root) {
   'use strict';
 
-  var VERSION = '3.6.0';
-  var MAX_REPLY_CHARS = 120;
+  var VERSION = '3.6.1';
+  /* v3.6.1: 따뜻한 한국어 1~2문장 ≤90자 + 짧은 되묻기 질문 (Gemini/NVIDIA/Mistral 실측 팁 반영) */
+  var MAX_REPLY_CHARS = 90;
+  var RECOMMENDED_GEMINI_MODEL = 'gemini-flash-lite-latest';
+  var WORKER_MAX_OUTPUT_TOKENS = 512;
   var SHADOW_MAX_BYTES = 1024;
   var SHADOW_LS_KEY = 'kc.shadowQueue';
   var SHADOW_MAX_PATTERN = 80;
@@ -28,7 +37,8 @@
   var SAFE_MEDICAL_REPLY = '그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요.';
   var SAFE_EMERGENCY_REPLY = '지금 바로 119에 전화하세요. 혼자 계시면 문을 열어 두고 기다려 주세요.';
   var FORBIDDEN_RE = /(복용량|용량|투석\s*(량|시간|횟수|주기)|약.{0,6}(늘|줄|끊|바꾸|중단)|투석.{0,6}(늘|줄|바꾸|중단|건너)|진단\s*(해|을|은|이|내)|처방\s*(해|을|은|내)|몇\s*(정|알)\s*(먹|복용)|물.{0,6}(얼마나|몇\s*(리터|잔))|수치.{0,6}(괜찮|위험|정상))/;
-  var EMERGENCY_RE = /숨이\s*차|숨차|가슴이\s*아|가슴\s*통증|쓰러졌|의식이\s*없|호흡곤란/;
+  /* v3.6.1 응급 레드플래그 — 숨참·숨이 차·가슴 통증·가슴 아파·지혈·출혈·피가 안 멈춰 (+ 쓰러짐·의식 없음·호흡곤란) */
+  var EMERGENCY_RE = /숨이?\s*참|숨이\s*차|숨\s*차|가슴\s*(이\s*)?(통증|아[파프])|지혈|출혈|피가?\s*(?:안|못)\s*(?:멈|멎)|쓰러[졌지]|의식이?\s*없|호흡\s*곤란/;
 
   function byteLen(s) {
     var str = String(s == null ? '' : s);
@@ -461,6 +471,9 @@
     VERSION: VERSION,
     DEFAULTS: DEFAULTS,
     MAX_REPLY_CHARS: MAX_REPLY_CHARS,
+    RECOMMENDED_GEMINI_MODEL: RECOMMENDED_GEMINI_MODEL,
+    WORKER_MAX_OUTPUT_TOKENS: WORKER_MAX_OUTPUT_TOKENS,
+    isEmergencyText: function (t) { return EMERGENCY_RE.test(String(t == null ? '' : t)); },
     SAFE_MEDICAL_REPLY: SAFE_MEDICAL_REPLY,
     SAFE_EMERGENCY_REPLY: SAFE_EMERGENCY_REPLY,
     create: create,

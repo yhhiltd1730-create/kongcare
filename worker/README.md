@@ -24,7 +24,7 @@ wrangler secret put BRIDGE_TOKEN       # 선택: 앱 설정의 '브리지 토큰
 | 이름 | 기본값 | 뜻 |
 |---|---|---|
 | `PROVIDER_ORDER` | `gemini,nvidia,mistral` | 무료 AI를 시도할 순서 |
-| `GEMINI_MODEL` | `gemini-flash-lite-latest` | Gemini 무료 모델 |
+| `GEMINI_MODEL` | `gemini-flash-lite-latest` | Gemini 무료 모델 — 구버전(`gemini-2.5-flash-lite`, `gemini-2.0-flash-lite`)은 404라 자동으로 `latest`로 바꿔 부릅니다 |
 | `NVIDIA_MODEL` | `poolside/laguna-xs-2.1` | NVIDIA NIM 무료 모델 |
 | `MISTRAL_MODEL` | `mistral-small-latest` | Mistral 무료 모델 |
 | `BRIDGE_TOKEN` | (없음) | 설정하면 `Authorization: Bearer <토큰>` 필수 |
@@ -35,11 +35,12 @@ wrangler secret put BRIDGE_TOKEN       # 선택: 앱 설정의 '브리지 토큰
 
 - `GET /health` → `{ ok, name, version, providers, maxChars, masked }`
 - `POST /chat` ← `{ text, history:[{role,content}], context:{lastTopic,lastIntent} }` (요청 본문 **≤1024바이트**)
-- → `{ ok:true, reply, provider, model, ms, safety }` (reply ≤120자, 1~2문장, 한국어)
+- → `{ ok:true, reply, provider, model, ms, safety }` (reply ≤90자, 1~2문장, 한국어 + 짧은 되묻기)
 
 ## 안전
 
 - 받은 요청은 **저장·로깅하지 않습니다**(stateless).
 - 클라이언트가 이름·전화번호·주소·주민번호를 `[이름]`·`[전화번호]`·`[주소]`·`[주민번호]`로 가린 뒤 보내고, 워커에서도 한 번 더 가립니다.
 - 진단·처방·약 용량·투석량/시간/횟수 조절·수치 판정 질문은 상류 AI를 부르지 않고 `"그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요."`로 답합니다.
-- 응급 증상은 `"지금 바로 119에 전화하세요."`로 답합니다.
+- 응급 증상(`숨참`·`숨이 차`·`가슴 통증`·`가슴 아파`·`지혈`·`출혈`·`피가 안 멈춰`)은 `"지금 바로 119에 전화하세요."`로 답합니다. (안내 문구는 투석실 의료진 검수 권장)
+- 상류 모델 공통 `max_tokens`/`maxOutputTokens` = **512** — 추론형 모델이 `max_tokens=16`에서 빈 문자열을 돌려주는 실측 팁(@kimisag19 2026-12-22 10:00) 반영.

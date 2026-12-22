@@ -1,4 +1,4 @@
-/* 콩케어 v3.6.0 — 아라(ARA-01) 로컬 복지 도우미 엔진 + 대화 흐름 엔진
+/* 콩케어 v3.6.1 — 아라(ARA-01) 로컬 복지 도우미 엔진 + 대화 흐름 엔진
  * - 신장·투석 환자 전용 AI 에이전트 '아라'. 이 기기 안의 규칙 + 사전지식(data/ara_knowledge.json + data/info.json)으로만 대답합니다.
  * - 외부 LLM·서버 호출 없음. 모르는 것은 지어내지 않고 목록/129를 안내합니다.
  * - 의료 진단·처방·약/수치/물 양 안내는 하지 않습니다(가드레일).
@@ -16,6 +16,9 @@
  *   무조건 1~2문장(≤90자) 핵심만 따뜻한 구어체로 먼저 말하고 자연스럽게 되묻습니다
  *   ("더 자세히 들려드릴까요?", "번호 바로 눌러 드릴까요?"). 사용자가 "응/그래" 하면 남은 본문을
  *   다음 1~2문장으로 이어 말합니다.
+ * - v3.6.1: ① '너의 집은 어디야'·'집은 어디야'·'어디 살아' 질문에 자연스러운 로컬 답(휴대폰 안에 살고 있어요).
+ *   ② 못 알아들은 폴백 문구 중복 제거(제목·본문·통화용 문장이 서로 다른 말을 하도록 정리).
+ *   ③ 응급 레드플래그(숨참·숨이 차·가슴 통증·가슴 아파·지혈·출혈·피가 안 멈춰)를 1순위로 잡아 119 응급 안내.
  * - v3.6.0: 일상 대화 흐름(chatFlow) + 대화 직전 3턴 기억(recentTurns) —
  *   '그러면…'·'글쎄'·'응'·'고마워'·'힘드네' 같은 말꼬리·흐린 말, 일상 안부, 투석 전후 컨디션,
  *   여수 병원·일자리·콜택시 맥락을 직전 3턴 문맥으로 따뜻하게 받아칩니다(≤120자 1~2문장 + 되묻기).
@@ -27,7 +30,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '3.6.0';
+  var VERSION = '3.6.1';
   var DAY_MS = 86400000;
 
   function compact(s) {
@@ -63,6 +66,8 @@
      무조건 1~2문장(≤90자) 핵심만 따뜻한 구어체로 먼저 말하고 자연스럽게 되묻습니다
      ("더 자세히 들려드릴까요?", "번호 바로 눌러 드릴까요?").
      사용자가 "응/그래" 하고 답하면 남은 본문을 다음 1~2문장으로 이어서 말합니다. */
+  /* v3.6.1 응급 레드플래그 — 숨참·숨이 차·가슴 통증·가슴 아파·지혈·출혈·피가 안 멈춰 (문구는 투석실 의료진 검수 권장) */
+  var EMERGENCY_TEXT_RE = /(숨이?\s*참|숨이\s*차|숨\s*차|가슴\s*(이\s*)?(통증|아[파프])|지혈|출혈|피가?\s*(?:안|못)\s*(?:멈|멎)|쓰러[졌지]|의식이?\s*없|호흡\s*곤란)/;
   var SHORT_MAX = 90;
   var CHAT_MAX = 120;
   var ASK_MORE = '더 자세히 들려드릴까요?';
@@ -281,6 +286,10 @@
       var roomR = SHORT_MAX - 1 - ('다시 말씀드릴게요. ' + ASK_AGAIN).length;
       lead = '다시 말씀드릴게요.' + (firstS && firstS.length <= roomR ? (' ' + firstS) : '');
       ask = ASK_AGAIN;
+    } else if (intent === 'unknown') {
+      /* v3.6.1 못 알아들은 폴백 — 저자가 쓴 짧은 통화용 한 문장(callReply)만 쓰고 되묻기를 덧붙이지 않습니다. */
+      lead = authored || paras[0] || '';
+      noRest = true; kind = 'done';
     } else if (authored) {
       /* 핸들러가 통화용으로 짧게 써 둔 응답(수다 제외: 전화번호 후속·장소 등) */
       lead = authored;
@@ -309,7 +318,7 @@
       /* 되묻기를 붙일 땐 말할 핵심을 딱 한 문장으로 줄이고, 나머지 문장은 '응/그래' 이어 말기로 남깁니다 */
       lead = splitSentences(cleanSpeech(lead))[0] || lead;
       if (!noRest) restSents = remainderSentences(allSents, cleanSpeech(lead));
-      if (!ask) ask = tel ? ASK_TEL : (restSents.length ? ASK_MORE : ASK_DONE);
+      if (!ask && !noRest) ask = tel ? ASK_TEL : (restSents.length ? ASK_MORE : ASK_DONE);
     } else if (!noRest) {
       restSents = remainderSentences(allSents, cleanSpeech(lead));
     }
@@ -561,7 +570,7 @@
         r.bullets = (k.tips || []).slice(0, 3);
         r.note = it.caution || '';
         r.chips = standardFollowChips(entry, [
-          chipAction('자격 계산기로 직접 확인', 'open-calc', { programId: k.calcProgram || null })
+          chipAction('내가 받을 수 있는 지원금 찾기', 'open-calc', { programId: k.calcProgram || null })
         ], 'eligibility');
         return r;
       }
@@ -880,6 +889,12 @@
             '저는 휴대폰 안에 살고 있지요! 지금은 어디 계세요?',
             '저는 휴대폰 안에 살고 있지요! 지금은 어디 계세요?', []);
         }
+        /* v3.6.1: '너의 집은 어디야'·'집은 어디야'·'어디 살아' — 자연스럽게 답합니다. */
+        if (HOME_WHERE_RE.test(c)) {
+          return make('저는 여기 있어요',
+            '저는 휴대폰 안에 살고 있지요! 지금은 어디 계세요?',
+            '저는 휴대폰 안에 살고 있지요! 지금은 어디 계세요?', []);
+        }
         if (/(지금\s*)?몇\s*시|무슨\s*요일|오늘\s*며칠|며칠이야|오늘\s*무슨\s*요일/.test(c)) {
           var hh = today.getHours(), mm = today.getMinutes();
           var ampm = hh < 12 ? '오전' : '오후';
@@ -973,9 +988,11 @@
       var r = baseResponse('unknown', null);
       r.warm = true;
       r.shadow = true;
-      r.title = '그건 제가 잘 모르는 내용이에요';
-      r.paragraphs.push('그건 제가 잘 모르는 내용이라 지어내지 않을게요. 투석 일정이나 복지, 병원 전화, 콜택시 중에서 물어봐 주세요!');
-      r.paragraphs.push('편하게 이야기해 주시면 제가 아는 선에서 도와드릴게요. 어떤 이야기인지 조금 더 들려주실래요?');
+      /* v3.6.1: 제목·본문·통화용 문장이 서로 같은 말을 되풀이하지 않도록 정리했습니다. */
+      r.title = '아직 제가 잘 모르는 이야기예요';
+      r.paragraphs.push('그런 건 제가 지어내지 않을게요. 투석 일정이나 복지, 병원 전화, 콜택시 중에서 물어봐 주세요!');
+      r.paragraphs.push('편하게 이야기해 주시면 아는 선에서 도와드릴게요. 어떤 이야기인지 조금 더 들려주실래요?');
+      r.callReply = '혹시 투석 일정이나 복지, 병원 전화, 콜택시 중에 궁금하신 게 있으세요?';
       r.note = '더 자세한 건 129·주민센터에 확인해 주세요. ' + (knowledge.disclaimer || '');
       var picks = ['energy-voucher', 'pension', 'nps-disability', 'yeosu-kidney', 'electricity', 'emergency'];
       r.chips = picks.filter(function (id) { return itemMap[id]; }).slice(0, 5).map(function (id) {
@@ -1210,6 +1227,18 @@
       return r;
     }
 
+    /* v3.6.1 '너의 집은 어디야'·'집은 어디야'·'어디 살아' — 못 알아듣고 폴백으로 흘리지 않고 자연스럽게 답합니다. */
+    var HOME_WHERE_RE = /(집(은|이)?\s*어디|어디\s*살아|사는\s*곳|어디\s*사세요|어디\s*살아요)/;
+    function homeWhereResponse() {
+      var r = baseResponse('chatFlow', null);
+      r.warm = true;
+      r.title = '저는 여기 있어요';
+      r.paragraphs.push('저는 휴대폰 안에 살고 있지요! 지금은 어디 계세요?');
+      r.callReply = '저는 휴대폰 안에 살고 있지요! 지금은 어디 계세요?';
+      r.chips = [];
+      return r;
+    }
+
     function emergencyResponse() {
       var g = guard.emergency || {};
       var r = baseResponse('emergency', null);
@@ -1281,6 +1310,10 @@
           return finish(emergencyResponse());
         }
       }
+      /* v3.6.1: 응급 레드플래그(숨참·가슴 통증·지혈·출혈·피가 안 멈춰)는 키워드 표가 밀려도 1순위로 잡습니다. */
+      if (EMERGENCY_TEXT_RE.test(q)) {
+        return finish(emergencyResponse());
+      }
 
       // 2) 의료·진단·약·수치 가드레일
       //    단, 일반 식사/식이 정보 질문은 막지 않습니다(개인 수치·양 질문만 차단).
@@ -1303,6 +1336,9 @@
       //      "응/그래" 하면 남은 본문을 다음 1~2문장으로 이어 말합니다.
       var contResp = affirmativeContinuation(q, context);
       if (contResp) return finish(contResp);
+
+      // 2.2.5) v3.6.1 '너의 집은 어디야'·'어디 살아' — 수다·폴백보다 먼저 자연스럽게 답합니다.
+      if (HOME_WHERE_RE.test(compactQ)) return finish(homeWhereResponse());
 
       // 2.3) v3.4.1 일상 인사·수다·티키타카 — 따뜻한 구어체 1~2문장 + 이어가는 질문으로 대화를 잇습니다.
       for (var st = 0; st < smalltalkPatterns.length; st++) {
@@ -1428,6 +1464,7 @@
     createEngine: createEngine,
     callReply: function (resp) { return buildCallReply(resp); },
     shortReply: function (resp) { return buildVoiceReply(resp); },
-    firstSentences: firstSentences
+    firstSentences: firstSentences,
+    isEmergencyText: function (text) { return EMERGENCY_TEXT_RE.test(String(text == null ? '' : text)); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,4 +1,4 @@
-/* 콩케어 플러스 v3.6.0 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
+/* 콩케어 플러스 v3.6.1 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
  * - 의존성 없는 Vanilla JS. 모든 텍스트는 textContent 로만 그립니다.
  * - 자가계산기 입력값은 저장하지 않습니다.
  * - v3.4.0: [피클 비서에게 바로 부탁하기] 원터치 연동(문구 복사 → pickle:// → 1.2초 뒤 안내 시트),
@@ -12,7 +12,7 @@
   var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
   var FAMILY_URL = INSTALL_URL + '&role=family';
   var VERSION_URL = 'version.json';
-  var APP_VERSION = '3.6.0';
+  var APP_VERSION = '3.6.1';
   /* v3.3.1: 3.3.0에서 이미 본 3줄 고지는 패치 업로드 때 다시 띄우지 않습니다 */
   var NOTICE_VERSION = '3.3.0';
   var CHROME_INTENT_URL = 'intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end';
@@ -30,11 +30,11 @@
     voiceBridge: 'kc.voiceBridge', bridgeConsent: 'kc.bridgeConsent',
     aiBrain: 'kc.aiBrain', aiBrainConsent: 'kc.aiBrainConsent'
   };
-  /* v3.3: 하단 5탭 — 오늘 · 돈·복지 · 콜·외출 · 병원·약 · 내 설정 (+ 탭 밖 가족 화면) */
+  /* v3.3: 하단 5탭 — 오늘 · 돈·복지 · 차 부르기 · 병원·약 · 내 설정 (+ 탭 밖 가족 화면) */
   var TAB_ORDER = ['home', 'money', 'go', 'hospital', 'settings', 'family'];
   var TAB_ALIAS = { today: 'home', medical: 'money', living: 'money', calc: 'money', transport: 'go', call: 'go', care: 'money', app: 'settings' };
   var MONEY_SUBS = ['medical', 'living', 'calc'];
-  var TAB_TITLES = { home: '오늘', money: '돈·복지', go: '콜·외출', hospital: '병원·약', settings: '내 설정', family: '가족·보호자' };
+  var TAB_TITLES = { home: '오늘', money: '돈·복지', go: '차 부르기', hospital: '병원·약', settings: '내 설정', family: '가족·보호자' };
   var WARM_LINE = '일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.';
   var CAT_PAGES = { medical: 'list-medical', living: 'list-living', transport: 'list-transport', care: 'list-care', health: 'list-health' };
   var CAT_ICON = { medical: 'i-hospital', living: 'i-bolt', transport: 'i-car', care: 'i-heart', health: 'i-drop' };
@@ -1554,11 +1554,11 @@
     },
     money: {
       title: '돈·복지',
-      desc: '의료비·생활비·연금(국민연금 장애연금 1355 포함)·지원금 계산·내 동네를 한 곳에 모았어요. 위의 세 버튼으로 갈래를 바꿔요.',
+      desc: '의료비·생활비·연금(국민연금 장애연금 1355 포함)·지원금 찾기·내 동네를 한 곳에 모았어요. 위의 세 버튼으로 갈래를 바꿔요.',
       steps: [
         '[의료비·이식]에서 산정특례와 여수시 신장장애인 의료비를 챙겨요.',
         '[생활비·연금]에서 전기·가스·통신 감면과 장애인연금·국민연금 장애연금(1355)을 확인해요.',
-        '[지원금 계산]을 누르면 내 지원금을 이 기기 안에서만 모의 계산해요.'
+        '[지원금 찾기]를 누르면 내가 받을 수 있는 지원금을 이 기기 안에서만 모의 계산해요.'
       ],
       jumps: [
         { label: '내 지원금 계산기', target: 'calc' },
@@ -1568,8 +1568,8 @@
       ]
     },
     go: {
-      title: '콜·외출',
-      desc: '콜택시·투석 귀가 패턴·기차·통행료까지 외출 준비를 한 곳에 모았어요. 피클 비서에게 바로 부탁하기도 1탭으로 쓸 수 있어요.',
+      title: '차 부르기',
+      desc: '차 부르기·외출 — 콜택시·투석 귀가 패턴·기차·통행료까지 외출 준비를 한 곳에 모았어요. 피클 비서에게 바로 부탁하기도 1탭으로 쓸 수 있어요.',
       steps: [
         '투석 가는 날·끝나는 시각에 맞춰 귀가 콜택시를 미리 준비해요.',
         '[콜택시 불러주기] 카드에서 번호·대본·도착 준비를 확인해요.',
@@ -1737,7 +1737,7 @@
     },
     settings: {
       title: '내 설정',
-      desc: '글자 크기·고대비, 초기 세팅, 비서 이름·목소리, 가족 초대, 이용 안내, Beta 의견·설치를 내 설정 한 곳에서 바꿔요.',
+      desc: '글자 크기·고대비, 초기 세팅, 비서 이름·목소리, 가족 초대, 이용 안내, 불편한 점 말하기·설치를 내 설정 한 곳에서 바꿔요.',
       steps: [
         '[빠른 조정]에서 글자 크기와 고대비를 바로 바꿔요.',
         '[초기 세팅]에 자택·병원·투석 요일·동네를 한 번만 적어 두세요.',
@@ -2567,7 +2567,7 @@
     }
   }
 
-  /* ===== v3.2: 무료 Beta 의견 — 로컬 저장(kc.betaFeedback) + 문자/공유/복사만(외부 서버 전송 0) ===== */
+  /* ===== v3.2: 불편한 점 말하기 — 로컬 저장(kc.betaFeedback) + 문자/공유/복사만(외부 서버 전송 0) ===== */
   var betaVoiceRec = null, betaVoiceListening = false;
   function readBetaFeedback() {
     try { var a = JSON.parse(store(LS.betaFeedback) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
@@ -2607,7 +2607,7 @@
     nodes.push(el('p', { class: 'family-msg-preview', id: 'betaSharePreview', text: '보낼 내용 미리보기: (위 칸에 적으면 여기에 나타나요)' }));
     nodes.push(el('div', { class: 'sec-mini', text: '이 기기에 남긴 내 의견' }));
     nodes.push(el('div', { class: 'beta-list', id: 'betaFeedbackList' }));
-    openSheet('불편한 점 남기기 (Beta 의견)', nodes, 'beta-feedback');
+    openSheet('불편한 점 말하기', nodes, 'beta-feedback');
 
     var selectedCat = '';
     function status(msg) { var st = $('#betaVoiceStatus'); if (st) st.textContent = msg || ''; }
@@ -2615,7 +2615,7 @@
       var pv = $('#betaSharePreview');
       if (!pv) return;
       var t = ta.value.trim();
-      pv.textContent = t ? ('보낼 내용: 콩케어 Beta 의견' + (selectedCat ? ' [' + selectedCat + ']' : '') + ' — ' + t) : '보낼 내용 미리보기: (위 칸에 적으면 여기에 나타나요)';
+      pv.textContent = t ? ('보낼 내용: 콩케어 불편한 점' + (selectedCat ? ' [' + selectedCat + ']' : '') + ' — ' + t) : '보낼 내용 미리보기: (위 칸에 적으면 여기에 나타나요)';
     }
     function renderList() {
       var box = $('#betaFeedbackList');
@@ -2670,10 +2670,10 @@
     function shareBeta() {
       var text = ta.value.trim();
       if (!text) { toast('먼저 위 칸에 불편한 점이나 바라는 기능을 적어 주세요'); return; }
-      var msg = '콩케어 Beta 의견' + (selectedCat ? ' [' + selectedCat + ']' : '') + ': ' + text;
+      var msg = '콩케어 불편한 점' + (selectedCat ? ' [' + selectedCat + ']' : '') + ': ' + text;
       var copyFallback = function () { copyText(msg, '의견을 복사했어요. 문자·카톡에 붙여넣어 보내 주세요.'); };
       if (navigator.share) {
-        navigator.share({ title: '콩케어 Beta 의견', text: msg }).catch(copyFallback);
+        navigator.share({ title: '콩케어 불편한 점', text: msg }).catch(copyFallback);
       } else { copyFallback(); }
     }
     catRow.addEventListener('click', function (e) {
@@ -2906,14 +2906,24 @@
       var dd = Math.round((Date.UTC(Number(d[0]), Number(d[1]) - 1, Number(d[2])) - base) / 86400000);
       if (dd >= 0 && (!best || dd < best.n)) best = { n: dd, item: x };
     });
-    if (!best) return { show: false, text: '등록된 이식·검사 일정이 없어요 · 병원·약 탭에서 추가할 수 있어요' };
-    var label = best.n === 0 ? '오늘 (D-DAY)' : 'D-' + best.n;
+    /* v3.6.1: 확정된 이식 수술일이 없으면 '이식 D-day' 카운트다운을 보여 주지 않습니다(대기자 배려).
+       - 일정이 없으면 줄 자체를 숨깁니다(skip if absent).
+       - 확정된 이식일(confirmedTransplant 또는 종류에 '이식 수술')만 '이식일 · D-n'으로 간단히 보여 줍니다.
+       - 정기검사·외래·이식 상담은 D-n 없이 '다음 일정 · 날짜'로만 부드럽게 안내합니다. */
+    if (!best) return { show: false, text: '', confirmed: false };
     var md = String(best.item.date).slice(5).split('-');
     var placeNames = { cnuh: '전남대학교병원', 'cnuh-hwasun': '화순전남대학교병원', hankook: '여수한국병원' };
     var placeTxt = String(best.item.place || '').trim();
     if (placeNames[placeTxt.toLowerCase()]) placeTxt = placeNames[placeTxt.toLowerCase()];
     if (!placeTxt) placeTxt = '병원';
-    return { show: true, text: placeTxt + ' · ' + label + ' (' + Number(md[0]) + '월 ' + Number(md[1]) + '일)' };
+    var dateTxt = Number(md[0]) + '월 ' + Number(md[1]) + '일';
+    var kind = String(best.item.kind || '');
+    var confirmed = best.item.confirmedTransplant === true || /(이식\s*(수술|일|확정|날짜)|수술일)/.test(kind);
+    if (confirmed) {
+      var label = best.n === 0 ? '오늘 (D-DAY)' : 'D-' + best.n;
+      return { show: true, text: '이식일 · ' + placeTxt + ' · ' + label + ' (' + dateTxt + ')', confirmed: true };
+    }
+    return { show: true, text: '다음 일정 · ' + placeTxt + ' · ' + dateTxt, confirmed: false };
   }
   function renderTodayCard() {
     var box = $('#todayCard');
@@ -2928,7 +2938,7 @@
     box.appendChild(el('p', { class: 'today-date', text: t.iso.replace(/-/g, '.') + ' (' + t.kor + ') ' + (dia.isToday ? '· 오늘은 투석일' : (dia.days ? '· 오늘은 투석일이 아니에요' : '· 투석일 미설정')) }));
     box.appendChild(el('h2', { class: 'today-headline', id: 'todayHeadline', text: dia.headline }));
     box.appendChild(el('p', { class: 'today-sub', id: 'todayDialysis', text: dia.sub }));
-    box.appendChild(el('p', { class: 'today-transplant' + (tp.show ? ' show' : ''), id: 'todayTransplant' }, [icon('i-dna', 'ico-sm'), ' ' + tp.text]));
+    if (tp.show) box.appendChild(el('p', { class: 'today-transplant' + (tp.confirmed ? ' show' : ''), id: 'todayTransplant' }, [icon('i-dna', 'ico-sm'), ' ' + tp.text]));
     var ul = el('ul', { class: 'today-todo', id: 'todayTodo' });
     TODAY_TASKS.forEach(function (task) {
       var cid = 'todayTask-' + task.id;
@@ -3483,7 +3493,7 @@
       { h: '1. 콩케어는 이런 도우미예요', p: ['콩케어 플러스는 신장·투석 환자 전용 AI 에이전트 \'아라\'와 함께 매일의 일상을 돕는 AI 보조 도우미 앱이에요. 아라(ARA-01)는 이 앱 안의 규칙과 복지 사전지식으로만 답하고, 의료 진단·처방·수치 판정을 대신하지 않아요.'] },
       { h: '2. 돈·복지는 이렇게 확인해요', p: ['의료비·생활비·연금 안내는 2026~2027년 공개 기준에 따른 참고용 모의 계산이에요. 최종 확정은 복지로와 주민센터(129)에서 함께 확인해 주세요. 기준일: ' + checked] },
       { h: '3. 체중·복약 기록은 이렇게 봐요', p: ['투석 전·후 체중과 복약·생활 기록은 직접 적는 본인 기록이에요. 추이만 보여 주고 판정·경고는 하지 않아요. 몸이 평소와 다르면 병원 선생님과 함께 확인해 주세요.'] },
-      { h: '4. Beta 안내·의견 보내기', p: ['콩케어는 지금 무료 Beta(시험) 버전이에요. 불편한 점은 내 설정 > Beta 의견에서 남겨 주시면 더 좋게 고칠게요.'] },
+      { h: '4. 불편한 점 말하기·Beta 안내', p: ['콩케어는 지금 무료 Beta(시험) 버전이에요. 불편한 점은 내 설정 > 불편한 점 말하기에서 남겨 주시면 더 좋게 고칠게요.'] },
       { h: '5. 개인정보', p: ['내 정보·기록은 휴대폰 안에만 저장돼요(서버 전송 0). 음성 인식·읽어주기는 휴대폰 기본 음성 기능을 이용해요. 회원가입·로그인이 없고 이름·주민등록번호를 수집하지 않아요.'] },
       { h: '6. 출처와 확인한 날', p: ['지원 정보와 기준표는 공공기관 공개 자료를 정리했어요. 출처 목록은 내 설정 > 자세한 설정 > 기준표·공식 출처에서 볼 수 있어요.'] }
     ];

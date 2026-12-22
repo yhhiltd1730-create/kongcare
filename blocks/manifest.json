@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "core": {
     "name": "CareBlock",
-    "version": "3.6.0",
+    "version": "3.6.1",
     "product": "콩케어 플러스 (KongCare+)",
     "tagline": "내 손안의 투석·복지 비서",
     "note": "CareBlock — 콩케어 플러스의 확장형 레고 블록 엔진. 코어는 화면 껍데기·탭·검색·PWA 설치·자동 업데이트만 담당하고, 기능은 blocks/* 의 독립 블록을 조립해 켜고 끕니다.",
@@ -16,7 +16,7 @@
     {
       "id": "welfare-calc",
       "name": "복지 계산기",
-      "version": "3.6.0",
+      "version": "3.6.1",
       "enabledByDefault": true,
       "entry": "blocks/welfare-calc/block.js",
       "icon": "i-calc",
@@ -32,7 +32,7 @@
     {
       "id": "ara-ai",
       "name": "AI 아라",
-      "version": "3.6.0",
+      "version": "3.6.1",
       "enabledByDefault": true,
       "entry": "blocks/ara-ai/block.js",
       "icon": "i-chat",
@@ -65,7 +65,7 @@
     {
       "id": "hospital-link",
       "name": "병원 간편 연계",
-      "version": "3.6.0",
+      "version": "3.6.1",
       "enabledByDefault": true,
       "entry": "blocks/hospital-link/block.js",
       "icon": "i-clipboard",
@@ -116,7 +116,7 @@
     {
       "id": "taxi-link",
       "name": "콜택시 원터치",
-      "version": "3.6.0",
+      "version": "3.6.1",
       "enabledByDefault": true,
       "entry": "blocks/taxi-link/block.js",
       "icon": "i-taxi",
