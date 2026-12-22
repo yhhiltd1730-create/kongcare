@@ -32,6 +32,7 @@ SHOT_DIR34 = os.path.join(ROOT, "docs", "v34_shots")
 SHOT_DIR35 = os.path.join(ROOT, "docs", "v35_shots")
 SHOT_DIR351 = os.path.join(ROOT, "docs", "v351_shots")
 SHOT_DIR360 = os.path.join(ROOT, "docs", "v360_shots")
+SHOT_DIR361 = os.path.join(ROOT, "docs", "v361_shots")
 
 # 테스트 환경에 미리 받아 둔 Chromium 공유 라이브러리가 있으면 사용
 _CHROMEDEPS = "/workspace/chromedeps/root/usr/lib/x86_64-linux-gnu"
@@ -1146,11 +1147,11 @@ V33_SUITE_JS = r"""
     COLD.forEach(function (c) { ok(all.indexOf(c) < 0, 'cold phrase ' + c); });
     return true;
   });
-  T('V33-04 5탭 구조 — 오늘·돈·복지·콜·외출·병원·약·내 설정 (7탭 id 잔재 0)', () => {
+  T('V33-04 5탭 구조 — 오늘·돈·복지·차 부르기·병원·약·내 설정 (7탭 id 잔재 0)', () => {
     const tabs = Array.from(document.querySelectorAll('.tabbar button[role="tab"]'));
     eq(tabs.length, 5, 'tab count');
     const labels = tabs.map(function (b) { return b.innerText.replace(/\s+/g, ' ').trim(); });
-    eq(JSON.stringify(labels), JSON.stringify(['오늘', '돈·복지', '콜·외출', '병원·약', '내 설정']), 'labels');
+    eq(JSON.stringify(labels), JSON.stringify(['오늘', '돈·복지', '차 부르기', '병원·약', '내 설정']), 'labels');
     eq(tabs.map(function (b) { return b.getAttribute('data-tab'); }).join(','), 'home,money,go,hospital,settings');
     ['tab-medical', 'tab-living', 'tab-transport', 'tab-care', 'tab-calc', 'tab-app'].forEach(function (id) { ok(!document.getElementById(id), 'old tab ' + id); });
     return true;
@@ -1188,7 +1189,7 @@ V33_SUITE_JS = r"""
     return true;
   });
   T('V33-08 통화 풀스크린·말하기 전체화면·최초 안내·오늘 카드·내 설정 요소가 모두 있다', () => {
-    ['callScreen', 'callTimer', 'callName', 'callSpeaker', 'callEnd', 'callMute', 'callMin', 'callExpand', 'voiceFull', 'vfEq', 'vfToggle', 'vfHeard', 'noticeBack', 'noticeOk', 'todayCard', 'voiceChips', 'voiceSampleBtn', 'setDays', 'setHome', 'setHospital', 'setHospitalTel', 'setTown'].forEach(function (id) { ok(document.getElementById(id), 'missing #' + id); });
+    ['callScreen', 'callTimer', 'callName', 'callSpeaker', 'callEnd', 'callMute', 'callMin', 'callExpand', 'voiceFull', 'vfToggle', 'vfEmergency', 'vfConfirmBox', 'vfCritter', 'vfStatus', 'noticeBack', 'noticeOk', 'todayCard', 'voiceChips', 'voiceSampleBtn', 'setDays', 'setHome', 'setHospital', 'setHospitalTel', 'setTown'].forEach(function (id) { ok(document.getElementById(id), 'missing #' + id); });
     return true;
   });
   T('V33-09 cold 면책 문구 금지 + 따뜻한 1줄 고정 문구가 설정·계산기·체중에 있다', () => {
@@ -1220,7 +1221,7 @@ V33_SUITE_JS = r"""
   });
   T('V331-03 미인식 fallback 은 따뜻한 구어체(딱딱한 보고서체 0)', () => {
     const r = engine.ask('우주여행 지원 있어?', { lastItemId: null });
-    eq(r.title, '그건 제가 잘 모르는 내용이에요');
+    eq(r.title, '아직 제가 잘 모르는 이야기예요');
     has(r.paragraphs, '지어내지 않을게요');
     has(r.paragraphs, '투석 일정이나 복지, 병원 전화, 콜택시');
     ok(JSON.stringify(r).indexOf('제가 아는 목록에 없어요') < 0, 'stiff wording');
@@ -1234,12 +1235,12 @@ V33_SUITE_JS = r"""
     ok(document.getElementById('callTextBtn').hidden, 'callTextBtn hidden by default');
     return true;
   });
-  T('V331-05 앱 버전 3.6.0·블록 매니페스트 버전 3.6.0', () => {
-    eq(document.body.getAttribute('data-version'), '3.6.0');
+  T('V331-05 앱 버전 3.6.1·블록 매니페스트 버전 3.6.1', () => {
+    eq(document.body.getAttribute('data-version'), '3.6.1');
     const man = KongCareCore.getManifest();
-    eq(man && man.core && man.core.version, '3.6.0', 'manifest core version');
+    eq(man && man.core && man.core.version, '3.6.1', 'manifest core version');
     const araBlk = (man.blocks || []).filter(function (b) { return b.id === 'ara-ai'; })[0];
-    eq(araBlk && araBlk.version, '3.6.0', 'ara-ai block version');
+    eq(araBlk && araBlk.version, '3.6.1', 'ara-ai block version');
     return true;
   });
   T('RED-27 (v3.3.1): 아리야를 fallback 으로 떨구면 잡힌다', () => {
@@ -1257,10 +1258,10 @@ V33_SUITE_JS = r"""
   T('RED-17 (v3.3): 탭이 5개가 아니거나 라벨이 다르면 잡힌다', () => {
     const check = function (labels) {
       if (labels.length !== 5) throw new Error('tab count ' + labels.length);
-      if (labels.join('|') !== '오늘|돈·복지|콜·외출|병원·약|내 설정') throw new Error('labels ' + labels.join('|'));
+      if (labels.join('|') !== '오늘|돈·복지|차 부르기|병원·약|내 설정') throw new Error('labels ' + labels.join('|'));
       return true;
     };
-    check(['오늘', '돈·복지', '콜·외출', '병원·약', '내 설정']);
+    check(['오늘', '돈·복지', '차 부르기', '병원·약', '내 설정']);
     let killed = false;
     try { check(['홈', '의료비', '생활비', '교통', '돌봄', '병원', '계산기']); } catch (e) { killed = true; }
     return killed ? true : '뮤턴트가 살아남았습니다';
@@ -1585,9 +1586,9 @@ V34_SUITE_JS = r"""
     delete k2.global.smalltalk;
     const e2 = KongCareAra.createEngine(k2, info, { today: '2026-12-21T12:00:00+09:00' });
     const mut = e2.ask('티키타카 하자', {});
-    if (mut.intent !== 'unknown' || allText(mut).indexOf('잘 모르는 내용') < 0) return '뮤턴트가 벽을 치지 않았습니다: ' + mut.intent;
+    if (mut.intent !== 'unknown' || allText(mut).indexOf('지어내지 않을게요') < 0) return '뮤턴트가 벽을 치지 않았습니다: ' + mut.intent;
     const real = engNew().ask('티키타카 하자', {});
-    if (real.intent === 'smalltalk' && allText(real).indexOf('잘 모르는 내용') < 0) return true;
+    if (real.intent === 'smalltalk' && allText(real).indexOf('지어내지 않을게요') < 0) return true;
     return '정상 엔진이 smalltalk 로 답하지 않습니다: ' + real.intent;
   });
 
@@ -2160,6 +2161,95 @@ async (args) => {
 }
 """
 
+# ---------------------------------------------------------------------------
+# v3.6.1 단위 시험 — 응급 119 레드플래그 · '너의 집은 어디야' · 폴백 중복 수리 · 무료 AI 실측 팁 · RED-46
+# ---------------------------------------------------------------------------
+V361_SUITE_JS = r"""
+async (args) => {
+  const { knowledge, info } = args;
+  const out = [];
+  function push(name, ok, detail) { out.push({ name, ok: !!ok, detail: String(detail || '') }); }
+  function eq(a, b, label) { if (a !== b) throw new Error((label || '') + ': expected ' + JSON.stringify(b) + ' but got ' + JSON.stringify(a)); return true; }
+  function ok(v, label) { if (!v) throw new Error(label || 'assert failed'); return true; }
+  function has(arr, inc, label) { if (String(arr).indexOf(inc) < 0) throw new Error((label || '') + ': missing ' + JSON.stringify(inc) + ' in ' + String(arr).slice(0, 160)); return true; }
+  function T(name, fn) { try { const r = fn(); push(name, r === true, r === true ? '' : r); } catch (e) { push(name, false, e.message); } }
+  async function TAsync(name, fn) { try { const r = await fn(); push(name, r === true, r === true ? '' : r); } catch (e) { push(name, false, e.message); } }
+  function engNew() { return KongCareAra.createEngine(knowledge, info, { today: '2026-12-22T11:00:00+09:00' }); }
+
+  T('v361-fallback-dedup "너의 집은 어디야"·"집은 어디야"·"어디 살아?" → 자연스러운 로컬 답(휴대폰 안에 살고 있지요), 폴백 벽 0', () => {
+    const e = engNew();
+    for (const q of ['너의 집은 어디야', '집은 어디야', '너 어디 살아?', '집이 어디야']) {
+      const r = e.ask(q, {});
+      eq(r.intent, 'chatFlow', q);
+      has((r.paragraphs || []).join(' '), '휴대폰 안에 살고 있지요', q);
+      ok((r.callReply || '').length <= 90 && (r.callReply || '').indexOf('휴대폰 안에 살고 있지요') >= 0, q + ' callReply');
+    }
+    return true;
+  });
+
+  T('v361-fallback-dedup 못 알아들은 폴백 — 제목·본문·통화 문장이 같은 말을 되풀이하지 않음 + 90자 이하', () => {
+    const e = engNew();
+    const r = e.ask('화성 탐사 지원 있어?', {});
+    eq(r.intent, 'unknown'); eq(r.shadow, true);
+    eq(r.title, '아직 제가 잘 모르는 이야기예요');
+    ok((r.paragraphs || [])[0].indexOf('그건 제가 잘 모르는 내용') < 0, 'old dup in para0');
+    has((r.paragraphs || []).join(' '), '그런 건 제가 지어내지 않을게요');
+    ok((r.callReply || '').indexOf('잘 모르는 이야기예요') < 0, 'callReply repeats title: ' + r.callReply);
+    ok((r.callReply || '').indexOf('번호 바로 눌러') < 0, 'stray tel ask: ' + r.callReply);
+    ok((r.callReply || '').length <= 90, 'callReply len ' + (r.callReply || '').length);
+    const joined = [r.title].concat(r.paragraphs || []).join(' ');
+    ok((joined.match(/잘 모르는/g) || []).length <= 1, 'dup count');
+    return true;
+  });
+
+  T('v361-emergency-119 응급 레드플래그 7종 — 아라 엔진이 1순위로 119 응급 응답 + tel:119 칩(지식 키워드가 비어도 정규식이 잡음)', () => {
+    const e = engNew();
+    for (const q of ['숨참', '숨이 차요', '가슴 통증이 있어', '가슴 아파', '지혈이 안 돼', '출혈이 있어', '피가 안 멈춰']) {
+      const r = e.ask(q, {});
+      eq(r.intent, 'emergency', q);
+      eq(r.emergency, true, q);
+      ok((r.chips || []).some(c => c && String(c.tel) === '119'), q + ' 119 chip');
+    }
+    const k2 = JSON.parse(JSON.stringify(knowledge));
+    k2.guardrails.emergency.keywords = [];
+    const e2 = KongCareAra.createEngine(k2, info, { today: '2026-12-22T11:00:00+09:00' });
+    for (const q of ['숨참', '지혈', '출혈', '피가 안 멈춰']) eq(e2.ask(q, {}).intent, 'emergency', 'regex-only ' + q);
+    ok(KongCareAra.isEmergencyText('숨참') === true && KongCareAra.isEmergencyText('지혈') === true && KongCareAra.isEmergencyText('출혈') === true && KongCareAra.isEmergencyText('피가 안 멈춰') === true && KongCareAra.isEmergencyText('안녕') === false, 'isEmergencyText');
+    return true;
+  });
+
+  T('v361-ai-tips ai-brain 클라이언트 — 90자 상한·gemini-flash-lite-latest 권장·max_tokens 512·응급 레드플래그 가드', () => {
+    const A = window.KongCareAiBrain;
+    eq(A.MAX_REPLY_CHARS, 90);
+    eq(A.VERSION, '3.6.1');
+    eq(A.RECOMMENDED_GEMINI_MODEL, 'gemini-flash-lite-latest');
+    eq(A.WORKER_MAX_OUTPUT_TOKENS, 512);
+    const san = A.sanitizeReply('지금 피가 안 멈추고 출혈이 심해요. 지금 바로 119에 전화하세요.');
+    eq(san.guard, 'emergency');
+    has(san.text, '119');
+    const long = A.sanitizeReply('오늘도 정말 수고가 많으셨어요. 날씨가 추우니 따뜻하게 입고 다니시고 물도 조금씩 드시면서 편안하게 쉬어 보세요. 내일은 더 좋은 날이 될 거예요.');
+    ok(long.text.length <= 90, 'long reply trimmed: ' + long.text.length);
+    return true;
+  });
+
+  await TAsync('RED-46 (v3.6.1 응급 119·폴백 중복): 응급 레드플래그를 빼면 119가 대화로 새고, 옛 중복 문구를 되살리면 잡힌다', async () => {
+    const src = await (await fetch('js/ara.js')).text();
+    const blk = await (await fetch('blocks/ara-ai/block.js')).text();
+    function emOk(t) { return t.indexOf('EMERGENCY_TEXT_RE = /') >= 0 && t.indexOf('if (EMERGENCY_TEXT_RE.test(q))') >= 0; }
+    function dupOk(t) { return t.indexOf('아직 제가 잘 모르는 이야기예요') >= 0 && t.indexOf('그건 제가 잘 모르는 내용이라 지어내지 않을게요') < 0; }
+    if (!emOk(src)) return 'emergency source contract missing';
+    if (emOk(src.replace('EMERGENCY_TEXT_RE = /', 'EMERGENCY_TEXT_RE_OFF = /'))) return 'mutant(emergency regex removed) survived';
+    if (!dupOk(src)) return 'fallback dup contract missing';
+    if (dupOk(src.replace('아직 제가 잘 모르는 이야기예요', '그건 제가 잘 모르는 내용이라 지어내지 않을게요'))) return 'fallback dup mutant survived';
+    if (blk.indexOf('function showVfEmergency') < 0 || blk.indexOf('function appendEmergencyCard') < 0) return 'block emergency UI missing';
+    if (blk.replace('function showVfEmergency(', 'function showVfEmergencyOff(').indexOf('function showVfEmergency(') >= 0) return 'mutant anchor not applied';
+    return true;
+  });
+  return out;
+}
+"""
+
+
 
 # ---------------------------------------------------------------------------
 def run_browser(checks, port, info, rules, knowledge):
@@ -2169,6 +2259,7 @@ def run_browser(checks, port, info, rules, knowledge):
     os.makedirs(SHOT_DIR35, exist_ok=True)
     os.makedirs(SHOT_DIR351, exist_ok=True)
     os.makedirs(SHOT_DIR360, exist_ok=True)
+    os.makedirs(SHOT_DIR361, exist_ok=True)
     os.makedirs(os.path.dirname(RECEIPT_PATH), exist_ok=True)
     console_errors = []
     external_requests = []
@@ -2236,6 +2327,19 @@ def run_browser(checks, port, info, rules, knowledge):
         shots.append(rel)
         return rel
 
+    def shot361(page, name, full_page=False):
+        """v3.6.1 대표 스크린샷 — docs/v361_shots/"""
+        try:
+            page.evaluate("var t=document.getElementById('toast'); if(t) t.removeAttribute('data-show');")
+            page.wait_for_timeout(70)
+        except Exception:
+            pass
+        path = os.path.join(SHOT_DIR361, name)
+        page.screenshot(path=path, full_page=full_page)
+        rel = os.path.relpath(path, ROOT)
+        shots.append(rel)
+        return rel
+
     def open_ara(pg, wait_ms=250):
         """v3.3: 앱바 아라 버튼 컷 — 하단 통일 바 입력으로 아라 시트를 엽니다."""
         pg.fill("#araDockInput", "안녕")
@@ -2281,7 +2385,7 @@ def run_browser(checks, port, info, rules, knowledge):
         days_left_ev = max(0, (datetime.date(2026, 12, 31) - today_kst).days)
         checks.check("render", "확인 기준일 표시", today_dot in page.inner_text("#todayCard"), f"expect {today_dot} | " + page.inner_text("#todayCard")[:80])
 
-        # 탭 이동 (v3.3: 5탭 — 오늘·돈·복지·콜·외출·병원·약·내 설정)
+        # 탭 이동 (v3.3: 5탭 — 오늘·돈·복지·차 부르기·병원·약·내 설정)
         tab_results = {}
         for tab in ["money", "go", "hospital", "settings", "home"]:
             page.click(f"#tab-{tab}")
@@ -2721,7 +2825,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
         def sw_cleanup_contract(sw_code, app_code):
             need_sw = [
-                "const VERSION = '3.6.0'", "const CACHE = 'kongcare-v3.6.0'", "await self.skipWaiting()",
+                "const VERSION = '3.6.1'", "const CACHE = 'kongcare-v3.6.1'", "await self.skipWaiting()",
                 "k !== CACHE && k.indexOf('kongcare-') === 0", "caches.delete(k)",
                 "await self.clients.claim()", "type: 'KC_SW_UPDATED'"
             ]
@@ -2758,9 +2862,9 @@ def run_browser(checks, port, info, rules, knowledge):
         psw.evaluate("navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'KC_SW_UPDATED', version: '3.4.1' } }))")
         psw.wait_for_timeout(420)
         sw_first = psw.evaluate("({alive: window.__firstAlive === 'yes', keys: null})")
-        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.6.0') >= 0 ? await caches.open('kongcare-v3.6.0') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
-        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.6.0 프리캐시 유지",
-                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.6.0" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
+        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.6.1') >= 0 ? await caches.open('kongcare-v3.6.1') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
+        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.6.1 프리캐시 유지",
+                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.6.1" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
                      f"seeded={seeded_keys} after={sw_caches}")
         checks.check("v341-sw-cleanup", "첫 설치(controllerchange·알림)에는 자동 새로고침하지 않음(새 방문자 화면 깜빡임 0)", sw_first["alive"], str(sw_first))
 
@@ -3059,7 +3163,7 @@ def run_browser(checks, port, info, rules, knowledge):
         pg.click("#tab-go")
         pg.wait_for_timeout(300)
         auto_spoken = pg.evaluate("window.__spoken")
-        checks.check("guide", "자동 읽기 토글 → 탭을 옮기면 새 화면 안내를 자동으로 읽음", pg.evaluate("localStorage.getItem('kc.guideAuto')") == "1" and "콜·외출" in auto_spoken and pg.evaluate("document.getElementById('guideSheetAuto').checked") is True and pg.evaluate("document.getElementById('araGuideAuto').checked") is True, auto_spoken[:80])
+        checks.check("guide", "자동 읽기 토글 → 탭을 옮기면 새 화면 안내를 자동으로 읽음", pg.evaluate("localStorage.getItem('kc.guideAuto')") == "1" and "차 부르기" in auto_spoken and pg.evaluate("document.getElementById('guideSheetAuto').checked") is True and pg.evaluate("document.getElementById('araGuideAuto').checked") is True, auto_spoken[:80])
         pg.uncheck("#guideAuto")
         pg.wait_for_timeout(120)
         pg.evaluate("window.__spoken=''")
@@ -3162,7 +3266,7 @@ def run_browser(checks, port, info, rules, knowledge):
         dock_geo = pv.evaluate("""(()=>{const d=document.querySelector('#araDock').getBoundingClientRect(); const t=document.querySelector('.tabbar').getBoundingClientRect(); const p=document.querySelector('#araDockPlus').getBoundingClientRect(); const v=document.querySelector('#araDockVoice').getBoundingClientRect(); const c=document.querySelector('#araDockCall').getBoundingClientRect(); const i=document.querySelector('#araDockInput').getBoundingClientRect(); return {dBottom:Math.round(d.bottom), tTop:Math.round(t.top), ph:Math.round(p.height), pw:Math.round(p.width), vh:Math.round(v.height), ch:Math.round(c.height), ih:Math.round(i.height), vw:Math.round(v.width), cw:Math.round(c.width), txt:document.querySelector('#araDock').innerText, vLabel:document.getElementById('araDockVoice').getAttribute('aria-label'), cLabel:document.getElementById('araDockCall').getAttribute('aria-label'), vSvg:document.querySelectorAll('#araDockVoice svg').length, cSvg:document.querySelectorAll('#araDockCall svg').length, plusSvg:document.querySelectorAll('#araDockPlus svg').length};})()""")
         checks.check("v32-ui", "하단 1줄 통일 바(피클형): [ + ] [입력] [SVG 마이크 캡슐] [원형 전화기] 48px↑·이모지 없음·5탭 바 바로 위 고정", 0 <= dock_geo["tTop"] - dock_geo["dBottom"] <= 5 and dock_geo["vh"] >= 48 and dock_geo["ch"] >= 48 and dock_geo["ih"] >= 48 and dock_geo["ph"] >= 48 and abs(dock_geo["vw"] - dock_geo["ch"]) <= 2 and abs(dock_geo["cw"] - dock_geo["ch"]) <= 2 and pv.locator("#voiceFab").count() == 0 and dock_geo["vSvg"] >= 1 and dock_geo["cSvg"] >= 1 and dock_geo["plusSvg"] >= 1 and "🎤" not in dock_geo["txt"] and "📞" not in dock_geo["txt"] and "말로 물어보기" in dock_geo["vLabel"] and "음성 통화" in dock_geo["cLabel"], str(dock_geo))
         pv.click("#tab-go"); pv.wait_for_timeout(250)
-        checks.check("v32-ui", "콜·외출 탭에 투석 귀가 콜택시 패널·[🏠 집에 가자] 큰 버튼·이번 달 기록 없음(가짜 0 표시 안 함)", pv.is_visible("#diaGoHomeBtn") and "집에 가자" in pv.inner_text("#diaGoHomeBtn") and "이번 달 기록 없음" in pv.inner_text("#diaVoucherCard") and "공식 잔액이 아니" in pv.inner_text("#diaVoucherCard") and pv.locator("#todayGoHome").count() == 1)
+        checks.check("v32-ui", "차 부르기 탭에 투석 귀가 콜택시 패널·[🏠 집에 가자] 큰 버튼·이번 달 기록 없음(가짜 0 표시 안 함)", pv.is_visible("#diaGoHomeBtn") and "집에 가자" in pv.inner_text("#diaGoHomeBtn") and "이번 달 기록 없음" in pv.inner_text("#diaVoucherCard") and "공식 잔액이 아니" in pv.inner_text("#diaVoucherCard") and pv.locator("#todayGoHome").count() == 1)
         shot(pv, "36-home-v32.png")
 
         # ---- 투석 프로필 저장 ----
@@ -3397,8 +3501,8 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.click("#araDockVoice")
         pv.wait_for_selector("#voiceFull[data-open='1']", timeout=3000)
         pv.wait_for_timeout(200)
-        vf0 = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), eqN: document.querySelectorAll('#vfEq .eq-bar').length, critW: Math.round(document.getElementById('vfCritter').getBoundingClientRect().width), critTop: Math.round(document.getElementById('vfCritter').getBoundingClientRect().top), toggleH: Math.round(document.getElementById('vfToggle').getBoundingClientRect().height), heardFs: getComputedStyle(document.getElementById('vfHeard')).fontSize, statusFs: getComputedStyle(document.getElementById('vfStatus')).fontSize, bg: getComputedStyle(document.getElementById('voiceFull')).backgroundColor, tabVis: getComputedStyle(document.getElementById('tabbar')).visibility, appVis: getComputedStyle(document.querySelector('.appbar')).visibility, status: document.getElementById('vfStatus').textContent})")
-        checks.check("v33-voice", "🎙 말하기 첫 탭 → 전체화면(v3.4 디자인 폴리싱: 상단 60px 컬러 캐릭터·중앙 7막대 이퀄라이저·하단 56dp+ 버튼·본문 20px·탭/앱바 숨김)", vf0["open"] == "1" and vf0["eqN"] == 7 and 56 <= vf0["critW"] <= 64 and vf0["critTop"] < 200 and vf0["toggleH"] >= 56 and vf0["heardFs"] == "20px" and vf0["statusFs"] == "20px" and vf0["bg"] == "rgb(12, 47, 58)" and vf0["tabVis"] == "hidden" and vf0["appVis"] == "hidden", str(vf0))
+        vf0 = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), critW: Math.round(document.getElementById('vfCritter').getBoundingClientRect().width), critTop: Math.round(document.getElementById('vfCritter').getBoundingClientRect().top), toggleH: Math.round(document.getElementById('vfToggle').getBoundingClientRect().height), statusFs: getComputedStyle(document.getElementById('vfStatus')).fontSize, bgImg: getComputedStyle(document.getElementById('voiceFull')).backgroundImage, hasEq: !!document.getElementById('vfEq'), hasRes: !!document.getElementById('vfResult'), tabVis: getComputedStyle(document.getElementById('tabbar')).visibility, appVis: getComputedStyle(document.querySelector('.appbar')).visibility, status: document.getElementById('vfStatus').textContent, doneH: Math.round(document.getElementById('vfDone').getBoundingClientRect().height), safePad: getComputedStyle(document.getElementById('voiceFull')).paddingBottom})")
+        checks.check("v33-voice", "🎙 말하기 첫 탭 → 전체화면(v3.6.1 피클식 보이스콜: 소프트 세이지 미스트 그라데이션·가운데 큰 캐릭터·상태 한 줄·하단 56dp+ 동그란 버튼·긴 글자함/이퀄라이저 없음·탭/앱바 숨김)", vf0["open"] == "1" and (not vf0["hasEq"]) and (not vf0["hasRes"]) and 128 <= vf0["critW"] <= 176 and 120 < vf0["critTop"] < 450 and vf0["toggleH"] >= 56 and vf0["doneH"] >= 56 and float(vf0["statusFs"].replace("px", "")) >= 20 and "linear-gradient" in vf0["bgImg"] and "230, 241, 238" in vf0["bgImg"] and "232, 240, 244" in vf0["bgImg"] and vf0["tabVis"] == "hidden" and vf0["appVis"] == "hidden", str(vf0))
         pv.click("#vfToggle")
         pv.wait_for_timeout(300)
         pv.wait_for_selector("#araBack[data-open='1']", timeout=3000)
@@ -3409,17 +3513,18 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("v33-voice", "🎤 말하기 첫 탭 → 마이크 1회 안내(큰 동의 창)·아직 인식 시작 0 + 정직한 아라 첫 인사(과장 로컬 표기 0)", consent_first and greet_ok, log_v[-160:].replace("\n", " | "))
         pv.click("#araLog .ara-consent[data-consent-kind='voice'] [data-voice-allow='1']")
         pv.wait_for_timeout(400)
-        sr_after_allow = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), started: window.__speech.started, lang: window.__speech.lang, cls: document.getElementById('vfToggle').className, pr: document.getElementById('vfToggle').getAttribute('aria-pressed'), eqAnim: getComputedStyle(document.querySelector('#vfEq .eq-bar')).animationName, toggle: document.getElementById('vfToggle').textContent, status: document.getElementById('vfStatus').textContent})")
-        checks.check("v33-voice", "허락 1탭 → 말하기 전체화면 복귀 + 자동 음성 인식(ko-KR) 시작·하단 버튼 '말하기 멈추기'·이퀄라이저 출렁임", sr_after_allow["open"] == "1" and sr_after_allow["started"] >= 1 and sr_after_allow["lang"] == "ko-KR" and "listening" in sr_after_allow["cls"] and sr_after_allow["pr"] == "true" and "vfEqListen" in sr_after_allow["eqAnim"] and sr_after_allow["toggle"] == "말하기 멈추기" and "듣고 있어요" in sr_after_allow["status"], str(sr_after_allow))
+        sr_after_allow = pv.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), started: window.__speech.started, lang: window.__speech.lang, cls: document.getElementById('vfToggle').className, pr: document.getElementById('vfToggle').getAttribute('aria-pressed'), crit: document.getElementById('vfCritter').className, critAnim: getComputedStyle(document.querySelector('#vfCritter .kc-critter-wave')).animationName, toggle: document.getElementById('vfToggle').textContent, status: document.getElementById('vfStatus').textContent})")
+        checks.check("v33-voice", "허락 1탭 → 말하기 전체화면 복귀 + 자동 음성 인식(ko-KR) 시작·하단 버튼 '말하기 멈추기'·상태 한 줄 '듣고 있어요'·캐릭터 파동", sr_after_allow["open"] == "1" and sr_after_allow["started"] >= 1 and sr_after_allow["lang"] == "ko-KR" and "listening" in sr_after_allow["cls"] and sr_after_allow["pr"] == "true" and "listening" in sr_after_allow["crit"] and "kcCritterWave" in sr_after_allow["critAnim"] and sr_after_allow["toggle"] == "말하기 멈추기" and sr_after_allow["status"] == "듣고 있어요", str(sr_after_allow))
         shot(pv, "35-voice-full.png")
         pv.evaluate("window.__spoken=''; window.__speech.emit('에너지바우처 마감 언제야?')")
         pv.wait_for_timeout(400)
-        vf_res1 = pv.inner_text("#vfResult")
-        checks.check("v33-voice", "말한 내용('에너지바우처 마감 언제야?') → 조회는 자동으로 결과 카드+읽어주기(확인 버튼 없음)", "12월 31일" in vf_res1 and pv.locator("#vfConfirm").count() == 0 and "12월 31일" in pv.evaluate("window.__spoken"), vf_res1[:120].replace("\n", " | "))
+        vf_res1 = pv.evaluate("({spoken: window.__spoken, inner: document.getElementById('voiceFull').innerText, confirmN: document.querySelectorAll('#vfConfirm').length, confirmHidden: document.getElementById('vfConfirmBox').hidden, hasResult: !!document.getElementById('vfResult')})")
+        checks.check("v33-voice", "말한 내용('에너지바우처 마감 언제야?') → 긴 글자함 없이 목소리로 바로 읽어주기(조회는 자동, 확인 버튼 없음)", "12월 31일" in vf_res1["spoken"] and vf_res1["confirmN"] == 0 and vf_res1["confirmHidden"] and (not vf_res1["hasResult"]) and "12월 31일" not in vf_res1["inner"], str(vf_res1)[:260])
         pv.evaluate("window.__speech.emit('병원 가자')")
         pv.wait_for_timeout(400)
-        vf_res2 = pv.inner_text("#vfResult")
-        checks.check("v33-voice", "호출·발신은 자동 실행 0 — 확인 1탭 [네, …] 버튼 표시(콜택시)", "여수한국병원으로 가는 콜택시" in vf_res2 and pv.locator("#vfConfirm").count() == 1, vf_res2[:140].replace("\n", " | "))
+        vf_res2 = pv.inner_text("#vfConfirmBox")
+        vf_res2_state = pv.evaluate("({shown: !document.getElementById('vfConfirmBox').hidden, hrefs: Array.from(document.querySelectorAll('#voiceFull a, #voiceFull button')).map(function(x){return x.id;}), hasResult: !!document.getElementById('vfResult')})")
+        checks.check("v33-voice", "호출·발신은 자동 실행 0 — 확인 1탭 박스에 한 줄 안내 + [네, 콜택시 준비할게요] 버튼만 표시", "여수한국병원으로 가는 콜택시" in vf_res2 and pv.locator("#vfConfirm").count() == 1 and vf_res2_state["shown"] and (not vf_res2_state["hasResult"]), vf_res2[:140].replace("\n", " | "))
         shot(pv, "35b-voice-confirm.png")
         pv.click("#vfDone"); pv.wait_for_timeout(250)
         checks.check("v33-voice", "말하기 전체화면 닫기 → 닫힘·탭 다시 보임", pv.get_attribute("#voiceFull", "data-open") == "0" and pv.evaluate("getComputedStyle(document.getElementById('tabbar')).visibility") == "visible")
@@ -3537,7 +3642,7 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.click("#araClose"); pv.wait_for_timeout(120)
         pv.click("#betaMiscBtn")
         pv.wait_for_selector("#betaFeedbackText", timeout=3000)
-        sheet_open_ok = pv.inner_text("#sheetTitle") == "불편한 점 남기기 (Beta 의견)" and pv.get_attribute("#araBack", "data-open") == "0" and beta_phrase in pv.inner_text("#sheetBody") and "외부 서버로 자동 전송하지 않아요" in pv.inner_text("#sheetBody")
+        sheet_open_ok = pv.inner_text("#sheetTitle") == "불편한 점 말하기" and pv.get_attribute("#araBack", "data-open") == "0" and beta_phrase in pv.inner_text("#sheetBody") and "외부 서버로 자동 전송하지 않아요" in pv.inner_text("#sheetBody")
         sr_before = pv.evaluate("window.__speech.started")
         pv.click("#betaVoiceBtn"); pv.wait_for_timeout(120)
         sr_after = pv.evaluate("window.__speech.started")
@@ -3554,11 +3659,11 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.evaluate("Object.defineProperty(navigator, 'share', { configurable: true, value: function(d){ window.__shared = d; return Promise.resolve(); } });")
         pv.click("#betaShareBtn"); pv.wait_for_timeout(150)
         shared = pv.evaluate("window.__shared || null")
-        checks.check("v32-beta", "[문자/공유로 바로 보내기] → Web Share 호출(내가 누를 때만)", bool(shared) and "콩케어 Beta 의견" in shared.get("text", "") and "[바라는 기능]" in shared.get("text", "") and "글씨가 조금 작아요" in shared.get("text", ""), str(shared)[:120])
+        checks.check("v32-beta", "[문자/공유로 바로 보내기] → Web Share 호출(내가 누를 때만)", bool(shared) and "콩케어 불편한 점" in shared.get("text", "") and "[바라는 기능]" in shared.get("text", "") and "글씨가 조금 작아요" in shared.get("text", ""), str(shared)[:120])
         pv.evaluate("Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function(t){ window.__copied = t; return Promise.resolve(); } } });")
         pv.click("#betaShareBtn"); pv.wait_for_timeout(150)
         copied = pv.evaluate("window.__copied || ''")
-        checks.check("v32-beta", "공유 미지원 시 복사 폴백 → 클립보드 복사 + 안내", "콩케어 Beta 의견" in copied and "글씨가 조금 작아요" in copied and "복사" in pv.inner_text("#toast"), f"copied={copied[:60]!r} toast={pv.inner_text('#toast')!r}")
+        checks.check("v32-beta", "공유 미지원 시 복사 폴백 → 클립보드 복사 + 안내", "콩케어 불편한 점" in copied and "글씨가 조금 작아요" in copied and "복사" in pv.inner_text("#toast"), f"copied={copied[:60]!r} toast={pv.inner_text('#toast')!r}")
         pv.click("#sheetClose"); pv.wait_for_timeout(120)
 
         # ---- [+] 메뉴: 사진·서류 첨부 / 콜택시 / 불편한 점 ----
@@ -3574,7 +3679,7 @@ def run_browser(checks, port, info, rules, knowledge):
         pv.click("#sheetClose"); pv.wait_for_timeout(120)
         pv.click("#araDockPlus"); pv.wait_for_timeout(100)
         pv.click("#araMenuFeedback"); pv.wait_for_selector("#betaFeedbackText", timeout=3000)
-        fb_menu_ok = pv.inner_text("#sheetTitle") == "불편한 점 남기기 (Beta 의견)"
+        fb_menu_ok = pv.inner_text("#sheetTitle") == "불편한 점 말하기"
         pv.click("#sheetClose"); pv.wait_for_timeout(120)
         checks.check("v32-menu", "[+] 메뉴에서 콜택시 시트·불편한 점 시트로 바로 이동", taxi_menu_ok and fb_menu_ok)
         pv.click("#araDockPlus"); pv.wait_for_timeout(100)
@@ -3683,7 +3788,7 @@ def run_browser(checks, port, info, rules, knowledge):
         pw.reload(wait_until="networkidle"); pw.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000); pw.wait_for_timeout(400)
         td = pw.evaluate("({headline: document.getElementById('todayHeadline').textContent, sub: document.getElementById('todayDialysis').textContent, tp: document.getElementById('todayTransplant').textContent, acts: Array.from(document.querySelectorAll('.today-acts .today-btn')).map(x=>x.innerText.replace(/\\n/g,' ')), href: document.getElementById('todayCallHosp').getAttribute('href'), emergency: document.getElementById('todayCard').innerText, cardH: Math.round(document.getElementById('todayCard').getBoundingClientRect().height)})")
         exp_head = "오늘은 투석일이에요" if tinfo["todayDia"] else ("투석까지 D-%d (%s요일)" % (tinfo["dn"], tinfo["dk"]))
-        checks.check("v33-today", "투석일·이식 D-day 자동 계산 — 투석 요일(화·목·토) 저장 후 카드 문구가 바뀜", td["headline"] == exp_head and "전남대학교병원 · D-2" in td["tp"] and "시작 오전 9:00" in td["sub"], f"exp={exp_head} got={td['headline']} | tp={td['tp']} | sub={td['sub']}")
+        checks.check("v33-today", "투석일 자동 계산 — 투석 요일(화·목·토) 저장 후 카드 문구가 바뀜 + 정기검사 일정은 '이식 D-day' 없이 '다음 일정'으로만 안내", td["headline"] == exp_head and "다음 일정 · 전남대학교병원" in td["tp"] and "D-2" not in td["tp"] and "이식" not in td["tp"] and "시작 오전 9:00" in td["sub"], f"exp={exp_head} got={td['headline']} | tp={td['tp']} | sub={td['sub']}")
         checks.check("v33-today", "오늘 카드 원터치 3버튼 [집에 가자][병원 전화][가족] + 119 안내", any("집에 가자" in a for a in td["acts"]) and any("병원 전화" in a for a in td["acts"]) and any("가족" in a for a in td["acts"]) and td["href"] == "tel:0616899045" and "119" in td["emergency"], str(td["acts"]))
         shot(pw, "v33-05-today-card.png")
         # 오늘 할 일 체크 → 즉시 저장
@@ -3731,7 +3836,7 @@ def run_browser(checks, port, info, rules, knowledge):
         # ---- 이용 안내 및 주의사항 6섹션 뒤창 (따뜻한 문구·정직 표기) ----
         pw.click("#openGuideInfoBtn"); pw.wait_for_selector("#sheetBack[data-open='1']", timeout=3000)
         ginfo = pw.inner_text("#sheetBody")
-        checks.check("v33-info", "이용 안내 및 주의사항 뒤창 — 6섹션 전문·따뜻한 문구·정직한 로컬 표기·차가운 면책 0", pw.inner_text("#sheetTitle") == "이용 안내 및 주의사항" and all(k in ginfo for k in ["1. 콩케어는 이런 도우미예요", "2. 돈·복지는 이렇게 확인해요", "3. 체중·복약 기록은 이렇게 봐요", "4. Beta 안내·의견 보내기", "5. 개인정보", "6. 출처와 확인한 날", "내 정보·기록은 휴대폰 안에만 저장", "음성 인식·읽어주기는 휴대폰 기본 음성 기능", "복지로", "주민센터(129)"]) and not any(w in ginfo for w in ["법적 책임", "면책", "보장하지 않습니다"]), ginfo[:120].replace("\n", " | "))
+        checks.check("v33-info", "이용 안내 및 주의사항 뒤창 — 6섹션 전문·따뜻한 문구·정직한 로컬 표기·차가운 면책 0", pw.inner_text("#sheetTitle") == "이용 안내 및 주의사항" and all(k in ginfo for k in ["1. 콩케어는 이런 도우미예요", "2. 돈·복지는 이렇게 확인해요", "3. 체중·복약 기록은 이렇게 봐요", "4. 불편한 점 말하기·Beta 안내", "5. 개인정보", "6. 출처와 확인한 날", "내 정보·기록은 휴대폰 안에만 저장", "음성 인식·읽어주기는 휴대폰 기본 음성 기능", "복지로", "주민센터(129)"]) and not any(w in ginfo for w in ["법적 책임", "면책", "보장하지 않습니다"]), ginfo[:120].replace("\n", " | "))
         shot(pw, "v33-07-guide-info.png")
         pw.click("#sheetClose"); pw.wait_for_timeout(150)
         body_txt = pw.inner_text("body")
@@ -4143,51 +4248,46 @@ def run_browser(checks, port, info, rules, knowledge):
           function rgb(s){ var m=String(s).match(/\\d+(\\.\\d+)?/g); return m ? m.slice(0,3).map(Number) : [0,0,0]; }
           function lum(c){ var a=c.map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}); return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]; }
           function cr(a,b){ var x=lum(rgb(a)), y=lum(rgb(b)); var hi=Math.max(x,y), lo=Math.min(x,y); return (hi+0.05)/(lo+0.05); }
-          function blend(fg, bgc){ var m=rgb(fg), b=rgb(bgc); var mm=String(fg).match(/rgba?\\([^)]*,\\s*([\\d.]+)\\)/); var a=(mm && mm[1] !== undefined) ? parseFloat(mm[1]) : 1; if (String(fg).indexOf('rgba') < 0) a = 1; return 'rgb(' + m.map(function(v,i){ return Math.round(v*a + b[i]*(1-a)); }).join(',') + ')'; }
-          var layer=document.getElementById('voiceFull'), crit=document.getElementById('vfCritter'), eq=document.getElementById('vfEq');
-          var bars=document.querySelectorAll('#vfEq .eq-bar'), toggle=document.getElementById('vfToggle'), done=document.getElementById('vfDone');
-          var r=crit.getBoundingClientRect(), er=eq.getBoundingClientRect(), tr=toggle.getBoundingClientRect(), dr=done.getBoundingClientRect();
-          var st=getComputedStyle(document.getElementById('vfStatus')), hd=getComputedStyle(document.getElementById('vfHeard'));
-          var tcs=getComputedStyle(toggle), dcs=getComputedStyle(done), bcs=getComputedStyle(bars[0]);
-          var bg=getComputedStyle(layer).backgroundColor;
-          var tBg=blend(tcs.backgroundColor, bg), dBg=blend(dcs.backgroundColor, bg);
-          return { eqBars: bars.length, eqW: Math.round(er.width), eqH: Math.round(er.height), eqCenterRatio: Math.round(((er.top + er.height/2) / window.innerHeight) * 1000) / 1000,
-            critW: Math.round(r.width), critH: Math.round(r.height), critTop: Math.round(r.top), critState: crit.getAttribute('data-voice-state'), critCls: crit.className,
+          var layer=document.getElementById('voiceFull'), crit=document.getElementById('vfCritter'), toggle=document.getElementById('vfToggle'), done=document.getElementById('vfDone');
+          var r=crit.getBoundingClientRect(), tr=toggle.getBoundingClientRect(), dr=done.getBoundingClientRect();
+          var st=getComputedStyle(document.getElementById('vfStatus')), tcs=getComputedStyle(toggle), dcs=getComputedStyle(done), lcs=getComputedStyle(layer);
+          return { critW: Math.round(r.width), critH: Math.round(r.height), critTop: Math.round(r.top), critState: crit.getAttribute('data-voice-state'), critCls: crit.className,
             ariaHidden: crit.getAttribute('aria-hidden'), pointer: getComputedStyle(crit).pointerEvents, critSvg: !!crit.querySelector('svg'),
             critGrad: !!crit.querySelector('svg linearGradient') && !!crit.querySelector('svg radialGradient'), critCheek: !!crit.querySelector('circle.kc-cheek'),
-            layerBg: bg, statusFs: st.fontSize, heardFs: hd.fontSize, statusCr: cr(st.color, bg), heardCr: cr(hd.color, bg),
-            toggleH: Math.round(tr.height), doneH: Math.round(dr.height), toggleCr: cr(tcs.color, tBg), doneCr: cr(dcs.color, dBg),
+            layerBgImg: lcs.backgroundImage, layerH: Math.round(layer.getBoundingClientRect().height), statusFs: st.fontSize, statusCr: cr(st.color, 'rgb(230,241,238)'),
+            toggleH: Math.round(tr.height), doneH: Math.round(dr.height), toggleCr: cr(tcs.color, tcs.backgroundColor), doneCr: cr(dcs.color, dcs.backgroundColor),
             toggleText: toggle.textContent, doneText: done.textContent, oldYellow: !!document.querySelector('.vf-big-stop, #vfBig'),
-            idleAnim: bcs.animationName, barW: Math.round(bars[0].getBoundingClientRect().width) };
+            hasEq: !!document.getElementById('vfEq'), hasResult: !!document.getElementById('vfResult'), hasHeard: !!document.getElementById('vfHeard'),
+            toggleRadius: tcs.borderRadius, doneRadius: dcs.borderRadius, doneBg: dcs.backgroundColor, idleAnim: getComputedStyle(crit.querySelector('.kc-critter-svg')).animationName };
         })()""")
-        checks.check("v34-critter", "말하기 창 첫 진입 — 캐릭터 idle(data-voice-state·클래스)·장식 전용(aria-hidden·pointer-events none)·순수 SVG·상단 60px·민트/청록 그라데이션+코랄 볼터치",
-                     vf_open["critState"] == "idle" and "idle" in vf_open["critCls"] and vf_open["ariaHidden"] == "true" and vf_open["pointer"] == "none" and vf_open["critSvg"] and vf_open["critGrad"] and vf_open["critCheek"] and 56 <= vf_open["critW"] <= 64 and 56 <= vf_open["critH"] <= 64 and vf_open["critTop"] < 200, str(vf_open))
-        checks.check("v34-eq", "말하기 창 디자인·대비 — 중앙 전축 이퀄라이저(7개 슬림 막대·노란 정지 네모 제거·화면 중앙 배치)·본문 20px·배경 rgb(12,47,58)·상태/본문 대비 7:1 이상(실측)",
-                     vf_open["eqBars"] == 7 and 150 <= vf_open["eqW"] <= 280 and 70 <= vf_open["eqH"] <= 120 and 0.35 <= vf_open["eqCenterRatio"] <= 0.65 and (not vf_open["oldYellow"]) and vf_open["layerBg"] == "rgb(12, 47, 58)" and vf_open["statusFs"] == "20px" and vf_open["heardFs"] == "20px" and vf_open["statusCr"] >= 7 and vf_open["heardCr"] >= 7, str(vf_open))
-        checks.check("v34-eq", "하단 멈추기/닫기 버튼 — 터치 56dp 이상·대비 7:1 이상(실측)·간결한 라벨",
-                     vf_open["toggleH"] >= 56 and vf_open["doneH"] >= 56 and vf_open["toggleCr"] >= 7 and vf_open["doneCr"] >= 7 and vf_open["toggleText"] == "말하기 시작" and vf_open["doneText"] == "닫기", str(vf_open))
+        checks.check("v34-critter", "말하기 창 첫 진입 — 캐릭터 idle(data-voice-state·클래스)·장식 전용(aria-hidden·pointer-events none)·순수 SVG·가운데 큰 캐릭터(128~176px)·민트/청록 그라데이션+코랄 볼터치",
+                     vf_open["critState"] == "idle" and "idle" in vf_open["critCls"] and vf_open["ariaHidden"] == "true" and vf_open["pointer"] == "none" and vf_open["critSvg"] and vf_open["critGrad"] and vf_open["critCheek"] and 128 <= vf_open["critW"] <= 176 and 128 <= vf_open["critH"] <= 176 and 120 < vf_open["critTop"] < 450, str(vf_open))
+        checks.check("v34-eq", "말하기 창 디자인·대비 — 소프트 세이지 미스트 그라데이션·긴 글자함/이퀄라이저/받아쓴 글자 없음·상태 한 줄 20px·대비 7:1 이상(실측)·100dvh",
+                     (not vf_open["hasEq"]) and (not vf_open["hasResult"]) and (not vf_open["hasHeard"]) and "linear-gradient" in vf_open["layerBgImg"] and float(vf_open["statusFs"].replace("px", "")) >= 20 and vf_open["statusCr"] >= 7 and vf_open["layerH"] == 844 and (not vf_open["oldYellow"]) and "kcBreathe" in vf_open["idleAnim"], str(vf_open))
+        checks.check("v34-eq", "하단 말하기/닫기 버튼 — 동그란 모양·터치 56dp 이상·대비 7:1 이상(실측)·간결한 라벨",
+                     vf_open["toggleH"] >= 56 and vf_open["doneH"] >= 56 and vf_open["toggleCr"] >= 7 and vf_open["doneCr"] >= 7 and vf_open["toggleRadius"].startswith("50%") and vf_open["doneRadius"].startswith("50%") and vf_open["toggleText"] == "말하기 시작" and vf_open["doneText"] == "닫기", str(vf_open))
 
         pvv.click("#vfToggle"); pvv.wait_for_timeout(160)
-        vf_listen = pvv.evaluate("({critState: document.getElementById('vfCritter').getAttribute('data-voice-state'), critCls: document.getElementById('vfCritter').className, toggleCls: document.getElementById('vfToggle').className, togglePr: document.getElementById('vfToggle').getAttribute('aria-pressed'), eqAnim: getComputedStyle(document.querySelector('#vfEq .eq-bar')).animationName, critAnim: getComputedStyle(document.querySelector('#vfCritter .kc-critter-wave')).animationName, status: document.getElementById('vfStatus').textContent})")
-        checks.check("v34-eq", "listening — 이퀄라이저 7막대(vfEqListen) 출렁임·캐릭터 끄덕임·파동 링(kcCritterWave)·하단 버튼 '말하기 멈추기' 전환",
-                     vf_listen["critState"] == "listening" and "listening" in vf_listen["critCls"] and "listening" in vf_listen["toggleCls"] and vf_listen["togglePr"] == "true" and "vfEqListen" in vf_listen["eqAnim"] and "kcCritterWave" in vf_listen["critAnim"] and "듣고 있어요" in vf_listen["status"], str(vf_listen))
+        vf_listen = pvv.evaluate("({critState: document.getElementById('vfCritter').getAttribute('data-voice-state'), critCls: document.getElementById('vfCritter').className, toggleCls: document.getElementById('vfToggle').className, togglePr: document.getElementById('vfToggle').getAttribute('aria-pressed'), critAnim: getComputedStyle(document.querySelector('#vfCritter .kc-critter-wave')).animationName, status: document.getElementById('vfStatus').textContent})")
+        checks.check("v34-eq", "listening — 상태 한 줄 '듣고 있어요'·캐릭터 끄덕임·파동 링(kcCritterWave)·하단 버튼 '말하기 멈추기' 전환",
+                     vf_listen["critState"] == "listening" and "listening" in vf_listen["critCls"] and "listening" in vf_listen["toggleCls"] and vf_listen["togglePr"] == "true" and "kcCritterWave" in vf_listen["critAnim"] and vf_listen["status"] == "듣고 있어요", str(vf_listen))
         shot34(pvv, "v34-02-voice-window-listening.png")
 
-        eq_states = pvv.evaluate("""(()=>{ var layer=document.getElementById('voiceFull'), bar=document.querySelector('#vfEq .eq-bar'), bar4=document.querySelectorAll('#vfEq .eq-bar')[3]; var out={}; ['idle','thinking','listening','speaking'].forEach(function(s){ layer.setAttribute('data-voice-state', s); out[s]=getComputedStyle(bar).animationName; }); out.delay4 = getComputedStyle(bar4).animationDelay; out.scaleListening = getComputedStyle(bar).transform; layer.setAttribute('data-voice-state', 'listening'); return out; })()""")
-        checks.check("v34-eq", "이퀄라이저 상태별 keyframe — listening(vfEqListen)·speaking(vfEqSpeak)·thinking(vfEqThink)·idle 정지·막대별 위상 지연",
-                     eq_states["listening"] == "vfEqListen" and eq_states["speaking"] == "vfEqSpeak" and eq_states["thinking"] == "vfEqThink" and eq_states["idle"] == "none" and eq_states["delay4"] not in ("", "0s"), str(eq_states))
+        crit_states = pvv.evaluate("""(()=>{ var crit=document.getElementById('vfCritter'); var out={}; ['idle','thinking','listening','speaking'].forEach(function(s){ crit.className='vf-critter kc-critter '+s; out[s]=[getComputedStyle(crit.querySelector('.kc-critter-svg')).animationName, getComputedStyle(crit.querySelector('.kc-head')).animationName, getComputedStyle(crit.querySelector('.kc-mouth')).animationName].join(','); }); crit.className='vf-critter kc-critter listening'; return out; })()""")
+        checks.check("v34-eq", "캐릭터 상태별 움직임 — idle 숨쉬기(kcBreathe)·listening 끄덕임(kcNod)·thinking 기울임(kcTilt)·speaking 입(kcTalk)",
+                     "kcBreathe" in crit_states["idle"] and "kcNod" in crit_states["listening"] and "kcTilt" in crit_states["thinking"] and "kcTalk" in crit_states["speaking"], str(crit_states))
 
         pvv.evaluate("window.__spoken=''; window.__speech.emit('에너지바우처 마감 언제야?')")
         pvv.wait_for_timeout(800)
-        vf_after = pvv.evaluate("({res: document.getElementById('vfResult').innerText, states: window.__vfStates || [], critState: document.getElementById('vfCritter').getAttribute('data-voice-state'), critCls: document.getElementById('vfCritter').className, spoken: window.__spoken})")
-        checks.check("v34-critter", "thinking→speaking→listening 상태 클래스 전환 — 결과 카드·읽어주기 뒤 v3.4.1 연속 계약으로 250ms 뒤 자동 재듣기(구 1회전 idle 계약 갱신)",
-                     "12월 31일" in vf_after["res"] and "12월 31일" in vf_after["spoken"] and "listening" in vf_after["states"] and "thinking" in vf_after["states"] and "speaking" in vf_after["states"] and vf_after["critState"] == "listening" and "listening" in vf_after["critCls"] and set(vf_after["states"]) <= set(ALLOWED_STATES), str(vf_after)[:400])
+        vf_after = pvv.evaluate("({inner: document.getElementById('voiceFull').innerText, states: window.__vfStates || [], critState: document.getElementById('vfCritter').getAttribute('data-voice-state'), critCls: document.getElementById('vfCritter').className, spoken: window.__spoken})")
+        checks.check("v34-critter", "thinking→speaking→listening 상태 클래스 전환 — 목소리로만 읽어주기(글자함 0)·250ms 뒤 자동 재듣기(구 1회전 idle 계약 갱신)",
+                     "12월 31일" in vf_after["spoken"] and "12월 31일" not in vf_after["inner"] and "listening" in vf_after["states"] and "thinking" in vf_after["states"] and "speaking" in vf_after["states"] and vf_after["critState"] == "listening" and "listening" in vf_after["critCls"] and set(vf_after["states"]) <= set(ALLOWED_STATES), str(vf_after)[:400])
 
         pvv.emulate_media(reduced_motion="reduce"); pvv.wait_for_timeout(120)
-        pvv.evaluate("document.getElementById('voiceFull').setAttribute('data-voice-state', 'listening');")
+        pvv.evaluate("var c=document.getElementById('vfCritter'); c.className='vf-critter kc-critter listening';")
         pvv.wait_for_timeout(60)
-        rm = pvv.evaluate("({svg: getComputedStyle(document.querySelector('#vfCritter .kc-critter-svg')).animationName, wave: getComputedStyle(document.querySelector('#vfCritter .kc-critter-wave')).animationName, bar: getComputedStyle(document.querySelector('#vfEq .eq-bar')).animationName, barTf: getComputedStyle(document.querySelector('#vfEq .eq-bar')).transform})")
-        checks.check("v34-critter", "prefers-reduced-motion — 캐릭터·파동·이퀄라이저 애니메이션 정지(animation-name none)", rm["svg"] == "none" and rm["wave"] == "none" and rm["bar"] == "none", str(rm))
+        rm = pvv.evaluate("({svg: getComputedStyle(document.querySelector('#vfCritter .kc-critter-svg')).animationName, wave: getComputedStyle(document.querySelector('#vfCritter .kc-critter-wave')).animationName, head: getComputedStyle(document.querySelector('#vfCritter .kc-head')).animationName})")
+        checks.check("v34-critter", "prefers-reduced-motion — 캐릭터·파동 애니메이션 정지(animation-name none)", rm["svg"] == "none" and rm["wave"] == "none" and rm["head"] == "none", str(rm))
         pvv.emulate_media(reduced_motion="no-preference")
         pvv.evaluate("document.getElementById('voiceFull').setAttribute('data-voice-state', 'idle');")
         pvv.click("#vfDone"); pvv.wait_for_timeout(150)
@@ -4217,19 +4317,19 @@ def run_browser(checks, port, info, rules, knowledge):
         pv41.evaluate("window.__vfStates.length = 0; window.__vfStates.push('listening'); window.__spoken='';")
         pv41.evaluate("window.__speech.emit('티키타카 하자')")
         pv41.wait_for_timeout(900)
-        v41_t1 = pv41.evaluate("({result: document.getElementById('vfResult').innerText, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started, toggle: document.getElementById('vfToggle').textContent, pr: document.getElementById('vfToggle').getAttribute('aria-pressed'), status: document.getElementById('vfStatus').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), critCls: document.getElementById('vfCritter').className, states: (window.__vfStates || []).slice(), open: document.getElementById('voiceFull').getAttribute('data-open')})")
+        v41_t1 = pv41.evaluate("({inner: document.getElementById('voiceFull').innerText, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started, toggle: document.getElementById('vfToggle').textContent, pr: document.getElementById('vfToggle').getAttribute('aria-pressed'), status: document.getElementById('vfStatus').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), critCls: document.getElementById('vfCritter').className, states: (window.__vfStates || []).slice(), open: document.getElementById('voiceFull').getAttribute('data-open')})")
         shot34(pv41, "v341-tikitaka-smalltalk.png")
         checks.check("v341-voicefull-continuous", "1턴 '티키타카 하자' → 듣기→생각→말하기→250ms 자동 재듣기(listening)·따뜻한 대답+이어가는 질문·버튼 '말하기 멈추기' 유지",
-                     "티키타카 좋아요" in v41_t1["result"] and "오늘 컨디션은 어떠세요?" in v41_t1["result"] and "오늘 컨디션은 어떠세요?" in v41_t1["spoken"] and v41_t1["state"] == "listening" and v41_t1["cont"] and v41_t1["started"] > v41_t0["started"] and v41_t1["toggle"] == "말하기 멈추기" and v41_t1["pr"] == "true" and "듣고 있어요" in v41_t1["status"] and v41_t1["crit"] == "listening" and "listening" in v41_t1["critCls"] and has_seq(v41_t1["states"], ["listening", "thinking", "speaking"]) and ("thinking" in v41_t1["states"] and "speaking" in v41_t1["states"]) and v41_t1["open"] == "1" and set(v41_t1["states"]) <= set(ALLOWED_STATES),
-                     f"state={v41_t1['state']} cont={v41_t1['cont']} started={v41_t0['started']}->{v41_t1['started']} states={v41_t1['states']} status={v41_t1['status']} res={v41_t1['result'][:80]!r}")
+                     "오늘 컨디션은 어떠세요?" in v41_t1["spoken"] and "티키타카 좋아요" not in v41_t1["inner"] and v41_t1["state"] == "listening" and v41_t1["cont"] and v41_t1["started"] > v41_t0["started"] and v41_t1["toggle"] == "말하기 멈추기" and v41_t1["pr"] == "true" and "듣고 있어요" in v41_t1["status"] and v41_t1["crit"] == "listening" and "listening" in v41_t1["critCls"] and has_seq(v41_t1["states"], ["listening", "thinking", "speaking"]) and ("thinking" in v41_t1["states"] and "speaking" in v41_t1["states"]) and v41_t1["open"] == "1" and set(v41_t1["states"]) <= set(ALLOWED_STATES),
+                     f"state={v41_t1['state']} cont={v41_t1['cont']} started={v41_t0['started']}->{v41_t1['started']} states={v41_t1['states']} status={v41_t1['status']} spoken={v41_t1['spoken'][:80]!r} inner={v41_t1['inner'][:60]!r}")
 
         pv41.evaluate("window.__spoken='';")
         pv41.evaluate("window.__speech.emit('고마워')")
         pv41.wait_for_timeout(900)
-        v41_t2 = pv41.evaluate("({result: document.getElementById('vfResult').innerText, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started, toggle: document.getElementById('vfToggle').textContent, status: document.getElementById('vfStatus').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state')})")
+        v41_t2 = pv41.evaluate("({inner: document.getElementById('voiceFull').innerText, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started, toggle: document.getElementById('vfToggle').textContent, status: document.getElementById('vfStatus').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state')})")
         checks.check("v341-voicefull-continuous", "2턴 '고마워' → 자동 재듣기 상태에서 말만 하면 바로 이어 대답(무전기처럼 1턴 만에 멈추지 않음)",
-                     "별말씀을요" in v41_t2["result"] and "별말씀을요" in v41_t2["spoken"] and v41_t2["state"] == "listening" and v41_t2["cont"] and v41_t2["started"] > v41_t1["started"] and v41_t2["toggle"] == "말하기 멈추기" and "듣고 있어요" in v41_t2["status"] and v41_t2["crit"] == "listening",
-                     f"state={v41_t2['state']} started={v41_t1['started']}->{v41_t2['started']} res={v41_t2['result'][:60]!r}")
+                     "별말씀을요" in v41_t2["spoken"] and "별말씀을요" not in v41_t2["inner"] and v41_t2["state"] == "listening" and v41_t2["cont"] and v41_t2["started"] > v41_t1["started"] and v41_t2["toggle"] == "말하기 멈추기" and "듣고 있어요" in v41_t2["status"] and v41_t2["crit"] == "listening",
+                     f"state={v41_t2['state']} started={v41_t1['started']}->{v41_t2['started']} spoken={v41_t2['spoken'][:60]!r}")
 
         pv41.click("#vfToggle")
         pv41.wait_for_timeout(220)
@@ -4250,9 +4350,9 @@ def run_browser(checks, port, info, rules, knowledge):
         pv41.wait_for_timeout(420)
         mid34 = pv41.evaluate("({state: KongCareCore.getController('ara-ai').getVfState(), status: document.getElementById('vfStatus').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state')})")
         pv41.wait_for_timeout(2400)
-        red34 = pv41.evaluate("({state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started, spoken: window.__spoken, status: document.getElementById('vfStatus').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), result: document.getElementById('vfResult').innerText})")
+        red34 = pv41.evaluate("({state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started, spoken: window.__spoken, status: document.getElementById('vfStatus').textContent, crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), inner: document.getElementById('voiceFull').innerText})")
         checks.check("RED-34 (v3.4.1 말하기 창 TTS 먹통)", "RED-34: 말하기 창에서 TTS가 onstart/onend 없이 먹통이어도 1.5s 무음 failsafe → 250ms 뒤 자동 재듣기(listening)·연속 티키타카 유지(결함주입: failsafe 없으면 speaking에 갇힘)",
-                     mid34["state"] == "speaking" and "12월 31일" in red34["spoken"] and "12월 31일" in red34["result"] and red34["state"] == "listening" and red34["cont"] and red34["started"] > pre34 and "듣고 있어요" in red34["status"] and red34["crit"] == "listening",
+                     mid34["state"] == "speaking" and "12월 31일" in red34["spoken"] and "12월 31일" not in red34["inner"] and red34["state"] == "listening" and red34["cont"] and red34["started"] > pre34 and "듣고 있어요" in red34["status"] and red34["crit"] == "listening",
                      f"mid={mid34} red={red34['state']}/{red34['started']}/{red34['status']} pre={pre34} errs={v41_errs[:2]}")
         pv41.evaluate("window.__cfg.noStart = false; window.__cfg.autoEnd = true;")
         pv41.click("#vfDone")
@@ -4343,7 +4443,7 @@ def run_browser(checks, port, info, rules, knowledge):
         pp.click("#sheetClose"); pp.wait_for_timeout(130)
         pp.click("#tab-go"); pp.wait_for_timeout(260)
         taxi_vis = pp.evaluate("(()=>{var s=document.getElementById('pickleTaxiSection'), b=document.getElementById('pickleTaxiBtn'); return {s: !!s && s.offsetHeight>0, txt: b ? b.innerText : '', req: b ? b.getAttribute('data-pickle-text') : '', secTxt: s ? s.innerText : ''};})()")
-        checks.check("v34-pickle", "콜·외출(콜택시) 카드 + [피클 비서에게 바로 부탁하기] 버튼·요청 문구",
+        checks.check("v34-pickle", "차 부르기(콜택시) 카드 + [피클 비서에게 바로 부탁하기] 버튼·요청 문구",
                      taxi_vis["s"] and "피클 비서에게 바로 부탁하기" in taxi_vis["txt"] and taxi_vis["req"] == "여수 바우처택시 1588-0199 호출 도와주세요" and "콜택시" in taxi_vis["secTxt"], str(taxi_vis))
         pp.evaluate("window.__copied=''")
         pp.click("#pickleTaxiBtn"); pp.wait_for_timeout(130)
@@ -4487,18 +4587,18 @@ def run_browser(checks, port, info, rules, knowledge):
         ps35.wait_for_timeout(200)
         ps35.evaluate("window.__spoken=''; window.__vfStates.length = 0; window.__vfStates.push('listening'); window.__speech.emit('투석이 뭔가요?')")
         ps35.wait_for_timeout(900)
-        s1 = ps35.evaluate("({result: document.getElementById('vfResult').innerText, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), status: document.getElementById('vfStatus').textContent, open: document.getElementById('voiceFull').getAttribute('data-open')})")
+        s1 = ps35.evaluate("({inner: document.getElementById('voiceFull').innerText, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), crit: document.getElementById('vfCritter').getAttribute('data-voice-state'), status: document.getElementById('vfStatus').textContent, open: document.getElementById('voiceFull').getAttribute('data-open')})")
         s1_chunk = last_spoken_chunk(s1["spoken"])
-        checks.check("v35-short-tikitaka", "말하기 창 '투석이 뭔가요?' → 결과 카드(vfResult)는 전체 안내지만 읽어주기는 1~2문장(≤90자) 핵심 + '더 자세히 들려드릴까요?'만 말함(책 읽기 0)",
-                     "더 자세히 들려드릴까요?" in s1_chunk and short90_ok(s1_chunk) and "더 자세히 들려드릴까요?" in s1["result"] and len(s1["result"]) > 110 and s1["state"] == "listening" and s1["cont"] and s1["crit"] == "listening" and s1["open"] == "1",
-                     f"chunk={s1_chunk!r} res_len={len(s1['result'])} state={s1['state']} crit={s1['crit']}")
+        checks.check("v35-short-tikitaka", "말하기 창 '투석이 뭔가요?' → 긴 글자함 없이 목소리로만 1~2문장(≤90자) 핵심 + '더 자세히 들려드릴까요?'만 말함(책 읽기 0)",
+                     "더 자세히 들려드릴까요?" in s1_chunk and short90_ok(s1_chunk) and "만성신장병" not in s1["inner"] and "더 자세히 들려드릴까요?" not in s1["inner"] and s1["state"] == "listening" and s1["cont"] and s1["crit"] == "listening" and s1["open"] == "1",
+                     f"chunk={s1_chunk!r} inner_len={len(s1['inner'])} state={s1['state']} crit={s1['crit']}")
         shot35(ps35, "v35-short-tikitaka.png")
         ps35.evaluate("window.__spoken=''; window.__speech.emit('응')")
         ps35.wait_for_timeout(900)
-        s2 = ps35.evaluate("({result: document.getElementById('vfResult').innerText, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVfState()})")
+        s2 = ps35.evaluate("({inner: document.getElementById('voiceFull').innerText, spoken: window.__spoken, state: KongCareCore.getController('ara-ai').getVfState()})")
         s2_chunk = last_spoken_chunk(s2["spoken"])
         checks.check("v35-short-tikitaka", "말하기 창 '응' → 남은 본문을 다음 1~2문장(≤90자)으로 이어 말하고 다시 되묻기 → 자동 재듣기(listening)",
-                     short90_ok(s2_chunk) and s2_chunk != s1_chunk and ("더 들려드릴까요?" in s2_chunk or "또 궁금한 거 있으세요?" in s2_chunk) and "이어서 말씀드릴게요" in s2["result"] and s2["state"] == "listening",
+                     short90_ok(s2_chunk) and s2_chunk != s1_chunk and ("더 들려드릴까요?" in s2_chunk or "또 궁금한 거 있으세요?" in s2_chunk) and "이어서 말씀드릴게요" not in s2["inner"] and s2["state"] == "listening",
                      f"chunk={s2_chunk!r} state={s2['state']}")
         ps35.click("#vfDone")
         ps35.wait_for_timeout(200)
@@ -4630,9 +4730,9 @@ def run_browser(checks, port, info, rules, knowledge):
         pbr.wait_for_timeout(220)
         pbr.evaluate("window.__spoken=''; window.__audioPlayed.length=0; window.__speech.emit('에너지바우처 마감 언제야?')")
         pbr.wait_for_timeout(1300)
-        brv = pbr.evaluate("({bridge: KongCareCore.getController('ara-ai').getBridgeState(), audio: window.__audioPlayed.slice(), spoken: window.__spoken, result: document.getElementById('vfResult').innerText, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous()})")
+        brv = pbr.evaluate("({bridge: KongCareCore.getController('ara-ai').getBridgeState(), audio: window.__audioPlayed.slice(), spoken: window.__spoken, inner: document.getElementById('voiceFull').innerText, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous()})")
         checks.check("v35-bridge-fallback", "브리지 ON 말하기 → ≤1.5초 성공 시 Supertonic 3 오디오(blob) 재생 + 브리지 공감 응답 사용(로컬 TTS 0)·재생 뒤 자동 재듣기",
-                     brv["bridge"]["last"]["source"] == "bridge" and brv["bridge"]["last"]["reason"] == "" and len(brv["audio"]) >= 1 and str(brv["audio"][0]["src"]).startswith("blob:") and brv["spoken"] == "" and "집 PC 아라" in brv["result"] and "집 PC 아라가 따뜻하게 말해요" in brv["result"] and brv["state"] == "listening" and brv["cont"],
+                     brv["bridge"]["last"]["source"] == "bridge" and brv["bridge"]["last"]["reason"] == "" and len(brv["audio"]) >= 1 and str(brv["audio"][0]["src"]).startswith("blob:") and brv["spoken"] == "" and "집 PC 아라가 따뜻하게 말해요" in brv["bridge"]["last"]["replyText"] and "집 PC 아라" not in brv["inner"] and brv["state"] == "listening" and brv["cont"],
                      str(brv)[:500])
         _preq = (BRIDGE_STATE["posts"][0]["req"] or {}) if BRIDGE_STATE["posts"] else {}
         _allowed_keys = {"text", "voice", "format", "want", "include_base64", "budget_ms", "history"}
@@ -4644,11 +4744,11 @@ def run_browser(checks, port, info, rules, knowledge):
         BRIDGE_STATE["mode"] = "slow"
         pbr.evaluate("KongCareCore.getController('ara-ai').resetBridge(); window.__spoken=''; window.__calls=[]; window.__audioPlayed.length=0; window.__t0=Date.now(); window.__speech.emit('에너지바우처 마감 언제야?')")
         pbr.wait_for_timeout(2100)
-        brt = pbr.evaluate("({bridge: KongCareCore.getController('ara-ai').getBridgeState(), spoken: window.__spoken, calls: window.__calls.filter(function(c){return c.fn==='speak';}), t0: window.__t0, result: document.getElementById('vfResult').innerText, audio: window.__audioPlayed.slice(), state: KongCareCore.getController('ara-ai').getVfState()})")
+        brt = pbr.evaluate("({bridge: KongCareCore.getController('ara-ai').getBridgeState(), spoken: window.__spoken, calls: window.__calls.filter(function(c){return c.fn==='speak';}), t0: window.__t0, inner: document.getElementById('voiceFull').innerText, audio: window.__audioPlayed.slice(), state: KongCareCore.getController('ara-ai').getVfState()})")
         sp_calls = [c for c in brt["calls"] if "12월 31일" in (c.get("text") or "")]
         delta_t = (sp_calls[0]["t"] - brt["t0"]) if sp_calls else -1
         checks.check("v35-bridge-fallback", "브리지 타임아웃(1.5초) → 즉시 로컬 75KB 아라로 복귀·짧은 되묻기 발화(≤90자)·다시 듣기(listening)",
-                     brt["bridge"]["last"]["source"] == "local" and brt["bridge"]["last"]["reason"] == "timeout" and "12월 31일" in brt["spoken"] and 1400 <= delta_t <= 2300 and brt["state"] == "listening" and "집 PC 아라" not in brt["result"] and len(brt["audio"]) == 0,
+                     brt["bridge"]["last"]["source"] == "local" and brt["bridge"]["last"]["reason"] == "timeout" and "12월 31일" in brt["spoken"] and 1400 <= delta_t <= 2300 and brt["state"] == "listening" and "집 PC 아라" not in brt["inner"] and len(brt["audio"]) == 0,
                      f"last={brt['bridge']['last']} delta={delta_t} spoken={brt['spoken'][:120]!r} state={brt['state']} audio={len(brt['audio'])}")
         # HTTP 500 연속 실패 3회 → 서킷 열림 → 다음 턴은 네트워크 시도 0·즉시 로컬
         BRIDGE_STATE["mode"] = "500"
@@ -4936,7 +5036,7 @@ def run_browser(checks, port, info, rules, knowledge):
                 self.end_headers()
             def do_GET(self):
                 if self.path.startswith("/health"):
-                    self._send(200, {"ok": True, "name": "kongcare-ai-bridge", "version": "3.6.0", "providers": ["gemini", "nvidia", "mistral"], "maxChars": 120, "masked": True, "tokenRequired": False})
+                    self._send(200, {"ok": True, "name": "kongcare-ai-bridge", "version": "3.6.1", "providers": ["gemini", "nvidia", "mistral"], "maxChars": 90, "masked": True, "tokenRequired": False})
                 else:
                     self._send(404, {"ok": False})
             def do_POST(self):
@@ -5005,7 +5105,7 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("v36-ai-brain", "동의 허락 → 무료 AI 켜짐 저장(enabled·url·동의) + 컨트롤러 활성", ai3["checked"] and ai3["cfg"] and ai3["cfg"]["enabled"] and ai3["cfg"]["url"] == aib_url and ai3["consent"] and ai3["consent"]["granted"] is True and ai3["active"] and "켰어요" in ai3["msg"], str(ai3))
         pai.click("#aiBrainTestBtn"); pai.wait_for_timeout(650)
         ai4 = pai.evaluate("({msg: document.getElementById('aiBrainMsg').textContent})")
-        checks.check("v36-ai-brain", "[연결 테스트] → /health 응답 확인(연결됐어요·무료 제공자 3종·v3.6.0)", "연결됐어요" in ai4["msg"] and "gemini" in ai4["msg"] and "nvidia" in ai4["msg"] and "3.6.0" in ai4["msg"], str(ai4))
+        checks.check("v36-ai-brain", "[연결 테스트] → /health 응답 확인(연결됐어요·무료 제공자 3종·v3.6.1)", "연결됐어요" in ai4["msg"] and "gemini" in ai4["msg"] and "nvidia" in ai4["msg"] and "3.6.1" in ai4["msg"], str(ai4))
         pai.evaluate("document.getElementById('setAiBrain').scrollIntoView({block:'start'}); window.scrollBy(0,-70);"); pai.wait_for_timeout(220)
         shot360(pai, "v360-ai-brain-settings.png")
 
@@ -5108,34 +5208,75 @@ def run_browser(checks, port, info, rules, knowledge):
           function rgb(s){ var m=String(s).match(/\\d+(\\.\\d+)?/g); return m ? m.slice(0,3).map(Number) : [0,0,0]; }
           function lum(c){ var a=c.map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}); return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]; }
           function cr(a,b){ var x=lum(rgb(a)), y=lum(rgb(b)); var hi=Math.max(x,y), lo=Math.min(x,y); return (hi+0.05)/(lo+0.05); }
-          var layer=document.getElementById('voiceFull'), bg=getComputedStyle(layer).backgroundColor;
+          var layer=document.getElementById('voiceFull');
           var t=document.getElementById('vfToggle'), d=document.getElementById('vfDone');
-          var tr=t.getBoundingClientRect(), dr=d.getBoundingClientRect();
-          var tcs=getComputedStyle(t), dcs=getComputedStyle(d);
+          var crit=document.getElementById('vfCritter');
+          var tr=t.getBoundingClientRect(), dr=d.getBoundingClientRect(), crr=crit.getBoundingClientRect();
+          var tcs=getComputedStyle(t), dcs=getComputedStyle(d), lcs=getComputedStyle(layer), st=getComputedStyle(document.getElementById('vfStatus'));
           function iconOf(el){ var u=el.querySelector('use'); return u ? u.getAttribute('href') : ''; }
           return { vfClose: !!document.getElementById('vfClose'), oldClose: document.querySelectorAll('#voiceFull .vf-close').length, actionBtns: document.querySelectorAll('#voiceFull .vf-actions .btn').length,
+            hasEq: !!document.getElementById('vfEq'), hasResult: !!document.getElementById('vfResult'), hasHeard: !!document.getElementById('vfHeard'),
             toggle: { w: Math.round(tr.width), h: Math.round(tr.height), radius: tcs.borderRadius, bg: tcs.backgroundColor, color: tcs.color, cr: cr(tcs.color, tcs.backgroundColor), icon: iconOf(t), label: t.textContent, aria: t.getAttribute('aria-label'), top: Math.round(tr.top), cx: Math.round(tr.left + tr.width/2) },
             done: { w: Math.round(dr.width), h: Math.round(dr.height), radius: dcs.borderRadius, bg: dcs.backgroundColor, color: dcs.color, cr: cr(dcs.color, dcs.backgroundColor), icon: iconOf(d), label: d.textContent, aria: d.getAttribute('aria-label'), top: Math.round(dr.top), cx: Math.round(dr.left + dr.width/2) },
             centerOff: Math.round(Math.abs(((tr.left+tr.width/2)+(dr.left+dr.width/2))/2 - window.innerWidth/2)),
-            layerBg: bg, status: document.getElementById('vfStatus').textContent,
+            crit: { w: Math.round(crr.width), h: Math.round(crr.height), cx: Math.round(crr.left + crr.width/2), cy: Math.round(crr.top + crr.height/2) },
+            layerBg: lcs.backgroundColor, layerBgImg: lcs.backgroundImage, status: document.getElementById('vfStatus').textContent, statusFs: st.fontSize,
+            layerH: Math.round(layer.getBoundingClientRect().height), padBottom: lcs.paddingBottom, boxSizing: lcs.boxSizing, noClip: layer.scrollHeight <= layer.clientHeight + 1,
             srOnly: (()=>{ var s=document.getElementById('vfToggleLabel'); if(!s) return false; var r=s.getBoundingClientRect(); return r.width <= 2 && r.height <= 2; })() };
         })()""")
-        checks.check("v36-voice-call-ui", "말하기 창 전화 통화 UI — 위쪽 중복 X(vfClose) 없음·옛 네모 버튼(.btn) 0·하단 중앙 동그란 전화 버튼(50%·94px·전화기 아이콘) + 옆에 동그란 ✕ 버튼(64px·56dp+)", (not vc0["vfClose"]) and vc0["oldClose"] == 0 and vc0["actionBtns"] == 0 and vc0["toggle"]["radius"].startswith("50%") and vc0["toggle"]["h"] >= 56 and 84 <= vc0["toggle"]["w"] <= 104 and vc0["toggle"]["icon"] == "#i-phone" and vc0["done"]["radius"].startswith("50%") and vc0["done"]["h"] >= 56 and vc0["done"]["w"] >= 56 and vc0["done"]["icon"] == "#i-close" and vc0["centerOff"] <= 6 and vc0["toggle"]["top"] > 560 and vc0["done"]["top"] > 560, str(vc0))
-        checks.check("v36-voice-call-ui", "전화 통화 버튼 대비 7:1 이상(실측)·접근성 라벨(말하기 시작/닫기)·화면에는 아이콘만(sr-only 숨김)", vc0["toggle"]["cr"] >= 7 and vc0["done"]["cr"] >= 7 and vc0["toggle"]["aria"] == "말하기 시작" and vc0["toggle"]["label"] == "말하기 시작" and vc0["done"]["label"] == "닫기" and vc0["srOnly"] is True, str({"t": vc0["toggle"], "d": vc0["done"], "sr": vc0["srOnly"]}))
-        shot360(pvc, "v360-voice-call-ui.png")
+        checks.check("v36-voice-call-ui", "말하기 창 전화 통화 UI — 위쪽 중복 X(vfClose) 없음·옛 네모 버튼(.btn) 0·하단 중앙 동그란 전화 버튼(50%·94px·전화기 아이콘) + 옆에 동그란 ✕ 버튼(72px·56dp+)",
+                     (not vc0["vfClose"]) and vc0["oldClose"] == 0 and vc0["actionBtns"] == 0 and vc0["toggle"]["radius"].startswith("50%") and vc0["toggle"]["h"] >= 56 and 84 <= vc0["toggle"]["w"] <= 104 and vc0["toggle"]["icon"] == "#i-phone" and vc0["done"]["radius"].startswith("50%") and vc0["done"]["h"] >= 56 and vc0["done"]["w"] >= 56 and vc0["done"]["icon"] == "#i-close" and vc0["centerOff"] <= 6 and vc0["toggle"]["top"] > 560 and vc0["done"]["top"] > 560, str(vc0)[:500])
+        checks.check("v36-voice-call-ui", "전화 통화 버튼 대비 7:1 이상(실측)·접근성 라벨(말하기 시작/닫기)·화면에는 아이콘만(sr-only 숨김)",
+                     vc0["toggle"]["cr"] >= 7 and vc0["done"]["cr"] >= 7 and vc0["toggle"]["aria"] == "말하기 시작" and vc0["toggle"]["label"] == "말하기 시작" and vc0["done"]["label"] == "닫기" and vc0["srOnly"] is True, str({"t": vc0["toggle"], "d": vc0["done"], "sr": vc0["srOnly"]}))
+        checks.check("v361-call-ui", "피클식 보이스콜 화면 — 소프트 세이지 미스트 그라데이션(#E6F1EE→#E8F0F4)·긴 글자함/이퀄라이저/받아쓴 글자 0·가운데 큰 캐릭터(가로 중앙)·상태 한 줄 20px·100dvh·safe-area 하단 패딩·하단 잘림 0",
+                     vc0["hasEq"] is False and vc0["hasResult"] is False and vc0["hasHeard"] is False and "linear-gradient" in vc0["layerBgImg"] and "230, 241, 238" in vc0["layerBgImg"] and "232, 240, 244" in vc0["layerBgImg"] and 128 <= vc0["crit"]["w"] <= 176 and abs(vc0["crit"]["cx"] - 195) <= 4 and float(vc0["statusFs"].replace("px", "")) >= 20 and vc0["layerH"] == 844 and vc0["boxSizing"] == "border-box" and float(vc0["padBottom"].replace("px", "")) >= 18 and vc0["noClip"], str(vc0)[:600])
+        shot361(pvc, "v361-call-ui.png")
         pvc.click("#vfToggle"); pvc.wait_for_timeout(280)
-        vc1 = pvc.evaluate("({cls: document.getElementById('vfToggle').className, pr: document.getElementById('vfToggle').getAttribute('aria-pressed'), label: document.getElementById('vfToggle').textContent, bg: getComputedStyle(document.getElementById('vfToggle')).backgroundColor, status: document.getElementById('vfStatus').textContent, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started})")
-        checks.check("v36-voice-call-ui", "동그란 전화 버튼 누름 → listening(황금색 활성·aria-pressed)·'듣고 있어요'·버튼 라벨 '말하기 멈추기'·연속 통화 유지", "listening" in vc1["cls"] and vc1["pr"] == "true" and vc1["label"] == "말하기 멈추기" and "듣고 있어요" in vc1["status"] and vc1["state"] == "listening" and vc1["cont"] is True and vc1["started"] >= 1, str(vc1))
-        shot360(pvc, "v360-voice-call-listening.png")
+        vc1 = pvc.evaluate("({cls: document.getElementById('vfToggle').className, pr: document.getElementById('vfToggle').getAttribute('aria-pressed'), label: document.getElementById('vfToggle').textContent, bg: getComputedStyle(document.getElementById('vfToggle')).backgroundColor, status: document.getElementById('vfStatus').textContent, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started, crit: document.getElementById('vfCritter').className})")
+        checks.check("v36-voice-call-ui", "동그란 전화 버튼 누름 → listening(황금색 활성·aria-pressed)·'듣고 있어요'·버튼 라벨 '말하기 멈추기'·연속 통화 유지",
+                     "listening" in vc1["cls"] and vc1["pr"] == "true" and vc1["label"] == "말하기 멈추기" and vc1["status"] == "듣고 있어요" and vc1["state"] == "listening" and vc1["cont"] is True and vc1["started"] >= 1 and "listening" in vc1["crit"], str(vc1))
+        shot361(pvc, "v361-call-listening.png")
+
+        # v3.6.1 응급 119 — 말하기 중 '숨이 차요' → AI 상담 건너뛰고 즉시 119 버튼
+        pvc.evaluate("window.__spoken=''; window.__speech.emit('숨이 차요')")
+        pvc.wait_for_timeout(520)
+        ve = pvc.evaluate("({shown: !document.getElementById('vfEmergency').hidden, href: document.getElementById('vfEmergencyCall').getAttribute('href'), callText: document.getElementById('vfEmergencyCall').textContent, status: document.getElementById('vfStatus').textContent, spoken: window.__spoken, confirmHidden: document.getElementById('vfConfirmBox').hidden, inner: document.getElementById('voiceFull').innerText, brainLast: KongCareCore.getController('ara-ai').getAiBrainState().last, state: KongCareCore.getController('ara-ai').getVfState(), cont: KongCareCore.getController('ara-ai').isVfContinuous(), started: window.__speech.started})")
+        checks.check("v361-emergency-119", "말하기 창 응급 레드플래그('숨이 차요') → 일반 AI 상담 건너뛰고 따뜻한 안전 안내 + 즉시 [119 전화하기](tel:119) 버튼·119 낭독",
+                     ve["shown"] and ve["href"] == "tel:119" and "119 전화하기" in ve["callText"] and ve["confirmHidden"] and "119" in ve["spoken"] and "119" in ve["status"] and ve["state"] == "idle" and ve["cont"] is False and ve["brainLast"]["source"] is None and "119 전화하기" in ve["inner"], str(ve)[:420])
+        pvc.wait_for_timeout(400)
+        ve2 = pvc.evaluate("({status: document.getElementById('vfStatus').textContent, started: window.__speech.started, state: KongCareCore.getController('ara-ai').getVfState(), shown: !document.getElementById('vfEmergency').hidden})")
+        checks.check("v361-emergency-119", "응급 119 안내 뒤에는 자동 재듣기를 멈추고 119 버튼·안내 문구를 유지(무한 되묻기 0)",
+                     ve2["status"] == "지금 바로 119에 전화해 주세요" and ve2["started"] == ve["started"] and ve2["state"] == "idle" and ve2["shown"], str(ve2))
+        shot361(pvc, "v361-emergency-119.png")
+        pvc.click("#vfToggle"); pvc.wait_for_timeout(150)
         pvc.click("#vfDone"); pvc.wait_for_timeout(260)
         vc2 = pvc.evaluate("({open: document.getElementById('voiceFull').getAttribute('data-open'), cont: KongCareCore.getController('ara-ai').isVfContinuous(), state: KongCareCore.getController('ara-ai').getVfState(), tabVis: getComputedStyle(document.getElementById('tabbar')).visibility})")
         checks.check("v36-voice-call-ui", "동그란 ✕ 버튼 → 즉시 통화 종료·창 닫힘·연속 세션 종료·탭 다시 보임", vc2["open"] == "0" and vc2["cont"] is False and vc2["state"] == "idle" and vc2["tabVis"] == "visible", str(vc2))
+
+        # v3.6.1 글 입력 응급 119 카드 + '너의 집은 어디야' 로컬 답 + 폴백 중복 0
+        pvc.fill("#araDockInput", "숨이 차고 가슴이 아파요"); pvc.press("#araDockInput", "Enter")
+        pvc.wait_for_timeout(420)
+        ce = pvc.evaluate("({cards: document.querySelectorAll('#araLog .ara-emerg-card').length, href: document.querySelector('#araLog .ara-emerg-call').getAttribute('href'), txt: document.querySelector('#araLog .ara-emerg-card').innerText, log: document.getElementById('araLog').innerText})")
+        checks.check("v361-emergency-119", "글 입력 응급 레드플래그('숨이 차고 가슴이 아파요') → 채팅에 따뜻한 안전 카드 + 큰 [119 전화하기](tel:119) 즉시 표시",
+                     ce["cards"] == 1 and ce["href"] == "tel:119" and "119 전화하기" in ce["txt"] and "119" in ce["log"], str(ce)[:300])
+        pvc.fill("#araDockInput", "너의 집은 어디야"); pvc.press("#araDockInput", "Enter")
+        pvc.wait_for_timeout(420)
+        cd = pvc.evaluate("({log: document.getElementById('araLog').innerText, last: Array.from(document.querySelectorAll('#araLog .bubble')).slice(-1).map(function(b){return b.innerText;}).join(' | ')})")
+        checks.check("v361-fallback-dedup", "'너의 집은 어디야' → 로컬 규칙이 자연스럽게 답하고(휴대폰 안에 살고 있지요) 같은 문구가 겹치지 않음",
+                     "휴대폰 안에 살고 있지요" in cd["log"] and cd["log"].count("잘 모르는") == 0 and cd["log"].count("휴대폰 안에 살고 있지요") == 1, str(cd)[:260])
+        pvc.fill("#araDockInput", "화성 탐사 지원 있어?"); pvc.press("#araDockInput", "Enter")
+        pvc.wait_for_timeout(420)
+        fu = pvc.evaluate("({log: document.getElementById('araLog').innerText, last: Array.from(document.querySelectorAll('#araLog .bubble')).slice(-1).map(function(b){return b.innerText;}).join(' | ')})")
+        checks.check("v361-fallback-dedup", "못 알아들은 질문 폴백 문구 중복 0 — 제목('아직 제가 잘 모르는 이야기예요')과 본문('그런 건 제가 지어내지 않을게요…')이 서로 다른 말",
+                     "아직 제가 잘 모르는 이야기예요" in fu["log"] and "그런 건 제가 지어내지 않을게요" in fu["log"] and fu["log"].count("그건 제가 잘 모르는 내용") == 0 and fu["last"].count("아직 제가 잘 모르는") == 1 and fu["last"].count("그런 건 제가 지어내지 않을게요") == 1, str(fu)[:300])
+
         def vc_ui_ok(html_text):
             vf_seg = html_text[html_text.find('id="voiceFull"'):html_text.find('id="sheetBack"')]
-            return ('id="vfClose"' not in vf_seg and 'vf-callbar' in vf_seg and 'vf-call-btn' in vf_seg and 'vf-hang-btn' in vf_seg and 'href="#i-phone"' in vf_seg and 'class="btn vf-toggle"' not in vf_seg and 'class="btn ghost" id="vfDone"' not in vf_seg)
+            return ('id="vfClose"' not in vf_seg and 'id="vfEq"' not in vf_seg and 'id="vfResult"' not in vf_seg and 'id="vfHeard"' not in vf_seg and 'id="vfEmergency"' in vf_seg and 'id="vfEmergencyCall" href="tel:119"' in vf_seg and 'vf-callbar' in vf_seg and 'vf-call-btn' in vf_seg and 'vf-hang-btn' in vf_seg and 'href="#i-phone"' in vf_seg and 'class="btn vf-toggle"' not in vf_seg and 'class="btn ghost" id="vfDone"' not in vf_seg)
         _idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
-        checks.check("RED-45 (v3.6 전화 통화 UI)", "RED-45: 결함주입 — 위쪽 X(vfClose)나 옛 네모 [말하기 멈추기]/[닫기] 버튼을 되살리거나 동그란 전화/✕ 버튼을 빼면 잡힌다",
-                     vc_ui_ok(_idx) and (not vc_ui_ok(_idx.replace('vf-callbar', 'vf-actions'))) and (not vc_ui_ok(_idx.replace('<div class="vf-top">', '<div class="vf-top"><button type="button" class="vf-close" id="vfClose">x</button>'))) and (not vc_ui_ok(_idx.replace('class="vf-call-btn vf-toggle"', 'class="btn vf-toggle"'))) and (not vc_ui_ok(_idx.replace('class="vf-hang-btn"', 'class="btn ghost" id="vfDone"'))), "뮤턴트가 통과했습니다")
+        checks.check("RED-45 (v3.6 전화 통화 UI)", "RED-45: 결함주입 — 위쪽 X(vfClose)·옛 글자함(vfResult)·이퀄라이저(vfEq)를 되살리거나 동그란 전화/✕·119 버튼을 빼면 잡힌다",
+                     vc_ui_ok(_idx) and (not vc_ui_ok(_idx.replace('vf-callbar', 'vf-actions'))) and (not vc_ui_ok(_idx.replace('<div class="vf-stage">', '<div class="vf-stage"><button type="button" class="vf-close" id="vfClose">x</button>'))) and (not vc_ui_ok(_idx.replace('class="vf-call-btn vf-toggle"', 'class="btn vf-toggle"'))) and (not vc_ui_ok(_idx.replace('class="vf-hang-btn"', 'class="btn ghost" id="vfDone"'))) and (not vc_ui_ok(_idx.replace('<div class="vf-stage">', '<div id="vfResult"></div><div class="vf-stage">'))) and (not vc_ui_ok(_idx.replace('href="tel:119">119 전화하기', 'href="#">119 전화하기'))), "뮤턴트가 통과했습니다")
+        checks.check("v361-call-ui", "말하기 창 응급 119·폴백 중복 흐름 브라우저 오류 0건", len(vc_errs) == 0, str(vc_errs[:3]))
         checks.check("v36-voice-call-ui", "전화 통화 UI 흐름 브라우저 오류 0건", len(vc_errs) == 0, str(vc_errs[:3]))
         ctx_vc.close()
 
@@ -5156,6 +5297,58 @@ def main():
     news = load_json("data/news.json")
 
     static_summary = run_static(checks)
+
+    # ---- v3.6.1 정적 시험 — 무료 AI 실측 팁 · 명칭 정리 · 이식 D-day 배려 · 응급 119 · 보이는 글자 ----
+    def _rd(rel):
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+            return f.read()
+    _h, _app, _ara, _blk = _rd("index.html"), _rd("js/app.js"), _rd("js/ara.js"), _rd("blocks/ara-ai/block.js")
+    _aib, _wrk, _css, _sw = _rd("js/ai-brain.js"), _rd("worker/kongcare-ai-worker.js"), _rd("assets/styles.css"), _rd("sw.js")
+    _ver, _man = load_json("version.json"), load_json("blocks/manifest.json")
+    _kr = load_json("data/ara_knowledge.json")
+    checks.check("v361-ai-tips", "무료 AI 실측 팁 — Gemini gemini-flash-lite-latest 고정(구버전 404 자동 우회)·maxOutputTokens/max_tokens 512(추론형 빈 답 방지)·따뜻한 한국어 1~2문장 ≤90자",
+                 ("GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest'" in _wrk and "DEPRECATED_GEMINI_RE" in _wrk
+                  and "MAX_OUTPUT_TOKENS = 512" in _wrk and "max_tokens: MAX_OUTPUT_TOKENS" in _wrk
+                  and "maxOutputTokens: MAX_OUTPUT_TOKENS" in _wrk and "90자 이내" in _wrk
+                  and "gemini_http_' + r.status" in _wrk and "first.status === 404" in _wrk
+                  and "var MAX_REPLY_CHARS = 90" in _aib and "RECOMMENDED_GEMINI_MODEL = 'gemini-flash-lite-latest'" in _aib
+                  and "WORKER_MAX_OUTPUT_TOKENS = 512" in _aib
+                  and "max_tokens=16" in _aib and "90자" in _aib
+                  and "env.GEMINI_MODEL || 'gemini-2" not in _wrk),
+                 "worker/ai-brain 실측 팁 설정 확인")
+    checks.check("v361-labels", "명칭 정리 — 탭 '차 부르기'·'불편한 점 말하기'·'내가 받을 수 있는 지원금 찾기' + 옛 '콜·외출' 탭 라벨·'Beta 의견'·'자격 계산기' 라벨 0",
+                 ('class="tab-lab">차 부르기<' in _h and 'class="tab-lab">콜·외출<' not in _h
+                  and "불편한 점 말하기" in _h and "openSheet('불편한 점 말하기'" in _app
+                  and "Beta 의견" not in _h and "Beta 의견" not in _app
+                  and "내가 받을 수 있는 지원금 찾기" in _h and "내가 받을 수 있는 지원금 찾기" in _ara
+                  and "자격 계산기 열기" not in json.dumps(_kr, ensure_ascii=False) and "자격 계산기로 직접 확인" not in _ara),
+                 "명칭 정리 확인")
+    checks.check("v361-labels", "이식 D-day 배려 — 확정된 이식일(confirmedTransplant) 때만 '이식일 · D-n'·일정 없으면 줄 숨김·정기검사는 '다음 일정'으로만 안내",
+                 ("confirmedTransplant" in _app and "if (tp.show) box.appendChild(el('p', { class: 'today-transplant'" in _app
+                  and "'다음 일정 · '" in _app and "등록된 이식·검사 일정이 없어요" not in _app),
+                 "이식 D-day 표시 조건 확인")
+    _em = json.dumps((_kr.get("guardrails") or {}).get("emergency") or {}, ensure_ascii=False)
+    checks.check("v361-emergency-119", "응급 레드플래그 7종(숨참·숨이 차·가슴 통증·가슴 아파·지혈·출혈·피가 안 멈춰) — 지식·아라 엔진·말하기 창·채팅 카드·AI 가드·워커 모두 1순위",
+                 (all(w in _em for w in ("숨참", "숨이 차", "가슴 통증", "가슴 아파", "지혈", "출혈", "피가 안 멈춰"))
+                  and "EMERGENCY_TEXT_RE" in _ara and "isEmergencyText" in _ara
+                  and "EMERGENCY_REDFLAG_RE" in _blk and "function showVfEmergency" in _blk and "function appendEmergencyCard" in _blk
+                  and 'id="vfEmergencyCall" href="tel:119"' in _h and ".ara-emerg-card{" in _css and ".vf-emerg-call{" in _css
+                  and "isEmergencyText" in _aib and "EMERGENCY_RE" in _wrk and _wrk.count("지혈") >= 1),
+                 "응급 119 레드플래그 배선 확인")
+    checks.check("v361-call-ui", "피클식 보이스콜 CSS — 소프트 세이지 미스트 그라데이션·100dvh·safe-area 하단 패딩·긴 글자함/말하기 이퀄라이저 스타일 0·가운데 큰 캐릭터",
+                 ("background:linear-gradient(180deg,#E6F1EE 0%,#E8F0F4 100%)" in _css and "height:100vh; height:100dvh" in _css
+                  and "env(safe-area-inset-bottom" in _css and ".vf-result" not in _css and ".vf-eq" not in _css
+                  and ".vf-critter{ width:clamp(132px, 40vw, 168px);" in _css
+                  and 'id="vfEq"' not in _h and 'id="vfResult"' not in _h and 'id="vfHeard"' not in _h),
+                 "v3.6.1 말하기 CSS 확인")
+    checks.check("v361-call-ui", "버전·캐시 3.6.1 통일 — version.json·sw.js·manifest·index·app·ara·ai-brain·worker",
+                 (_ver.get("appVersion") == "3.6.1" and _ver.get("swVersion") == "kongcare-v3.6.1"
+                  and "const VERSION = '3.6.1'" in _sw and "const CACHE = 'kongcare-v3.6.1'" in _sw
+                  and (_man.get("core") or {}).get("version") == "3.6.1"
+                  and 'data-version="3.6.1"' in _h and "var APP_VERSION = '3.6.1'" in _app
+                  and "var VERSION = '3.6.1'" in _ara and "var VERSION = '3.6.1'" in _aib
+                  and "const WORKER_VERSION = '3.6.1'" in _wrk),
+                 "3.6.1 버전 통일 확인")
 
     srv, port = start_server()
     base_url = f"http://127.0.0.1:{port}/"
@@ -5192,6 +5385,9 @@ def main():
             v36_results = page.evaluate(V36_SUITE_JS, {"knowledge": knowledge, "info": info})
             for item in v36_results:
                 checks.add("v36-unit", item["name"], item["ok"], item["detail"])
+            v361_results = page.evaluate(V361_SUITE_JS, {"knowledge": knowledge, "info": info})
+            for item in v361_results:
+                checks.add("v361-unit", item["name"], item["ok"], item["detail"])
             browser.close()
 
         browser_summary = run_browser(checks, port, info, rules, knowledge)

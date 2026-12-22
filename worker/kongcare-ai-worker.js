@@ -1,7 +1,11 @@
-/* 콩케어 플러스 v3.6.0 — 무료 AI 대화 두뇌 브릿지 (Cloudflare Worker 1파일 · 배포 즉시 사용)
+/* 콩케어 플러스 v3.6.1 — 무료 AI 대화 두뇌 브릿지 (Cloudflare Worker 1파일 · 배포 즉시 사용)
  * ---------------------------------------------------------------------------
  * 목적: 폰 안 로컬 규칙(js/ara.js)이 못 받아치는 일상 수다·흐린 말·투석 전후 컨디션을
- *       Gemini / NVIDIA NIM / Mistral 무료 한도로 따뜻한 한국어 1~2문장(≤120자)로 받아친다.
+ *       Gemini / NVIDIA NIM / Mistral 무료 한도로 따뜻한 한국어 1~2문장(≤90자 + 짧은 되묻기)로 받아친다.
+ *  - v3.6.1 실측 팁(@kimisag19 2026-12-22 10:00):
+ *       · Gemini 모델은 `gemini-flash-lite-latest` — 구버전(2.5-flash-lite·2.0-flash-lite)은 404.
+ *       · 추론형 모델은 max_tokens 가 작으면(16 등) 빈 답을 돌려주므로 maxOutputTokens/max_tokens 를 512 로 넉넉히.
+ *       · 응급 레드플래그(숨참·숨이 차·가슴 통증·가슴 아파·지혈·출혈·피가 안 멈춰)는 119 안내로 즉시 전환.
  *
  * 안전·비용 원칙:
  *  - 유료 API $0: 무료 티어 키(GEMINI_API_KEY · NVIDIA_API_KEY · MISTRAL_API_KEY)만 사용.
@@ -28,10 +32,13 @@
  *                -> { ok:true, reply, provider, model, ms, safety:'ok'|'guard' }
  */
 
-const WORKER_VERSION = '3.6.0';
+const WORKER_VERSION = '3.6.1';
 const MAX_BODY_BYTES = 1024;      // 클라이언트와 같은 ≤1KB 마스킹 패킷 계약
 const MAX_TEXT_CHARS = 512;
-const MAX_REPLY_CHARS = 120;
+const MAX_REPLY_CHARS = 90;          /* v3.6.1: 따뜻한 한국어 1~2문장 ≤90자 */
+const MAX_OUTPUT_TOKENS = 512;       /* v3.6.1: 추론형 모델도 빈 답이 안 나오게 넉넉히 (16 금지) */
+const GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest';
+const DEPRECATED_GEMINI_RE = /^gemini-(2\.5|2\.0)-flash-lite/i;
 const MAX_HISTORY = 6;            // 최근 3턴(user/assistant 3쌍)
 const MAX_HISTORY_CHARS = 160;
 const DEFAULT_RATE_LIMIT = 30;    // IP당 분당 요청 수
@@ -68,6 +75,9 @@ export function maskPII(input) {
   return s.replace(/\s+/g, ' ').trim();
 }
 
+/* v3.6.1 응급 레드플래그 — 숨참·숨이 차·가슴 통증·가슴 아파·지혈·출혈·피가 안 멈춰 (+ 쓰러짐·의식 없음·호흡곤란) */
+const EMERGENCY_RE = /숨이?\s*참|숨이\s*차|숨\s*차|가슴\s*(이\s*)?(통증|아[파프])|지혈|출혈|피가?\s*(?:안|못)\s*(?:멈|멎)|쓰러[졌지]|의식이?\s*없|호흡\s*곤란/;
+
 function cleanReply(raw) {
   let t = String(raw == null ? '' : raw);
   t = t.replace(/```[\s\S]*?```/g, ' ').replace(/[*_#`>\[\]()]|^\s*[-•]\s*/gm, ' ');
@@ -76,11 +86,11 @@ function cleanReply(raw) {
   const hangul = (t.match(/[가-힣]/g) || []).length;
   const latin = (t.match(/[A-Za-z]/g) || []).length;
   if (hangul === 0 || latin > hangul) return { text: '', guard: 'not_korean' };
-  if (/숨이\s*차|숨차|가슴이\s*아|가슴\s*통증|쓰러졌|의식이\s*없|호흡곤란/.test(t)) {
+  if (EMERGENCY_RE.test(t)) {
     return { text: SAFE_EMERGENCY_REPLY, guard: 'emergency' };
   }
   if (FORBIDDEN_RE.test(t)) return { text: SAFE_MEDICAL_REPLY, guard: 'medical' };
-  // 1~2문장, 120자 이내로 자른다 (질문으로 끝나면 그 문장까지 살린다).
+  // 1~2문장, 90자 이내로 자른다 (질문으로 끝나면 그 문장까지 살린다).
   const sents = t.match(/[^.!?。]+[.!?。]?/g) || [t];
   let out = '';
   for (const s of sents) {
@@ -100,9 +110,9 @@ function systemPrompt() {
   return [
     '너는 콩케어 플러스(KongCare+)의 따뜻한 대화 도우미 "아라"다. 신장·투석 장애인 어르신과 이야기한다.',
     '규칙:',
-    '1) 반드시 한국어만 쓴다. 2) 존댓말로 다정하고 자연스럽게. 3) 답은 1~2문장, 공백 포함 120자 이내. 가능하면 끝에 짧은 공감이나 되묻기 질문을 붙인다.',
+    '1) 반드시 한국어만 쓴다. 2) 존댓말로 다정하고 자연스럽게. 3) 답은 1~2문장, 공백 포함 90자 이내. 가능하면 끝에 짧은 공감이나 되묻기 질문을 붙인다.',
     '4) 병명·진단·처방·약 용량·투석량/투석 시간/횟수 조절·수치 판정은 절대 하지 않는다. 그런 질문에는 "그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요."라고 안내한다.',
-    '5) 응급 증상(숨이 참, 가슴 통증, 쓰러짐)은 "지금 바로 119에 전화하세요."라고 먼저 말한다.',
+    '5) 응급 증상(숨이 참·숨이 차, 가슴 통증, 지혈이 안 되는 출혈, 쓰러짐)은 "지금 바로 119에 전화하세요."라고 먼저 말한다.',
     '6) 모르는 사실·복지 제도·금액은 지어내지 않는다. 7) 날씨·주식·정치·연예 등 콩케어 밖 주제는 부드럽게 "그건 제가 도와드리기 어려워요"라고 말한다.',
     '8) 개인정보(이름·전화번호·주소·주민번호)를 묻거나 되풀이하지 않는다. [이름] 같은 가림 표시는 그대로 둔다.',
     '9) 이모지·마크다운·영어·목록 기호를 쓰지 않는다. 10) AI나 모델이라고 말하지 않는다. 11) 숫자는 들어온 대화에 있는 것만 쓴다.',
@@ -156,25 +166,43 @@ async function fetchJsonWithTimeout(url, init, ms) {
   }
 }
 
-async function callGemini(env, messages) {
-  const model = env.GEMINI_MODEL || 'gemini-flash-lite-latest';
+/* v3.6.1: Gemini 모델은 gemini-flash-lite-latest 고정 — 구버전 이름(2.5/2.0-flash-lite)은 404라서 바꿔 부릅니다. */
+function geminiModel(env) {
+  const want = String((env && env.GEMINI_MODEL) || '').trim();
+  if (!want || DEPRECATED_GEMINI_RE.test(want)) return GEMINI_FALLBACK_MODEL;
+  return want;
+}
+async function callGeminiOnce(env, messages, model) {
   const sys = systemPrompt();
   const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: sys }] },
     contents,
-    generationConfig: { temperature: 0.6, maxOutputTokens: 140, topP: 0.9 }
+    /* v3.6.1: 추론형 모델도 답이 잘리거나 비지 않게 maxOutputTokens 512 */
+    generationConfig: { temperature: 0.6, maxOutputTokens: MAX_OUTPUT_TOKENS, topP: 0.9 }
   });
   const r = await fetchJsonWithTimeout(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-goog-api-key': env.GEMINI_API_KEY }, body },
     UPSTREAM_TIMEOUT_MS
   );
-  if (!r.ok || !r.data) throw new Error('gemini_http_' + r.status);
+  if (!r.ok || !r.data) return { error: 'gemini_http_' + r.status, status: r.status };
   const parts = (((r.data.candidates || [{}])[0].content || {}).parts) || [];
   const text = parts.map((p) => p.text || '').join(' ').trim();
-  if (!text) throw new Error('gemini_empty');
+  if (!text) return { error: 'gemini_empty', status: 200 };
   return { text, provider: 'gemini', model };
+}
+async function callGemini(env, messages) {
+  const model = geminiModel(env);
+  const first = await callGeminiOnce(env, messages, model);
+  if (first.text) return first;
+  if (first.status === 404 && model !== GEMINI_FALLBACK_MODEL) {
+    /* 설정이 구버전 모델이어도 404면 최신 flash-lite 로 한 번 더 시도합니다. */
+    const retry = await callGeminiOnce(env, messages, GEMINI_FALLBACK_MODEL);
+    if (retry.text) return retry;
+    throw new Error(retry.error || 'gemini_404');
+  }
+  throw new Error(first.error || 'gemini_failed');
 }
 
 async function callOpenAiCompat(env, messages, which) {
@@ -194,7 +222,7 @@ async function callOpenAiCompat(env, messages, which) {
     model,
     messages: [{ role: 'system', content: systemPrompt() }].concat(messages),
     temperature: 0.6,
-    max_tokens: 140
+    max_tokens: MAX_OUTPUT_TOKENS /* v3.6.1: 추론형 모델 빈 답 방지 (16 금지) */
   }, extra));
   const r = await fetchJsonWithTimeout(url, {
     method: 'POST',
@@ -294,7 +322,7 @@ export default {
     const maskedText = maskPII(text);
 
     // 의료·응급은 워커에서도 즉시 로컬 안내 (상류 호출 0 — 비용·오답 방지)
-    if (/숨이\s*차|숨차|가슴이\s*아|가슴\s*통증|쓰러졌|의식이\s*없|호흡곤란|119/.test(maskedText)) {
+    if (EMERGENCY_RE.test(maskedText) || /119/.test(maskedText)) {
       return jsonResponse({ ok: true, reply: SAFE_EMERGENCY_REPLY, provider: 'guard', model: 'worker-guard', ms: 0, safety: 'emergency' }, 200, request, env);
     }
     if (FORBIDDEN_RE.test(maskedText)) {

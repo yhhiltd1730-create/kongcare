@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 
-<body data-version="3.6.0">
+<body data-version="3.6.1">
 
 <!-- ===== SVG 아이콘 스프라이트 (이모지 대신 일관된 아이콘) ===== -->
 <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -265,7 +265,7 @@
       <div class="segmented three sub-tabs" id="moneyTabs" role="tablist" aria-label="돈·복지 갈래">
         <button type="button" id="moneysub-medical" data-moneysub="medical" aria-pressed="true">의료비·이식</button>
         <button type="button" id="moneysub-living" data-moneysub="living" aria-pressed="false">생활비·연금</button>
-        <button type="button" id="moneysub-calc" data-moneysub="calc" aria-pressed="false">지원금 계산</button>
+        <button type="button" id="moneysub-calc" data-moneysub="calc" aria-pressed="false" aria-label="내가 받을 수 있는 지원금 찾기">지원금 찾기</button>
       </div>
 
       <!-- 의료비 -->
@@ -284,7 +284,8 @@
       </section>
 
       <!-- 자가계산기 -->
-      <section class="subpage money-sub" id="page-calc" data-subpage="calc" data-active="0" role="tabpanel" aria-label="지원금 계산">
+      <section class="subpage money-sub" id="page-calc" data-subpage="calc" data-active="0" role="tabpanel" aria-label="내가 받을 수 있는 지원금 찾기">
+    <h2 class="calc-title"><svg class="ico" aria-hidden="true"><use href="#i-calc"/></svg> 내가 받을 수 있는 지원금 찾기</h2>
     <div class="calc-privacy">
       <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
       <div><b>이 기기 안에서만 계산해요.</b> 입력한 소득·재산은 저장하거나 어디에도 보내지 않아요.</div>
@@ -439,11 +440,11 @@
     </div>
   </section>
 
-  <!-- ===== 🚕 콜·외출 (콜택시·투석 귀가·교통·차량) ===== -->
+  <!-- ===== 🚕 차 부르기·외출 (콜택시·투석 귀가·교통·차량) ===== -->
   <section class="page" id="page-go" role="tabpanel" aria-labelledby="tab-go">
     <div class="page-head">
       <span class="ph-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-car"/></svg></span>
-      <div><h2>콜·외출</h2><p class="ph-sub">콜택시·투석 귀가·기차·통행료까지 외출 준비를 한 곳에</p></div>
+      <div><h2>차 부르기·외출</h2><p class="ph-sub">콜택시·투석 귀가·기차·통행료까지 외출 준비를 한 곳에</p></div>
     </div>
     <p class="list-hint"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카드를 누르거나 길게 누르면 아라가 설명해 드려요</p>
 
@@ -607,9 +608,9 @@
       <div class="btn-row"><button type="button" class="btn" id="openGuideInfoBtn"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg> 이용 안내 전문 보기</button></div>
     </div>
 
-    <!-- 6. Beta 의견·설치·버전·자세한 설정 (접힘) -->
+    <!-- 6. 불편한 점 말하기·설치·버전·자세한 설정 (접힘) -->
     <details class="panel set-card set-more" id="setMore">
-      <summary><strong>💬 Beta 의견 · 📱 설치 QR · 버전 · 자세한 설정</strong></summary>
+      <summary><strong>💬 불편한 점 말하기 · 📱 설치 QR · 버전 · 자세한 설정</strong></summary>
       <p class="beta-more-note">콩케어는 지금 <b>무료 Beta(시험) 버전</b>이에요. 쓰시면서 불편한 점이나 바라는 기능을 알려 주시면 더 좋게 고칠게요.</p>
       <div class="btn-row">
         <button type="button" class="btn ghost" id="betaMiscBtn" data-act="beta-feedback"><span aria-hidden="true">💬</span> 불편한 점 남기기</button>
@@ -673,7 +674,7 @@
     <div class="panel">
       <h2><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> 아라와 계산기는 어떻게 동작하나요?</h2>
       <p><b>아라(ARA-01)</b>는 <b>신장·투석 환자 전용 AI 에이전트</b>로, 이 앱 안에 들어 있는 규칙과 복지 사전지식으로만 답해요. 질문과 기록을 외부 AI 서버로 보내지 않아요. <b>내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용</b>이에요. 앱에 없는 내용은 지어내지 않고 129·주민센터·의료진을 안내해요.</p>
-      <p><b>자격 자가계산기</b>도 기기 안에서만 계산하고, 입력한 소득·재산을 저장하거나 전송하지 않아요.</p>
+      <p><b>내가 받을 수 있는 지원금 찾기</b>도 기기 안에서만 계산하고, 입력한 소득·재산을 저장하거나 전송하지 않아요.</p>
       <p class="small">앞으로 무료 AI를 선택적으로 붙이는 방법을 검토한다면: ① 기기 내 소형 모델(WebLLM)은 폰 성능·수백 MB 저장공간이 필요하고, ② 외부 무료 API는 질문이 밖으로 나가므로 개인정보를 넣지 않을 때만 동의 후 사용해야 해요. 현재 버전은 ①·② 모두 꺼 둔 로컬 전용입니다.</p>
     </div>
 
@@ -726,7 +727,7 @@
     <div class="panel">
       <h2><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg> 데이터·개인정보</h2>
       <p>콩케어는 회원가입과 로그인이 없고, 이름·전화번호·주민등록번호·위치를 <b>수집하거나 저장하지 않습니다.</b> 글자 크기와 고대비 같은 화면 설정만 이 기기에 저장됩니다.</p>
-      <p>자가계산기에 입력한 소득·재산은 <b>화면을 닫으면 사라지며</b> 어디에도 저장·전송되지 않습니다.</p>
+      <p>내가 받을 수 있는 지원금 찾기에 입력한 소득·재산은 <b>화면을 닫으면 사라지며</b> 어디에도 저장·전송되지 않습니다.</p>
       <p class="small">지원 정보와 기준표는 공식 기관 안내를 정리한 것으로, 최종 적용 여부·금액은 관할 기관이 정합니다. 제도가 바뀌면 앱이 새 정보를 자동으로 받아옵니다.</p>
     </div>
 
@@ -806,8 +807,8 @@
   <button type="button" role="tab" id="tab-money" data-tab="money" aria-selected="false" aria-controls="page-money" aria-label="돈·복지 탭">
     <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-coins"/></svg></span><span class="tab-lab">돈·복지</span>
   </button>
-  <button type="button" role="tab" id="tab-go" data-tab="go" aria-selected="false" aria-controls="page-go" aria-label="콜·외출 탭">
-    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-taxi"/></svg></span><span class="tab-lab">콜·외출</span>
+  <button type="button" role="tab" id="tab-go" data-tab="go" aria-selected="false" aria-controls="page-go" aria-label="차 부르기 탭">
+    <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-taxi"/></svg></span><span class="tab-lab">차 부르기</span>
   </button>
   <button type="button" role="tab" id="tab-hospital" data-tab="hospital" aria-selected="false" aria-controls="page-hospital" aria-label="병원·약 탭">
     <span class="ic" aria-hidden="true"><svg class="ico"><use href="#i-pill"/></svg></span><span class="tab-lab">병원·약</span>
@@ -988,14 +989,12 @@
   </div>
 </div>
 
-<!-- ===== 말하기 전체화면 모드 (상단 작은 컬러 캐릭터 · 중앙 전축 이퀄라이저 · 하단 멈추기/닫기 · 20px 글씨, 조회·기록 자동, 호출·발신·전송은 확인 1탭) ===== -->
+<!-- ===== v3.6.1 피클식 보이스콜 말하기 화면 (소프트 세이지 미스트 #E6F1EE → #E8F0F4 · 가운데 캐릭터 + 상태 한 줄 + 하단 동그란 말하기/✕ 버튼) ===== -->
 <div class="voice-full" id="voiceFull" data-open="0" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="voiceFullTitle" data-voice-state="idle">
-  <div class="vf-top">
-    <h2 id="voiceFullTitle">말로 물어보기</h2>
-  </div>
-  <div class="vf-hero">
+  <h2 id="voiceFullTitle" class="sr-only">아라에게 말로 물어보기</h2>
+  <div class="vf-stage">
     <span class="vf-critter kc-critter idle" id="vfCritter" data-voice-state="idle" aria-hidden="true">
-      <svg viewBox="0 0 96 96" class="kc-critter-svg" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 96 96" class="kc-critter-svg" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="kcBodyVf" x1=".16" y1=".04" x2=".84" y2=".98">
             <stop offset="0" stop-color="#c6fbe9"/>
@@ -1037,15 +1036,16 @@
       </svg>
       <span class="kc-critter-wave" aria-hidden="true"></span>
     </span>
-  </div>
-  <div class="vf-center">
-    <div class="vf-eq" id="vfEq" role="img" aria-label="소리 레벨 이퀄라이저">
-      <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
-    </div>
     <p class="vf-status" id="vfStatus" aria-live="polite">아래 버튼을 누르고 말씀해 주세요</p>
-    <p class="vf-heard" id="vfHeard" aria-live="polite"></p>
   </div>
-  <div class="vf-result" id="vfResult" hidden></div>
+  <!-- v3.6.1 응급 119: 숨참·가슴 통증·지혈 안 되는 출혈 등 위험 신호가 들리면 AI 상담을 건너뛰고 이 카드를 바로 띄웁니다. (문구는 투석실 의료진 검수 권장) -->
+  <div class="vf-emerg" id="vfEmergency" hidden role="alert">
+    <p class="vf-emerg-title">지금 바로 119에 전화해 주세요</p>
+    <p class="vf-emerg-text" id="vfEmergencyText">숨이 차거나 가슴이 아프고, 피가 멈추지 않으면 혼자 계시지 말고 바로 119에 전화해 주세요.</p>
+    <a class="vf-emerg-call" id="vfEmergencyCall" href="tel:119">119 전화하기</a>
+  </div>
+  <!-- 호출·발신·전송처럼 내가 한 번 더 눌러야 하는 동작만 여기에 확인 버튼 한 개로 보여 줍니다. (긴 답변 글자함 없음) -->
+  <div class="vf-confirm-box" id="vfConfirmBox" hidden></div>
   <div class="vf-actions vf-callbar" role="group" aria-label="통화 조작">
     <button type="button" class="vf-call-btn vf-toggle" id="vfToggle" aria-pressed="false" aria-label="말하기 시작"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg><span class="sr-only" id="vfToggleLabel">말하기 시작</span></button>
     <button type="button" class="vf-hang-btn" id="vfDone" aria-label="통화 끊기 — 창 닫기"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg><span class="sr-only">닫기</span></button>
