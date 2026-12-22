@@ -1,11 +1,11 @@
 {
   "receipt": "KONGCARE-V3-SELFTEST",
-  "generatedAt": "2026-12-22T17:17:30.591274+09:00",
-  "durationSeconds": 256.75,
+  "generatedAt": "2026-12-22T17:42:30.327477+09:00",
+  "durationSeconds": 280.33,
   "result": "PASS",
   "summary": {
-    "total": 507,
-    "passed": 507,
+    "total": 519,
+    "passed": 519,
     "failed": 0
   },
   "groups": {
@@ -67,6 +67,10 @@
     },
     "v361-unit": {
       "passed": 6,
+      "failed": 0
+    },
+    "v363-unit": {
+      "passed": 9,
       "failed": 0
     },
     "render": {
@@ -162,7 +166,7 @@
       "failed": 0
     },
     "notice": {
-      "passed": 2,
+      "passed": 3,
       "failed": 0
     },
     "guide": {
@@ -223,6 +227,10 @@
     },
     "v33-brand": {
       "passed": 4,
+      "failed": 0
+    },
+    "v363-chat-slim": {
+      "passed": 2,
       "failed": 0
     },
     "v33-kbd": {
@@ -366,7 +374,7 @@
       "failed": 0
     }
   },
-  "redMutationsKilled": "48/48",
+  "redMutationsKilled": "52/52",
   "staticVerify": {
     "returncode": 0,
     "stdout": "· 항목 21개, 카테고리 5개, 계산 프로그램 9개, 아라 지식 21개, 블록 9개\n· 대비 실측(WCAG, 기준 7:1): 본문 청록먹 on 카드면 14.45:1, 본문 청록먹 on 배경 13.87:1, 보조 글자 on 카드면 10.58:1, 뮤트 글자 on 카드면 7.38:1, 뮤트 글자 on 배경 7.08:1, 링크 on 카드면 7.31:1, 말하기 상태 글자 on 세이지 미스트 10.03:1, 말하기 본문 on 세이지 미스트 10.50:1, 응급 119 버튼 글자 on 짙은 빨강 8.17:1, 확정 버튼 글자 on 짙은 청록 8.07:1\n경고: data/info.json yeosu-transport: http 링크(해당 사이트는 https 미지원) — http://www.yeosutimes.com/news/27995\n경고: data/news.json: http 링크(해당 사이트는 https 미지원) — http://www.yssupport.or.kr/bbs/board.php?bo_table=notice&wr_id=2136\n경고: data/yeosu_jobs.json sources: http 링크(해당 사이트는 https 미지원) — http://www.yssupport.or.kr/bbs/board.php?bo_table=notice&wr_id=2136\n검증 통과 ✅",
@@ -453,19 +461,19 @@
     "external_requests": []
   },
   "sha256": {
-    "index.html": "ffc23b79fd27ef909ef645324294952828711ebb04175d3c2103693277e67f9b",
+    "index.html": "2b7929118e0c0c563cde088554d9781d53eb6ba5b0622bd6de3cf7e442adffdc",
     "assets/styles.css": "71cf3879fb3a289fe38d53d28e9c5ebdfad36c2fc1ab83eefb94cb35874d120b",
-    "js/core.js": "441ec6dbe8375b83e077599c6517d55ad4eae493fdd2ad9da2d1c8c205776af8",
+    "js/core.js": "671fddf1f804bfbcf268e497dfcb87ff950d5ebedf8bc6eca0cc28fd67606de2",
     "js/family.js": "095287ef4388c6f154eecd58073189879f8c54dca9744e27e13d1d265bc0ccac",
-    "js/app.js": "b95438e83ff523b31b3701a03d4bd07480367067c947a9d84d2878d6ebb061b7",
-    "js/ara.js": "a2736b57bb2d1b69584ca4c2c8f4365f65ff675310a5d6e2075fe335efa0be54",
-    "js/ai-brain.js": "ba22b13ef9601ae6d4382a3288288a71533fde7427a1df05070939423f87fd23",
+    "js/app.js": "59fd891f87b2ea39429c1986b58885fc6f1ee5d7df2d0bdb82214c907b7979e0",
+    "js/ara.js": "69916593d0679be6ce5deb6eadeec549ce3e5f68af13795b9656ecc92d1e0937",
+    "js/ai-brain.js": "e726aced3c4062088effa30e9f1bff4213a44d50090c3e9ad2346ffd6f835cdc",
     "js/voice-bridge.js": "1afd62e4e94a85b051686bb8d2883f258a7badba0f7bbaf9a4537729ea0be674",
     "js/calculator.js": "0186f389e31542929c04e41ca559b4ba62092f623c829abcb97b8b14e74ae3e3",
-    "worker/kongcare-ai-worker.js": "836f0ed2758ea04124f7e3d8c2d5ff8f58d900032870df78719261b096fd0fab",
-    "blocks/manifest.json": "87d79a45752faf35368319540fc691bed90c12b2d4305381754910adf678c339",
+    "worker/kongcare-ai-worker.js": "32479a4e98bae1bcb305fb77ffceb170e84c8ec6e2ac0c94a80e6274143d9e19",
+    "blocks/manifest.json": "c48626a9ea7ee0e1879a167ef87244c7c87fe2442c650cb1db0b2565605cebee",
     "blocks/welfare-calc/block.js": "c9249c307b0948b078d7f0e7a1088dfcc67e3300625906774ec18888e6960d0b",
-    "blocks/ara-ai/block.js": "5a0bde7eaefa2377c410513e441bb5658dc599f07ec3c82c98bd5ca2dca6b7c1",
+    "blocks/ara-ai/block.js": "de77243d2203ec15a99990875e328a79a1c53f805f8ccc6f4b58e30a412f1a06",
     "blocks/hospital-link/block.js": "23333795e92a60c4fde7e8064dff08af7d1e4f120ba5c02da0b59d1d6f1208e6",
     "blocks/medication/block.js": "e4a71615db853a7a14ca3b2a85891af46cf843e032569b0f3b488807a46e141f",
     "blocks/lifestyle-trends/block.js": "c8761c257256a3c9c7266aa9cb4a6b17c3cb64cc3be80434ddad56a3f2a539c5",
@@ -481,10 +489,10 @@
     "data/hospitals.json": "78cd5a641b5b143717cc3b7926a7634c9a459f40e7b93b3ecd0f5b829aef8c6f",
     "data/taxi_link.json": "1f43d7ed5034b5c8635a96d80985164561fdb553ad6d5f048a441bc1678e6574",
     "data/town_contacts.json": "6c26cdd82002430da17d885bac0389479c6bb89f032472dcdd663366feea8ecb",
-    "sw.js": "98aa64c2f9fa63da8024f9af885c1a155972ebff12e48fd63113c191b6b2d97a",
-    "version.json": "bb14bddf73387844f16e7096d760ba8908bb40055db94d2e7d31370394913c17",
+    "sw.js": "0a30d642e284b7b656f4141b7295d02843bfcdfb4521bf73d609e88fa1ad8c5b",
+    "version.json": "3e8ca5782cbb3b0da32bdbefb1e0176655fa6b1edaa7297acda29fc8cd32ee22",
     "manifest.webmanifest": "053b3241f7894238d9f711e853d2e28738932e254d0c6219757a1e085b366151",
-    "scripts/verify.py": "bc3c41c1a6de7de10b66932a7f077e95de46c6811a4d0044bbce3f7d8cff57b1"
+    "scripts/verify.py": "29f77884a96cc4550667f28f2b16e0b1719c91d3da166b2b6042fb7e334c83eb"
   },
   "tests": [
     {
@@ -531,9 +539,9 @@
     },
     {
       "group": "v361-call-ui",
-      "name": "버전·캐시 3.6.2 통일 — version.json·sw.js·manifest·index·app·ara·ai-brain·worker",
+      "name": "버전·캐시 3.6.3 통일 — version.json·sw.js·manifest·index·app·ara·ai-brain·worker",
       "ok": true,
-      "detail": "3.6.2 버전 통일 확인"
+      "detail": "3.6.3 버전 통일 확인"
     },
     {
       "group": "calc-unit",
@@ -1077,7 +1085,7 @@
     },
     {
       "group": "v33-unit",
-      "name": "V331-05 앱 버전 3.6.2·블록 매니페스트 버전 3.6.2",
+      "name": "V331-05 앱 버전 3.6.3·블록 매니페스트 버전 3.6.3",
       "ok": true,
       "detail": ""
     },
@@ -1442,6 +1450,60 @@
       "detail": ""
     },
     {
+      "group": "v363-unit",
+      "name": "v363-memo buildPayload — 최근 사용자 발화에서 요일·투석 병원·음식·동행을 결정적으로 뽑아 context.memo(≤120자)에 넣음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v363-unit",
+      "name": "v363-memo rolling — 3턴(6메시지) 창을 넘어가도 요일·투석 병원·음식·동행·장소가 이어 기억되고 요청은 ≤1KB·허용 키만",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v363-unit",
+      "name": "v363-memo PII 가림 — 메모에 전화번호·이름·주소 원문 0(maskPII 통과), 상한 120자",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v363-unit",
+      "name": "v363-worker timeout·cleanSpacing·context memo — 3.8초 상수·한국어 띄어쓰기 5종·기억 메모 힌트(워커 2차 마스킹)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v363-unit",
+      "name": "v363-worker-failover — 느린 Gemini 는 3.8초 AbortController 로 끊고 무료 NVIDIA 로 즉시 폴백(답·provider·시간)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v363-unit",
+      "name": "RED-47 (v3.6.3 3.8초 폴백): GEMINI_TIMEOUT_MS 를 7초로 늘리거나 nvidia 타임아웃 분기를 빼면 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v363-unit",
+      "name": "RED-48 (v3.6.3 1줄 기억 메모): memo 상한·가림 처리·패킷 연결을 빼면 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v363-unit",
+      "name": "RED-49 (v3.6.3 채팅 슬림화): 무료 AI 답에 복지 버튼 6개를 다시 붙이거나 129 중복 제거를 빼면 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "v363-unit",
+      "name": "RED-50 (v3.6.3 팝업 2연타 제거): [확인했어요] 뒤 화면 안내 자동 팝업을 되살리면 잡힌다",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "group": "render",
       "name": "홈 로드 및 준비 완료",
       "ok": true,
@@ -1745,7 +1807,7 @@
       "group": "ai-connect",
       "name": "① 피클 선택 → 기기 저장 + 공식 스토어 링크만 표시",
       "ok": true,
-      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-22T08:13:48.822Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
+      "detail": "stored={'choice': 'pickle', 'savedAt': '2026-12-22T08:38:36.967Z', 'consented': True} links=['https://play.google.com/store/search?q=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C&c=apps', 'https://apps.apple.com/kr/search?term=%ED%94%BC%ED%81%B4%20%EA%B0%9C%EC%9D%B8%20%EB%B9%84%EC%84%9C']"
     },
     {
       "group": "ai-connect",
@@ -1829,7 +1891,7 @@
       "group": "offline",
       "name": "오프라인 새로고침에도 카드·아라·계산기·병원블록 동작",
       "ok": true,
-      "detail": "cards=6, ara=True, status=충족 가능성 높음, visit=True, caches=['kongcare-v3.6.2']"
+      "detail": "cards=6, ara=True, status=충족 가능성 높음, visit=True, caches=['kongcare-v3.6.3']"
     },
     {
       "group": "v341-sw-cleanup",
@@ -1845,9 +1907,9 @@
     },
     {
       "group": "v341-sw-cleanup",
-      "name": "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.6.2 프리캐시 유지",
+      "name": "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.6.3 프리캐시 유지",
       "ok": true,
-      "detail": "seeded=['kongcare-v3.3.1', 'kongcare-v3.4.0', 'other-app-cache'] after={'keys': ['other-app-cache', 'kongcare-v3.6.2'], 'n': 35, 'has': True}"
+      "detail": "seeded=['kongcare-v3.3.1', 'kongcare-v3.4.0', 'other-app-cache'] after={'keys': ['other-app-cache', 'kongcare-v3.6.3'], 'n': 35, 'has': True}"
     },
     {
       "group": "v341-sw-cleanup",
@@ -2072,10 +2134,16 @@
       "detail": ""
     },
     {
-      "group": "guide",
-      "name": "첫 오픈 → 아라 화면 안내 시트가 하단에서 자동으로 올라옴",
+      "group": "notice",
+      "name": "v3.6.3 첫 인사 [확인했어요] 뒤 아라 화면 안내 시트 자동 팝업 0(팝업 2연타 제거) — 상단 안내 바만 접힌 채 표시",
       "ok": true,
-      "detail": "아라의 화면 안내 |  | 지금 여신 화면을 쉽게 알려 드려요 |  | 지금 여신 화면: 오늘 |  | 콩케어 플러스 첫 화면이에요. 맨 위 [오늘 한 장 카드]에 투석일·이식 D-day·오늘 할 일과 [집에 가자] [병원 전화] [가족"
+      "detail": ""
+    },
+    {
+      "group": "guide",
+      "name": "v3.6.3 화면 안내는 상단 안내 바 [펼치기] → [화면 안내 크게 보기] 로 열림 + 시트 구성(지금 여신 화면·1·2·3번·소리로 듣기·닫기) 그대로",
+      "ok": true,
+      "detail": "fold_steps=3 아라의 화면 안내 |  | 지금 여신 화면을 쉽게 알려 드려요 |  | 지금 여신 화면: 오늘 |  | 콩케어 플러스 첫 화면이에요. 맨 위 [오늘 한 장 카드]에 투석일·이식 D-day·오늘 할 일과 [집에 가자] [병원 전화] [가족"
     },
     {
       "group": "guide",
@@ -2231,7 +2299,7 @@
       "group": "v32-ui",
       "name": "콜택시 선택 카드 ①~④ · 특별교통수단 고지 · 3/4 카드 1899-1110 · 5분 알림 · 바우처 +1 · 통화 메모",
       "ok": true,
-      "detail": "special=True inter=True timer={'until': 1797927584785, 'minutes': 5} rides=1 log=1"
+      "detail": "special=True inter=True timer={'until': 1797929081507, 'minutes': 5} rides=1 log=1"
     },
     {
       "group": "v32-ui",
@@ -2507,7 +2575,7 @@
       "group": "v32-beta",
       "name": "불편한 점 이 기기에 저장(kc.betaFeedback) — 저장만으로는 공유·전송 0",
       "ok": true,
-      "detail": "[{'id': 'bf-1797927317016', 'at': '2026-12-22T08:15:17.016Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
+      "detail": "[{'id': 'bf-1797928813923', 'at': '2026-12-22T08:40:13.923Z', 'cat': '바라는 기능', 'text': '글씨가 조금 작아요'}]"
     },
     {
       "group": "v32-beta",
@@ -2708,6 +2776,12 @@
       "detail": "29)와 함께 확인해 주세요.\n\n복지로 서비스 안내\n↗\nQR\n여수시 누리집\n↗\nQR\n전라남도 신장장애인 지원 조례\n↗\nQR\n여수시 보도자료 (기존 링크)\n↗\nQR"
     },
     {
+      "group": "v363-chat-slim",
+      "name": "v3.6.3 못 알아들은 폴백 말풍선 — 129 안내는 한 줄만(중복 문단 0·따뜻한 1줄 겹침 0) + 복지 폴백 버튼은 유지",
+      "ok": true,
+      "detail": "{'text': '아직 제가 잘 모르는 이야기예요\\n\\n그런 건 제가 지어내지 않을게요. 투석 일정이나 복지, 병원 전화, 콜택시 중에서 물어봐 주세요!\\n\\n편하게 이야기해 주시면 아는 선에서 도와드릴게요. 어떤 이야기인지 조금 더 들려주실래요?\\n\\n더 자세한 건 129·주민센터에 확인해 주세요.', 'notes': 1, 'warm': 0, 'chips': 6}"
+    },
+    {
       "group": "v33-kbd",
       "name": "키보드 열림(390×544) → 5탭 숨김 + 통일 바만 키보드 위(하단 7px·높이 56px)·입력창 250px↑·이중 빼기 없음(transform 0)",
       "ok": true,
@@ -2777,7 +2851,7 @@
       "group": "v331-android",
       "name": "휴대폰 크롬(412×915) 전화기 버튼 탭 → 통화 풀스크린 즉시 열림 + 상태 전환 + 클릭 제스처에서 음성 잠금 해제 발화",
       "ok": true,
-      "detail": "{'open': '1', 'mode': True, 'status': '마이크 허락을 기다리는 중… 아래 [네, 말해볼게요]를 눌러 주세요', 'consentShown': True, 'calls': [{'fn': 'speak', 'text': ' ', 't': 1797927350746}], 'unlockOk': True}"
+      "detail": "{'open': '1', 'mode': True, 'status': '마이크 허락을 기다리는 중… 아래 [네, 말해볼게요]를 눌러 주세요', 'consentShown': True, 'calls': [{'fn': 'speak', 'text': ' ', 't': 1797928849722}], 'unlockOk': True}"
     },
     {
       "group": "v331-android",
@@ -3125,7 +3199,7 @@
       "group": "RED-32 (터치지연)",
       "name": "RED-32: pointerdown 뒤 420ms 늦은 click에서도 클릭 시점 ≤150ms 인식 시작·listening 전환·중복 탭으로 두 번 시작 0(결함주입: 무반응이면 실패)",
       "ok": true,
-      "detail": "delta=0 starts=1 a=vf-call-btn vf-toggle listening b={'starts': 1, 'status': '멈췄어요. 다시 말하려면 버튼을 눌러 주세요', 'pr': 'false', 'crit': 'idle'} errs=[]"
+      "detail": "delta=1 starts=1 a=vf-call-btn vf-toggle listening b={'starts': 1, 'status': '멈췄어요. 다시 말하려면 버튼을 눌러 주세요', 'pr': 'false', 'crit': 'idle'} errs=[]"
     },
     {
       "group": "v35-short-tikitaka",
@@ -3167,31 +3241,31 @@
       "group": "v35-bridge-fallback",
       "name": "처음 켤 때 외부 전송 동의 게이트 — '집 PC로 질문을 보내도 될까요?' 동의 창이 먼저 뜨고 켜짐·저장은 보류",
       "ok": true,
-      "detail": "{'sheet': True, 'sheetText': True, 'checked': False, 'stored': None, 'consent': None, 'active': False, 'url': 'http://127.0.0.1:39401'}"
+      "detail": "{'sheet': True, 'sheetText': True, 'checked': False, 'stored': None, 'consent': None, 'active': False, 'url': 'http://127.0.0.1:34533'}"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "동의 거절 → 꺼짐 유지·동의 저장 없음·입력한 주소 유지·로컬 아라만 사용 안내",
       "ok": true,
-      "detail": "{'sheet': False, 'checked': False, 'consent': None, 'msg': '괜찮아요 — 이 휴대폰 안의 로컬 아라만 써요', 'active': False, 'url': 'http://127.0.0.1:39401'}"
+      "detail": "{'sheet': False, 'checked': False, 'consent': None, 'msg': '괜찮아요 — 이 휴대폰 안의 로컬 아라만 써요', 'active': False, 'url': 'http://127.0.0.1:34533'}"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "동의 허락 → 브리지 켜짐 저장(enabled·url·동의) + 컨트롤러 활성",
       "ok": true,
-      "detail": "{'checked': True, 'cfg': {'enabled': True, 'url': 'http://127.0.0.1:39401', 'token': ''}, 'consent': {'granted': True, 'at': '2026-12-22T08:16:54.531Z'}, 'msg': '브리지를 켰어요 — 주소를 확인하고 [연결 테스트]를 눌러 보세요', 'active': True}"
+      "detail": "{'checked': True, 'cfg': {'enabled': True, 'url': 'http://127.0.0.1:34533', 'token': ''}, 'consent': {'granted': True, 'at': '2026-12-22T08:41:54.120Z'}, 'msg': '브리지를 켰어요 — 주소를 확인하고 [연결 테스트]를 눌러 보세요', 'active': True}"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "[연결 테스트] → /health 응답 확인(Supertonic 3·F1·로컬 공감 규칙)",
       "ok": true,
-      "detail": "{'msg': '연결됐어요 · supertonic3 목소리 F1 · 공감 뇌 로컬 공감 규칙 · 16ms'}"
+      "detail": "{'msg': '연결됐어요 · supertonic3 목소리 F1 · 공감 뇌 로컬 공감 규칙 · 14ms'}"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "브리지 ON 말하기 → ≤1.5초 성공 시 Supertonic 3 오디오(blob) 재생 + 브리지 공감 응답 사용(로컬 TTS 0)·재생 뒤 자동 재듣기",
       "ok": true,
-      "detail": "{'bridge': {'active': True, 'last': {'source': 'bridge', 'reason': '', 'ms': 7, 'replyText': '집 PC 아라가 따뜻하게 말해요. 오늘 컨디션은 어떠세요?', 'circuit': 'closed', 'at': 1797927416201, 'engines': {'brain': 'local-empathy', 'tts': 'supertonic3'}}, 'circuit': 'closed', 'failures': 0, 'lastStatus': {'source': 'bridge', 'timings': {'brain': 0, 'tts': 12, 'encode': 0, 'total': 12}, 'engines': {'brain': 'local-empathy', 'tts': 'supertonic3'}, 'circuit': 'closed'}}, 'audio': [{'src': 'blob:http://127.0.0.1:44335/b03"
+      "detail": "{'bridge': {'active': True, 'last': {'source': 'bridge', 'reason': '', 'ms': 9, 'replyText': '집 PC 아라가 따뜻하게 말해요. 오늘 컨디션은 어떠세요?', 'circuit': 'closed', 'at': 1797928915840, 'engines': {'brain': 'local-empathy', 'tts': 'supertonic3'}}, 'circuit': 'closed', 'failures': 0, 'lastStatus': {'source': 'bridge', 'timings': {'brain': 0, 'tts': 12, 'encode': 0, 'total': 12}, 'engines': {'brain': 'local-empathy', 'tts': 'supertonic3'}, 'circuit': 'closed'}}, 'audio': [{'src': 'blob:http://127.0.0.1:34047/359"
     },
     {
       "group": "v35-bridge-fallback",
@@ -3203,25 +3277,25 @@
       "group": "v35-bridge-fallback",
       "name": "브리지 타임아웃(1.5초) → 즉시 로컬 75KB 아라로 복귀·짧은 되묻기 발화(≤90자)·다시 듣기(listening)",
       "ok": true,
-      "detail": "last={'source': 'local', 'reason': 'timeout', 'ms': 1501, 'replyText': '마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?', 'circuit': 'closed', 'at': 1797927419006, 'engines': None} delta=1583 spoken='마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?|' state=listening audio=0"
+      "detail": "last={'source': 'local', 'reason': 'timeout', 'ms': 1501, 'replyText': '마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?', 'circuit': 'closed', 'at': 1797928918649, 'engines': None} delta=1583 spoken='마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?|' state=listening audio=0"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "브리지 HTTP 500 연속 실패 → 3회째 서킷 열림 → 다음 턴은 네트워크 시도 0·즉시(<300ms) 로컬 아라 발화",
       "ok": true,
-      "detail": "last={'source': 'local', 'reason': 'circuit_open', 'ms': 0, 'replyText': '마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?', 'circuit': 'open', 'at': 1797927421260, 'engines': None} circuit=open posts=0 delta=82 deltas=[84, 84, 87]"
+      "detail": "last={'source': 'local', 'reason': 'circuit_open', 'ms': 0, 'replyText': '마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?', 'circuit': 'open', 'at': 1797928920908, 'engines': None} circuit=open posts=0 delta=82 deltas=[85, 85, 86]"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "설정에서 브리지 끄기 → 저장 enabled=false·컨트롤러 비활성·로컬 아라 안내",
       "ok": true,
-      "detail": "{'checked': False, 'cfg': {'enabled': False, 'url': 'http://127.0.0.1:39401', 'token': ''}, 'active': False, 'msg': '브리지를 껐어요 — 이 휴대폰 안의 로컬 아라만 써요'}"
+      "detail": "{'checked': False, 'cfg': {'enabled': False, 'url': 'http://127.0.0.1:34533', 'token': ''}, 'active': False, 'msg': '브리지를 껐어요 — 이 휴대폰 안의 로컬 아라만 써요'}"
     },
     {
       "group": "v35-bridge-fallback",
       "name": "브리지 OFF(기본) → 서버 호출 0·즉시 로컬 아라 발화(reason=disabled)",
       "ok": true,
-      "detail": "{'source': 'local', 'reason': 'disabled', 'ms': 0, 'replyText': '마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?', 'circuit': 'closed', 'at': 1797927423337, 'engines': None}"
+      "detail": "{'source': 'local', 'reason': 'disabled', 'ms': 0, 'replyText': '마감일은 2026년 12월 31일이고, 오늘 기준 9일 남았어요. 더 자세히 들려드릴까요?', 'circuit': 'closed', 'at': 1797928923014, 'engines': None}"
     },
     {
       "group": "v35-bridge-fallback",
@@ -3317,7 +3391,7 @@
       "group": "v351-jobs-news",
       "name": "마감 임박 공고 클릭 → 외부로 나가지 않고 안내 시트(전화 번호 추출: 061-652-5005)",
       "ok": true,
-      "detail": "{'url': 'http://127.0.0.1:44335/?tab=money', 'text': '일자리\\n여수\\n~12.22 오늘 마감\\n여수시장애인종합복지관 · 2026-12-14\\n2027년 중증장애인 취업연계 인턴제 참여자 모집 (12.14~12.22)\\n\\n여수시장애인종합복지관(만성로 173) 방문 상담·접수 · 2027년 1~2월 직업기초·직업소양교육 2개월 뒤 취업연계 · 문의 061-652-5005\\n\\n문의: 여수시장애인종합복지관 061-652-5005\\n\\n주소: 여수시 만성로 173(미평동)\\n\\n전화 연결\\n\\n"
+      "detail": "{'url': 'http://127.0.0.1:34047/?tab=money', 'text': '일자리\\n여수\\n~12.22 오늘 마감\\n여수시장애인종합복지관 · 2026-12-14\\n2027년 중증장애인 취업연계 인턴제 참여자 모집 (12.14~12.22)\\n\\n여수시장애인종합복지관(만성로 173) 방문 상담·접수 · 2027년 1~2월 직업기초·직업소양교육 2개월 뒤 취업연계 · 문의 061-652-5005\\n\\n문의: 여수시장애인종합복지관 061-652-5005\\n\\n주소: 여수시 만성로 173(미평동)\\n\\n전화 연결\\n\\n"
     },
     {
       "group": "v351-jobs-news",
@@ -3339,33 +3413,39 @@
     },
     {
       "group": "v36-ai-brain",
-      "name": "내 설정 '아라 무료 AI 대화 두뇌' 칸 — v3.6.2 기본 자동 연결(체크됨·기본 Worker 주소 미리 채움·컨트롤러 활성·'자동 연결됨 (변경·끄기 가능)') + 1줄 개인정보 가림 안내",
+      "name": "내 설정 '아라 무료 AI 대화 두뇌' 칸 — v3.6.3 기본 자동 연결(체크됨·기본 Worker 주소 미리 채움·컨트롤러 활성·'자동 연결됨 (변경·끄기 가능)') + 1줄 개인정보 가림 안내",
       "ok": true,
       "detail": "{'checked': True, 'url': 'https://kongcare-ai.a45871730.workers.dev', 'stored': None, 'consent': None, 'title': ' 아라 무료 AI 대화 두뇌', 'status': '자동 연결됨 (변경·끄기 가능)', 'notice': '개인정보(이름·전화번호·주소)는 자동으로 가려서 보내며, 언제든 끌 수 있어요.', 'active': True, 'sq': '익명 질문 패턴 0개 · 2바이트(1KB 이하) · 개인정보 0 · 외부 전송 안 함', 'hasTest': True, 'hasClear': True}"
     },
     {
       "group": "v36-ai-brain",
-      "name": "v3.6.2 자동 연결 끄기 — 차단 창 없이 바로 꺼짐 저장(enabled=false)·컨트롤러 비활성·'꺼짐' 표시",
+      "name": "v3.6.3 자동 연결 끄기 — 차단 창 없이 바로 꺼짐 저장(enabled=false)·컨트롤러 비활성·'꺼짐' 표시",
       "ok": true,
       "detail": "{'checked': False, 'cfg': {'enabled': False, 'url': 'https://kongcare-ai.a45871730.workers.dev', 'token': ''}, 'status': '꺼짐 (켜려면 체크)', 'msg': '무료 AI 두뇌를 껐어요 — 휴대폰 안의 로컬 아라만 써요', 'active': False, 'sheetOpen': False}"
     },
     {
       "group": "v36-ai-brain",
-      "name": "v3.6.2 다시 켜기 — 주소를 바꿔도 차단 창 없이 바로 켜짐(enabled=true·url 저장)·컨트롤러 활성",
+      "name": "v3.6.3 다시 켜기 — 주소를 바꿔도 차단 창 없이 바로 켜짐(enabled=true·url 저장)·컨트롤러 활성",
       "ok": true,
-      "detail": "{'checked': True, 'cfg': {'enabled': True, 'url': 'http://127.0.0.1:44975', 'token': ''}, 'status': '자동 연결됨 (변경·끄기 가능)', 'msg': '무료 AI 두뇌를 켰어요 — 일상 대화가 더 자연스러워져요', 'active': True, 'sheetOpen': False}"
+      "detail": "{'checked': True, 'cfg': {'enabled': True, 'url': 'http://127.0.0.1:39405', 'token': ''}, 'status': '자동 연결됨 (변경·끄기 가능)', 'msg': '무료 AI 두뇌를 켰어요 — 일상 대화가 더 자연스러워져요', 'active': True, 'sheetOpen': False}"
     },
     {
       "group": "v36-ai-brain",
-      "name": "[연결 테스트] → /health 응답 확인(연결됐어요·무료 제공자 3종·v3.6.2)",
+      "name": "[연결 테스트] → /health 응답 확인(연결됐어요·무료 제공자 3종·v3.6.3)",
       "ok": true,
-      "detail": "{'msg': '연결됐어요 · 무료 AI 두뇌 gemini·nvidia·mistral · v3.6.2 · 15ms'}"
+      "detail": "{'msg': '연결됐어요 · 무료 AI 두뇌 gemini·nvidia·mistral · v3.6.3 · 14ms'}"
     },
     {
       "group": "v36-ai-brain",
       "name": "일상 수다 '오늘 좀 힘드네' → 무료 AI 대답(따뜻한 1~2문장)이 말풍선에 표시·source=cloud·provider=gemini·대화 기록 2",
       "ok": true,
-      "detail": "{'log': '안녕하세요, 콩케어 도우미 아라예요\\n\\n반가워요! 말하기·읽어주기는 휴대폰 기본 음성 기능을 이용해요, 오늘 컨디션은 어떠세요?\\n\\n오늘 좀 힘드네\\n많이 힘드셨겠어요\\n\\n오늘도 수고 많으셨어요. 따뜻하게 물 한 모금 드시고 잠깐 쉬어 보세요.\\n\\n무료 AI 두뇌가 함께한 답이에요.', 'brain': {'active': True, 'last': {'source': 'cloud', 'reason': '', 'ms': 23, 'replyText': '오늘도 수고 많으셨어요. 따뜻하게 물 한 모금 드시고 잠깐 쉬어 보세요.', 'circuit': 'closed', 'at': 1797927436637, 'provider': 'gemini'}, 'circuit': 'closed', 'failures': 0, 'shadow': "
+      "detail": "{'log': '안녕하세요, 콩케어 도우미 아라예요\\n\\n반가워요! 말하기·읽어주기는 휴대폰 기본 음성 기능을 이용해요, 오늘 컨디션은 어떠세요?\\n\\n오늘 좀 힘드네\\n많이 힘드셨겠어요\\n\\n오늘도 수고 많으셨어요. 따뜻하게 물 한 모금 드시고 잠깐 쉬어 보세요.\\n\\n무료 AI 두뇌가 함께한 답이에요.', 'brain': {'active': True, 'last': {'source': 'cloud', 'reason': '', 'ms': 23, 'replyText': '오늘도 수고 많으셨어요. 따뜻하게 물 한 모금 드시고 잠깐 쉬어 보세요.', 'circuit': 'closed', 'at': 1797928936347, 'provider': 'gemini'}, 'circuit': 'closed', 'failures': 0, 'shadow': "
+    },
+    {
+      "group": "v363-chat-slim",
+      "name": "v3.6.3 일상 수다 무료 AI 답 아래에 복지 빠른질문 버튼 6개를 붙이지 않음(채팅 슬림화) — 버튼은 복지·폴백 응답에만",
+      "ok": true,
+      "detail": "{'chips': 0, 'labels': []}"
     },
     {
       "group": "v36-ai-brain",
@@ -3383,13 +3463,13 @@
       "group": "v36-chat-context",
       "name": "무료 AI 복구 후 '글쎄' → 서킷 reset 뒤 다시 무료 AI 대답(source=cloud)",
       "ok": true,
-      "detail": "{'source': 'cloud', 'reason': '', 'ms': 4, 'replyText': '오늘도 수고 많으셨어요. 따뜻하게 물 한 모금 드시고 잠깐 쉬어 보세요.', 'circuit': 'closed', 'at': 1797927438597, 'provider': 'gemini'}"
+      "detail": "{'source': 'cloud', 'reason': '', 'ms': 4, 'replyText': '오늘도 수고 많으셨어요. 따뜻하게 물 한 모금 드시고 잠깐 쉬어 보세요.', 'circuit': 'closed', 'at': 1797928938316, 'provider': 'gemini'}"
     },
     {
       "group": "v36-ai-brain",
       "name": "진단·처방·투석량 조절 질문은 무료 AI로 보내지 않음(전송 0) + 따뜻하게 병원 안내",
       "ok": true,
-      "detail": "posts=0 log='AI 보조 도우미예요. 의료 진단·처방·수치 판정을 대신하지 않아요. 진료와 혜택 확정은 병원 선생님·주민센터(129)·복지로에서 함께 확인해 주세요.\\n\\n일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.'"
+      "detail": "posts=0 log='건 제가 정할 수 없어요. 몸 상태를 보시는 담당 의료진과 꼭 상의해 주세요.\\n\\n아라는 일상을 돕는 AI 보조 도우미예요. 의료 진단·처방·수치 판정을 대신하지 않아요. 진료와 혜택 확정은 병원 선생님·주민센터(129)·복지로에서 함께 확인해 주세요.'"
     },
     {
       "group": "v36-shadow-queue",
@@ -3419,19 +3499,19 @@
       "group": "v36-ai-brain",
       "name": "무료 AI가 진단·투약 지시를 답해도 클라이언트 가드가 병원 안내로 바꿔 말함(위험 문구 표시 0)",
       "ok": true,
-      "detail": "{'log': ' 주세요!편하게 이야기해 주시면 아는 선에서 도와드릴게요. 어떤 이야기인지 조금 더 들려주실래요?더 자세한 건 129·주민센터에 확인해 주세요. 아라는 일상을 돕는 AI 보조 도우미예요. 의료 진단·처방·수치 판정을 대신하지 않아요. 진료와 혜택 확정은 병원 선생님·주민센터(129)·복지로에서 함께 확인해 주세요.일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.오늘 좀 힘드네많이 힘드셨겠어요그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요.무료 AI 두뇌가 "
+      "detail": "{'log': ' 따뜻하게 물 한 모금 드시고 잠깐 쉬어 보세요.무료 AI 두뇌가 함께한 답이에요.내 이름 김훈, 010-2222-3333이야. 화성 탐사 지원 있어?아직 제가 잘 모르는 이야기예요그런 건 제가 지어내지 않을게요. 투석 일정이나 복지, 병원 전화, 콜택시 중에서 물어봐 주세요!편하게 이야기해 주시면 아는 선에서 도와드릴게요. 어떤 이야기인지 조금 더 들려주실래요?더 자세한 건 129·주민센터에 확인해 주세요.오늘 좀 힘드네많이 힘드셨겠어요그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요.무료 AI 두뇌가 "
     },
     {
       "group": "v36-ai-brain",
       "name": "무료 AI가 영문으로 답하면 버리고 로컬 한국어 대화로 폴백(source=local·bad_reply)",
       "ok": true,
-      "detail": "{'log': '님·주민센터(129)·복지로에서 함께 확인해 주세요.일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.오늘 좀 힘드네많이 힘드셨겠어요그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요.무료 AI 두뇌가 함께한 답이에요.오늘 좀 힘드네많이 힘드셨겠어요그렇게 힘드시면 무리하지 마시고 푹 쉬세요. 증상이 계속되거나 심해지면 투석실·담당 의료진에게 바로 연락해 주세요. 지금은 좀 어떠세요?일상을 돕는 도우미이니, 진료나 혜택 확정은 "
+      "detail": "{'log': '물어봐 주세요!편하게 이야기해 주시면 아는 선에서 도와드릴게요. 어떤 이야기인지 조금 더 들려주실래요?더 자세한 건 129·주민센터에 확인해 주세요.오늘 좀 힘드네많이 힘드셨겠어요그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요.무료 AI 두뇌가 함께한 답이에요.오늘 좀 힘드네많이 힘드셨겠어요그렇게 힘드시면 무리하지 마시고 푹 쉬세요. 증상이 계속되거나 심해지면 투석실·담당 의료진에게 바로 연락해 주세요. 지금은 좀 어떠세요?일상을 돕는 도우미이니, 진료나 혜택 확정은 "
     },
     {
       "group": "v36-ai-brain",
       "name": "집 PC 브리지 호환 — /chat 404면 /talk 으로 다시 물어 따뜻한 답 받음",
       "ok": true,
-      "detail": "{'log': '터(129)와 함께 확인해 주세요.오늘 좀 힘드네많이 힘드셨겠어요그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요.무료 AI 두뇌가 함께한 답이에요.오늘 좀 힘드네많이 힘드셨겠어요그렇게 힘드시면 무리하지 마시고 푹 쉬세요. 증상이 계속되거나 심해지면 투석실·담당 의료진에게 바로 연락해 주세요. 지금은 좀 어떠세요?일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.오늘 좀 힘드네많이 힘드셨겠어요집 PC 브리지가 따뜻하게 답해요"
+      "detail": "{'log': ' 129·주민센터에 확인해 주세요.오늘 좀 힘드네많이 힘드셨겠어요그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요.무료 AI 두뇌가 함께한 답이에요.오늘 좀 힘드네많이 힘드셨겠어요그렇게 힘드시면 무리하지 마시고 푹 쉬세요. 증상이 계속되거나 심해지면 투석실·담당 의료진에게 바로 연락해 주세요. 지금은 좀 어떠세요?일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.오늘 좀 힘드네많이 힘드셨겠어요집 PC 브리지가 따뜻하게 답해요"
     },
     {
       "group": "v36-ai-brain",

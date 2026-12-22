@@ -1,4 +1,4 @@
-/* 콩케어 플러스 v3.6.2 — 무료 AI 대화 두뇌 클라이언트 + 개인정보 마스킹 + 익명 1KB 질문 패턴 큐
+/* 콩케어 플러스 v3.6.3 — 무료 AI 대화 두뇌 클라이언트 + 개인정보 마스킹 + 익명 1KB 질문 패턴 큐
  * ---------------------------------------------------------------------------
  * 의존성 0. 전부 기기 안에서 돌며, v3.6.2부터 기본은 켜짐(kc.aiBrain.enabled=true,
  * 무료 Cloudflare Worker 주소가 기본 내장)입니다 — 어르신이 주소를 붙여 넣지 않아도 바로 대화합니다.
@@ -17,6 +17,10 @@
  * ③ KongCareShadowQueue — 로컬/브릿지에서 못 알아들은 질문을 '가린 패턴'으로만 localStorage(kc.shadowQueue)에
  *    모읍니다. 큐 전체·내보내기 패킷 모두 ≤1024바이트. 외부로 자동 전송하지 않습니다(검증된 백신 동기화용 구조만).
  *
+ * ⑥ v3.6.3 1줄 기억 메모(2026-12-22): 최근 사용자 발화에서 요일·투석 병원·음식·동행을 결정적으로 뽑아
+ *    가림 처리한 context.memo(≤120자)를 요청 패킷에 함께 보냅니다(전체 패킷은 그대로 ≤1024바이트).
+ *    최근 3턴(6메시지)이 지나도 앞서 말씀하신 사실을 잊지 않게 합니다. 원문 개인정보는 maskPII 로 가림.
+ *
  * ⑤ v3.6.2 어르신 원터치 자동 연결(2026-12-22):
  *    - 기본 Worker 주소 https://kongcare-ai.a45871730.workers.dev 를 기본 내장하고 enabled=true 로 시작합니다.
  *      (공개 Worker 엔드포인트 URL만 내장 — API 키·비밀값은 클라이언트에 0, Cloudflare Worker 비밀값으로만 보관)
@@ -31,7 +35,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '3.6.2';
+  var VERSION = '3.6.3';
   /* v3.6.2: 무료 AI 브릿지 기본 주소(공개 Worker 엔드포인트 · API 키 없음) — 첫 설치부터 자동 연결 */
   var DEFAULT_BASE_URL = 'https://kongcare-ai.a45871730.workers.dev';
   /* v3.6.1: 따뜻한 한국어 1~2문장 ≤90자 + 짧은 되묻기 질문 (Gemini/NVIDIA/Mistral 실측 팁 반영) */
@@ -41,6 +45,7 @@
   var SHADOW_MAX_BYTES = 1024;
   var SHADOW_LS_KEY = 'kc.shadowQueue';
   var SHADOW_MAX_PATTERN = 80;
+  var MEMO_MAX_CHARS = 120;   /* v3.6.3: 1줄 기억 메모 상한 */
 
   var SAFE_MEDICAL_REPLY = '그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요.';
   var SAFE_EMERGENCY_REPLY = '지금 바로 119에 전화하세요. 혼자 계시면 문을 열어 두고 기다려 주세요.';
@@ -101,6 +106,87 @@
     if (/이름(?:은|이)?\s*[:]?\s*[가-힣]{2,4}/.test(s) || /(?:님|씨)(?:[\s,.]|$)/.test(s) || /입니다\s*$/.test(s)) hits.push('name');
     return hits;
   }
+
+
+  /* ===== v3.6.3 1줄 기억 메모(≤120자) — 최근 사용자 발화에서 결정적으로 뽑아 가림 처리 =====
+     - 3턴(6메시지)을 넘어가면 앞서 말한 요일·투석 병원·음식·동행을 잊는 문제를 줄입니다.
+     - 뽑은 값은 maskPII 를 거쳐 context.memo 로만 나가며, 워커에서도 한 번 더 가립니다.
+     - 같은 말을 되풀이해도 최신 값으로 덮어씁니다(rolling). */
+  var MEMO_ORDER = ['요일', '투석', '장소', '음식', '동행', '산책'];
+  var MEMO_WEEKDAY_RE = /(월|화|수|목|금|토|일)\s*요일/;
+  var MEMO_PLACE_RE = /(?:여수\s*)?(신기동|쌍봉동|소호동|웅천동|봉산동|미평동|여천동|선원동|중앙동|한려동|만흥동|둔덕동|오림동)(?=\s*(?:병원|투석|에|에서|쪽|근처|\s|$|[,.!?]))/;
+  var MEMO_HOSP_RE = /(여수한국병원|한국병원|전남대학교병원|전남대병원)/;
+  var MEMO_AREA_RE = /(신기동|쌍봉동|소호동|웅천동|동동다리|웅천친수공원|거북선공원|여수한국병원|한국병원|전남대학교병원|전남대병원)/;
+  var MEMO_FOOD_RE = /(된장찌개|김치찌개|청국장|순두부찌개|부대찌개|동태탕|갈비탕|삼계탕|미역국|콩나물국|북엇국|시래기국|배추국|감자탕|국밥|김밥|비빔밥|잡곡밥|쌀밥|라면|우동|칼국수|수제비|계란|달걀|두부|김치|나물|고등어|생선|고기|닭|우유|커피)/;
+  var MEMO_COMP_RE = /(아들|딸|아내|남편|마누라|손자|손녀|며느리|사위|친구|동생|언니|오빠|형|누나|이웃)(?:이랑|랑|와|과|하고|이|가)?\s*(?:같이|함께|하고)?\s*(산책|외출|장보기|운동|병원|여행|구경)?/;
+
+  function parseMemo(str) {
+    var o = {};
+    String(str == null ? '' : str).split(' / ').forEach(function (part) {
+      var i = part.indexOf(':');
+      if (i <= 0) return;
+      var k = part.slice(0, i).trim();
+      var v = part.slice(i + 1).trim();
+      if (k && v && MEMO_ORDER.indexOf(k) >= 0) o[k] = v.slice(0, 40);
+    });
+    return o;
+  }
+  function memoFactsFrom(maskedText) {
+    var t = cleanSpaces(maskedText);
+    var out = {};
+    if (!t) return out;
+    var wm = t.match(MEMO_WEEKDAY_RE);
+    if (wm) out['요일'] = wm[1] + '요일';
+    var wentDialysis = /투석/.test(t);
+    var hm = t.match(MEMO_HOSP_RE);
+    var pm = t.match(MEMO_PLACE_RE);
+    if (wentDialysis) {
+      if (hm) out['투석'] = hm[1];
+      else if (pm) out['투석'] = pm[1] + ' 병원';
+      else if (/(다녀왔|갔다\s*왔|갔다왔|갔다와|끝났|마쳤)/.test(t)) out['투석'] = '오늘 다녀옴';
+    }
+    if (!out['투석']) {
+      var am = hm || t.match(MEMO_AREA_RE);
+      if (am && !/동네|어디|무슨\s*요일/.test(t)) out['장소'] = am[1];
+    }
+    var fm = t.match(MEMO_FOOD_RE);
+    if (fm) out['음식'] = fm[1];
+    var cm = t.match(MEMO_COMP_RE);
+    if (cm) {
+      out['동행'] = cm[1] + (cm[2] ? ' ' + cm[2] : '');
+      if (cm[2] === '산책' || /산책|걷기/.test(t)) out['산책'] = cm[1];
+    } else if (/(혼자|나\s*혼자)/.test(t)) {
+      out['동행'] = '혼자';
+    }
+    return out;
+  }
+  function formatMemo(obj) {
+    var parts = [];
+    for (var i = 0; i < MEMO_ORDER.length; i++) {
+      var k = MEMO_ORDER[i];
+      if (obj && obj[k]) parts.push(k + ':' + String(obj[k]).replace(/\s+/g, ' ').trim().slice(0, 40));
+    }
+    var s = maskPII(parts.join(' / ')).replace(/\s+/g, ' ').trim();
+    if (s.length > MEMO_MAX_CHARS) s = s.slice(0, MEMO_MAX_CHARS - 1).trim() + '…';
+    return s;
+  }
+  function buildMemo(history, currentText, prevMemo) {
+    var facts = parseMemo(prevMemo);
+    var texts = [];
+    if (Array.isArray(history)) {
+      for (var i = 0; i < history.length; i++) {
+        var h = history[i];
+        if (h && h.role === 'user' && typeof h.content === 'string') texts.push(h.content);
+      }
+    }
+    if (currentText) texts.push(String(currentText));
+    for (var j = 0; j < texts.length; j++) {
+      var f = memoFactsFrom(maskPII(cleanSpaces(texts[j])));
+      for (var key in f) if (Object.prototype.hasOwnProperty.call(f, key) && f[key]) facts[key] = f[key];
+    }
+    return formatMemo(facts);
+  }
+
 
   /* ===== 받은 답 안전 검사 — 한국어 100%, 1~2문장 ≤120자, 의료·응급 가드 ===== */
   function cleanSpaces(s) {
@@ -173,16 +259,25 @@
     }
     cleanHist = cleanHist.slice(-maxHistory);
     var ctx = {};
+    var prevMemo = '';
     if (context && typeof context === 'object') {
       if (context.lastTopic) ctx.lastTopic = String(context.lastTopic).slice(0, 40);
       if (context.lastIntent) ctx.lastIntent = String(context.lastIntent).slice(0, 40);
+      if (context.memo) prevMemo = String(context.memo).slice(0, MEMO_MAX_CHARS);
     }
+    /* v3.6.3: 1줄 기억 메모(≤120자·가림 처리)를 최근 사용자 발화 + 직전 메모에서 이어 만듭니다. */
+    var memo = buildMemo(cleanHist, rawText, prevMemo);
+    if (memo) ctx.memo = memo;
     var payload = { text: maskedText, history: cleanHist, context: ctx };
     var json = JSON.stringify(payload);
-    /* ≤1KB 계약: 오래된 대화부터 버리고, 그래도 크면 질문을 줄입니다. */
+    /* ≤1KB 계약: 오래된 대화부터 버리고, 그래도 크면 메모를 빼고, 그래도 크면 질문을 줄입니다. */
     var guard = 0;
     while (byteLen(json) > maxBytes && payload.history.length && guard++ < 12) {
       payload.history.shift();
+      json = JSON.stringify(payload);
+    }
+    if (byteLen(json) > maxBytes && payload.context && payload.context.memo) {
+      delete payload.context.memo;
       json = JSON.stringify(payload);
     }
     guard = 0;
@@ -190,7 +285,7 @@
       payload.text = payload.text.slice(0, Math.max(8, payload.text.length - 24)).replace(/[\s,]+$/, '');
       json = JSON.stringify(payload);
     }
-    return { payload: payload, json: json, bytes: byteLen(json), masked: maskedText, hits: piiHits(rawText) };
+    return { payload: payload, json: json, bytes: byteLen(json), masked: maskedText, hits: piiHits(rawText), memo: memo };
   }
 
   function nowMs() {
@@ -219,7 +314,8 @@
       lastReason: null,
       lastError: null,
       lastMs: 0,
-      lastProvider: null
+      lastProvider: null,
+      memo: ''   /* v3.6.3: 3턴을 넘어도 이어 가는 1줄 기억 메모(가림 처리) */
     };
     var activeController = null;
 
@@ -232,6 +328,7 @@
       state.lastSource = null;
       state.lastMs = 0;
       state.lastProvider = null;
+      state.memo = '';
     }
     function configure(patch) {
       if (!patch) return;
@@ -316,7 +413,13 @@
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(localResult('offline'));
       if (!circuitAllows()) return Promise.resolve(localResult('circuit_open'));
 
-      var built = buildPayload(t, opts.history || [], opts.context || {}, cfg);
+      var ctxIn = {};
+      if (opts.context && typeof opts.context === 'object') {
+        for (var ck in opts.context) if (Object.prototype.hasOwnProperty.call(opts.context, ck)) ctxIn[ck] = opts.context[ck];
+      }
+      if (!ctxIn.memo && state.memo) ctxIn.memo = state.memo;
+      var built = buildPayload(t, opts.history || [], ctxIn, cfg);
+      if (built.memo) state.memo = built.memo;   /* v3.6.3: 다음 턴에도 이어 가는 rolling 기억 메모 */
       var init = { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json; charset=utf-8' }), body: built.json };
 
       function parseResponse(resp) {
@@ -386,8 +489,8 @@
         return {
           circuit: state.circuit, failures: state.failures, openedAt: state.openedAt,
           lastSource: state.lastSource, lastReason: state.lastReason, lastError: state.lastError,
-          lastMs: state.lastMs, lastProvider: state.lastProvider,
-          config: { baseUrl: base(), timeoutMs: cfg.timeoutMs, enabled: !!cfg.enabled, maxChars: cfg.maxChars, historyTurns: cfg.historyTurns, maxBodyBytes: cfg.maxBodyBytes }
+          lastMs: state.lastMs, lastProvider: state.lastProvider, memo: state.memo,
+          config: { baseUrl: base(), timeoutMs: cfg.timeoutMs, enabled: !!cfg.enabled, maxChars: cfg.maxChars, historyTurns: cfg.historyTurns, maxBodyBytes: cfg.maxBodyBytes, memoMaxChars: MEMO_MAX_CHARS }
         };
       }
     };
@@ -484,6 +587,8 @@
     MAX_REPLY_CHARS: MAX_REPLY_CHARS,
     RECOMMENDED_GEMINI_MODEL: RECOMMENDED_GEMINI_MODEL,
     WORKER_MAX_OUTPUT_TOKENS: WORKER_MAX_OUTPUT_TOKENS,
+    MEMO_MAX_CHARS: MEMO_MAX_CHARS,
+    buildMemo: buildMemo,
     isEmergencyText: function (t) { return EMERGENCY_RE.test(String(t == null ? '' : t)); },
     SAFE_MEDICAL_REPLY: SAFE_MEDICAL_REPLY,
     SAFE_EMERGENCY_REPLY: SAFE_EMERGENCY_REPLY,

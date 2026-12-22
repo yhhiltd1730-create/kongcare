@@ -1,4 +1,4 @@
-/* 콩케어 v3.6.2 — 아라(ARA-01) 로컬 복지 도우미 엔진 + 대화 흐름 엔진
+/* 콩케어 v3.6.3 — 아라(ARA-01) 로컬 복지 도우미 엔진 + 대화 흐름 엔진
  * - 신장·투석 환자 전용 AI 에이전트 '아라'. 이 기기 안의 규칙 + 사전지식(data/ara_knowledge.json + data/info.json)으로만 대답합니다.
  * - 외부 LLM·서버 호출 없음. 모르는 것은 지어내지 않고 목록/129를 안내합니다.
  * - 의료 진단·처방·약/수치/물 양 안내는 하지 않습니다(가드레일).
@@ -30,7 +30,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '3.6.2';
+  var VERSION = '3.6.3';
   var DAY_MS = 86400000;
 
   function compact(s) {
@@ -995,7 +995,8 @@
       r.paragraphs.push('그런 건 제가 지어내지 않을게요. 투석 일정이나 복지, 병원 전화, 콜택시 중에서 물어봐 주세요!');
       r.paragraphs.push('편하게 이야기해 주시면 아는 선에서 도와드릴게요. 어떤 이야기인지 조금 더 들려주실래요?');
       r.callReply = '혹시 투석 일정이나 복지, 병원 전화, 콜택시 중에 궁금하신 게 있으세요?';
-      r.note = '더 자세한 건 129·주민센터에 확인해 주세요. ' + (knowledge.disclaimer || '');
+      /* v3.6.3: 129 안내가 따뜻한 1줄(WARM_LINE)과 겹쳐 두 문단으로 보이던 것을 한 줄로 줄입니다. */
+      r.note = '더 자세한 건 129·주민센터에 확인해 주세요.';
       var picks = ['energy-voucher', 'pension', 'nps-disability', 'yeosu-kidney', 'electricity', 'emergency'];
       r.chips = picks.filter(function (id) { return itemMap[id]; }).slice(0, 5).map(function (id) {
         return chipItem(itemMap[id].info.title, id);

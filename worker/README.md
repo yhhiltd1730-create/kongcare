@@ -45,3 +45,9 @@ v3.6.2부터 콩케어 앱에는 이 Worker 주소(`https://kongcare-ai.a4587173
 - 진단·처방·약 용량·투석량/시간/횟수 조절·수치 판정 질문은 상류 AI를 부르지 않고 `"그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요."`로 답합니다.
 - 응급 증상(`숨참`·`숨이 차`·`가슴 통증`·`가슴 아파`·`지혈`·`출혈`·`피가 안 멈춰`)은 `"지금 바로 119에 전화하세요."`로 답합니다. (안내 문구는 투석실 의료진 검수 권장)
 - 상류 모델 공통 `max_tokens`/`maxOutputTokens` = **512** — 추론형 모델이 `max_tokens=16`에서 빈 문자열을 돌려주는 실측 팁(@kimisag19 2026-12-22 10:00) 반영.
+
+## v3.6.3 (2026-12-22) — 3.8초 폴백·띄어쓰기 정리·1줄 기억 메모
+- 제공자별 `AbortController` 타임아웃 `GEMINI_TIMEOUT_MS = 3800`, `NVIDIA_TIMEOUT_MS = 3800` (Mistral 포함 3800). 느린 Gemini 는 3.8초에 끊고 무료 NVIDIA 로 즉시 폴백합니다.
+- `cleanSpacing()` — Gemini Flash Lite 가 쪼개는 한국어 띄어쓰기(`반 가워요`→`반가워요`, `손 이`→`손이`, `덕 분에`→`덕분에`, `괜찮으신가 요`→`괜찮으신가요`, `드 시고`→`드시고`)를 `cleanReply()` 안에서 정리합니다.
+- `context.memo`(≤120자) — 클라이언트가 뽑아 가림 처리한 1줄 기억 메모(요일·투석 병원·음식·동행)를 워커에서도 `maskPII` 로 한 번 더 가린 뒤 프롬프트 힌트에 넣습니다.
+- 이 버전의 변경은 Worker 재배포가 필요합니다: `wrangler deploy worker/kongcare-ai-worker.js --name kongcare-ai --compatibility-date 2026-12-01`

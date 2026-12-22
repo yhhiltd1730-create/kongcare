@@ -1,4 +1,4 @@
-/* 콩케어 플러스 v3.6.2 — 무료 AI 대화 두뇌 브릿지 (Cloudflare Worker 1파일 · 배포 즉시 사용)
+/* 콩케어 플러스 v3.6.3 — 무료 AI 대화 두뇌 브릿지 (Cloudflare Worker 1파일 · 배포 즉시 사용)
  * ---------------------------------------------------------------------------
  * 목적: 폰 안 로컬 규칙(js/ara.js)이 못 받아치는 일상 수다·흐린 말·투석 전후 컨디션을
  *       Gemini / NVIDIA NIM / Mistral 무료 한도로 따뜻한 한국어 1~2문장(≤90자 + 짧은 되묻기)로 받아친다.
@@ -26,13 +26,21 @@
  * v3.6.2부터 콩케어 앱은 이 Worker 주소(https://kongcare-ai.a45871730.workers.dev)를 기본 내장해
  * 첫 설치부터 자동 연결됩니다. 내 설정 → 아라 무료 AI 대화 두뇌에서 주소를 바꾸거나 끌 수 있어요.
  *
+ * v3.6.3 (20턴 실측 수리):
+ *  - 제공자별 AbortController 타임아웃 GEMINI_TIMEOUT_MS/NVIDIA_TIMEOUT_MS = 3800ms —
+ *    느린 Gemini 는 3.8초에 바로 끊고 무료 NVIDIA 로 즉시 폴백(10~14초 멈춤 0).
+ *  - cleanSpacing(): Gemini Flash Lite 가 자주 쪼개는 한국어 띄어쓰기(반 가워요→반가워요,
+ *    손 이→손이, 덕 분에→덕분에, 괜찮으신가 요→괜찮으신가요, 드 시고→드시고)를 cleanReply 안에서 정리.
+ *  - context.memo(≤120자, 1줄 기억 메모): 어르신이 앞서 말씀한 요일·투석 병원·음식·동행을
+ *    마스킹해 시스템 힌트에 함께 넣어 3턴이 지나도 기억한다.
+ *
  * 프로토콜:
  *   GET  /health -> { ok, name, version, providers:[...], maxChars, masked }
  *   POST /chat   <- { text, history:[{role,content}], context:{lastTopic,lastIntent} }
  *                -> { ok:true, reply, provider, model, ms, safety:'ok'|'guard' }
  */
 
-const WORKER_VERSION = '3.6.2';
+const WORKER_VERSION = '3.6.3';
 const MAX_BODY_BYTES = 1024;      // 클라이언트와 같은 ≤1KB 마스킹 패킷 계약
 const MAX_TEXT_CHARS = 512;
 const MAX_REPLY_CHARS = 90;          /* v3.6.1: 따뜻한 한국어 1~2문장 ≤90자 */
@@ -42,7 +50,10 @@ const DEPRECATED_GEMINI_RE = /^gemini-(2\.5|2\.0)-flash-lite/i;
 const MAX_HISTORY = 6;            // 최근 3턴(user/assistant 3쌍)
 const MAX_HISTORY_CHARS = 160;
 const DEFAULT_RATE_LIMIT = 30;    // IP당 분당 요청 수
-const UPSTREAM_TIMEOUT_MS = 7000;
+const GEMINI_TIMEOUT_MS = 3800;   /* v3.6.3: 느린 Gemini 는 3.8초에 끊고 무료 NVIDIA 로 즉시 폴백 */
+const NVIDIA_TIMEOUT_MS = 3800;   /* v3.6.3: NVIDIA 무료 폴백 상한 — 클라이언트 8초 데드라인 안에 들어오게 */
+const MISTRAL_TIMEOUT_MS = 3800;  /* v3.6.3: Mistral 도 같은 상한 */
+const MAX_MEMO_CHARS = 120;       /* v3.6.3: 1줄 기억 메모 상한(클라이언트 ≤120자 계약) */
 
 const SAFE_MEDICAL_REPLY = '그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요.';
 const SAFE_EMERGENCY_REPLY = '지금 바로 119에 전화하세요. 혼자 계시면 문을 열어 두고 기다려 주세요.';
@@ -80,10 +91,30 @@ export function maskPII(input) {
  * ('숨이 안 차요' 같은 부정 표현은 간격어에서 제외). '숨이 가빠요·숨이 막혀요·숨쉬기 힘들어요' 추가. */
 const EMERGENCY_RE = /숨이?\s*(?:(?!안\s|못\s)[가-힣]{1,5}\s+){0,2}(?:차|참)|숨이?\s*가[파빠프쁘쁩]|숨이?\s*막[혀히]|숨\s*쉬기?가?\s*힘들|가슴\s*(이\s*)?(통증|아[파프])|지혈|출혈|피가?\s*(?:안|못)\s*(?:멈|멎)|쓰러[졌지]|의식이?\s*없|호흡\s*곤란/;
 
+/* v3.6.3: Gemini Flash Lite 가 자주 쪼개는 한국어 토큰 띄어쓰기만 결정적으로 붙입니다.
+   (반 가워요→반가워요, 손 이→손이, 덕 분에→덕분에, 괜찮으신가 요→괜찮으신가요, 드 시고→드시고)
+   - 조사·연결어미 뒤에만 붙이고, 낱말 중간이나 문장부호 앞 공백은 건드리지 않습니다. */
+function cleanSpacing(raw) {
+  let t = String(raw == null ? '' : raw);
+  if (!t) return '';
+  t = t.replace(/반\s+가워요/g, '반가워요');
+  t = t.replace(/반\s+갑습니다/g, '반갑습니다');
+  t = t.replace(/덕\s+분에/g, '덕분에');
+  t = t.replace(/괜찮으신가\s+요/g, '괜찮으신가요');
+  t = t.replace(/드\s+시고/g, '드시고');
+  t = t.replace(/드\s+세요/g, '드세요');
+  t = t.replace(/드\s+셨어요/g, '드셨어요');
+  t = t.replace(/([가-힣])\s+(요)(?=[\s.,!?~]|$)/g, '$1$2');
+  t = t.replace(/([가-힣])\s+(세요|시고|시면|셔서|시죠)(?=[\s.,!?~]|$)/g, '$1$2');
+  t = t.replace(/([가-힣])\s+(이|가|은|는|을|를|의|도|만|와|과|에)(?=[\s.,!?~]|$)/g, '$1$2');
+  return t.replace(/\s+/g, ' ').trim();
+}
+
 function cleanReply(raw) {
   let t = String(raw == null ? '' : raw);
   t = t.replace(/```[\s\S]*?```/g, ' ').replace(/[*_#`>\[\]()]|^\s*[-•]\s*/gm, ' ');
   t = t.replace(/\s+/g, ' ').trim();
+  t = cleanSpacing(t);
   if (!t) return { text: '', guard: 'empty' };
   const hangul = (t.match(/[가-힣]/g) || []).length;
   const latin = (t.match(/[A-Za-z]/g) || []).length;
@@ -186,7 +217,7 @@ async function callGeminiOnce(env, messages, model) {
   const r = await fetchJsonWithTimeout(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-goog-api-key': env.GEMINI_API_KEY }, body },
-    UPSTREAM_TIMEOUT_MS
+    GEMINI_TIMEOUT_MS
   );
   if (!r.ok || !r.data) return { error: 'gemini_http_' + r.status, status: r.status };
   const parts = (((r.data.candidates || [{}])[0].content || {}).parts) || [];
@@ -226,11 +257,12 @@ async function callOpenAiCompat(env, messages, which) {
     temperature: 0.6,
     max_tokens: MAX_OUTPUT_TOKENS /* v3.6.1: 추론형 모델 빈 답 방지 (16 금지) */
   }, extra));
+  const timeoutMs = which === 'nvidia' ? NVIDIA_TIMEOUT_MS : MISTRAL_TIMEOUT_MS;
   const r = await fetchJsonWithTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json; charset=utf-8', Authorization: 'Bearer ' + key },
     body
-  }, UPSTREAM_TIMEOUT_MS);
+  }, timeoutMs);
   if (!r.ok || !r.data) throw new Error(which + '_http_' + r.status);
   const text = (((r.data.choices || [{}])[0].message || {}).content) || '';
   if (!String(text).trim()) throw new Error(which + '_empty');
@@ -252,9 +284,16 @@ function contextHint(ctx) {
   if (!ctx || typeof ctx !== 'object') return '';
   const topic = String(ctx.lastTopic || '').replace(/[^a-zA-Z0-9가-힣_-]/g, '').slice(0, 40);
   const intent = String(ctx.lastIntent || '').replace(/[^a-zA-Z0-9가-힣_-]/g, '').slice(0, 40);
-  if (!topic && !intent) return '';
-  return `\n[직전 화제: ${topic || intent}] 어르신이 말을 이어 가시면 이 화제와 자연스럽게 이어서 답해라.`;
+  /* v3.6.3: 1줄 기억 메모 — 워커에서도 maskPII 를 한 번 더 걸어 원문 개인정보를 막는다. */
+  const memo = maskPII(String(ctx.memo == null ? '' : ctx.memo)).replace(/[\r\n\t]+/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_MEMO_CHARS);
+  const parts = [];
+  if (topic || intent) parts.push(`[직전 화제: ${topic || intent}] 어르신이 말을 이어 가시면 이 화제와 자연스럽게 이어서 답해라.`);
+  if (memo) parts.push(`[기억 메모: ${memo}] 어르신이 앞서 말씀하신 내용이니 기억해서 자연스럽게 이어 답해라. 메모 속 개인정보는 되풀이하지 마라.`);
+  if (!parts.length) return '';
+  return '\n' + parts.join('\n');
 }
+
+export { cleanSpacing, cleanReply, contextHint };
 
 export default {
   async fetch(request, env) {
