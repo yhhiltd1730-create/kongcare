@@ -1,4 +1,4 @@
-/* 콩케어 플러스 v3.6.2 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
+/* 콩케어 플러스 v3.6.3 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
  * - 의존성 없는 Vanilla JS. 모든 텍스트는 textContent 로만 그립니다.
  * - 자가계산기 입력값은 저장하지 않습니다.
  * - v3.4.0: [피클 비서에게 바로 부탁하기] 원터치 연동(문구 복사 → pickle:// → 1.2초 뒤 안내 시트),
@@ -12,7 +12,7 @@
   var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
   var FAMILY_URL = INSTALL_URL + '&role=family';
   var VERSION_URL = 'version.json';
-  var APP_VERSION = '3.6.2';
+  var APP_VERSION = '3.6.3';
   /* v3.3.1: 3.3.0에서 이미 본 3줄 고지는 패치 업로드 때 다시 띄우지 않습니다 */
   var NOTICE_VERSION = '3.3.0';
   var CHROME_INTENT_URL = 'intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end';
@@ -3686,11 +3686,8 @@
     if (noticeOk) noticeOk.addEventListener('click', function () {
       closeNotice(true);
       toast('고맙습니다. 편하게 써 보세요');
-      if (isGuideMode()) {
-        setTimeout(function () {
-          if (!state.guideSheetOpen && !isAraOpen() && !isSheetOpen('#sheetBack') && !isSeniorOpen()) openGuideSheet();
-        }, 420);
-      }
+      /* v3.6.3: 첫 인사 뒤에 '아라의 화면 안내' 시트를 곧바로 또 띄우지 않습니다(팝업 2연타 제거).
+         화면 안내는 상단 안내 바 [펼치기] 안의 [화면 안내 크게 보기] 와 사용 방법(도움말)에서 열 수 있어요. */
     });
     var noticeBack2 = $('#noticeBack');
     if (noticeBack2) noticeBack2.addEventListener('click', function (e) { if (e.target === noticeBack2) closeNotice(true); });
@@ -3781,6 +3778,8 @@
       store(LS.guideFold, folded ? '0' : '1');
       renderGuideBar(state.guideCtx || GUIDES.home);
     });
+    var guideBarOpen = $('#guideBarOpenSheet');
+    if (guideBarOpen) guideBarOpen.addEventListener('click', function () { openGuideSheet(); });
     // v3.3: 가이드 바의 별도 질문 입력줄은 컷 — 질문은 하단 통일 바 1곳에서만
     $('#guideSheetAskForm').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -4203,18 +4202,13 @@
     window.__KONGCARE_READY__ = true;
     document.documentElement.setAttribute('data-ready', '1');
 
-    // 첫 오픈(또는 가이드 모드 켜짐): 하단에서 아라 화면 안내 시트가 하늘에서 툭 올라옵니다.
-    // v3.3: 최초 1회는 따뜻한 3줄 안내(이용 안내 최소 고지)가 먼저 올라옵니다.
+    // v3.3: 최초 1회는 따뜻한 3줄 안내(이용 안내 최소 고지)만 올라옵니다.
+    // v3.6.3: 첫 인사 뒤 '아라의 화면 안내' 시트를 자동으로 또 띄우지 않습니다(팝업 2연타 제거).
+    //         화면 안내는 상단 안내 바 [펼치기] → [화면 안내 크게 보기], 또는 사용 방법(도움말)에서 엽니다.
     if (!noticeSeen()) {
       setTimeout(function () {
         if (isNoticeOpen() || state.guideSheetOpen || isAraOpen() || isSheetOpen('#sheetBack') || isSeniorOpen()) return;
         openNotice();
-      }, 320);
-    } else if (!isInstallEntry && isGuideMode()) {
-      setTimeout(function () {
-        if (state.guideSheetOpen) return;
-        if (isAraOpen() || isSheetOpen('#sheetBack') || isSeniorOpen()) return;
-        openGuideSheet();
       }, 320);
     }
   }

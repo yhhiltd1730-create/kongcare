@@ -1,4 +1,6 @@
 /* 블록: AI 아라 (ARA-01) — 신장·투석 환자 전용 AI 에이전트 · 로컬 규칙+사전지식 복지 도우미 UI
+ * - v3.6.3: ① 무료 AI(cloud) 일상 대답에는 복지 빠른질문 버튼 6개를 붙이지 않음(슬림화).
+ *   ② 같은 말풍선에 129 안내 문단이 두 번 겹치지 않게 한 줄만 표시.
  * - 의존: js/ara.js (window.KongCareAra), data/ara_knowledge.json, data/info.json
  * - 외부 AI·서버 호출 없음. 의료 진단·처방·수치 판정·약 조절은 가드레일로 거절합니다.
  * - v3.1: 가족 공유·외부 AI 연결 요청은 바텀시트 안 '1방 큰 동의 창'(큰 글씨·고대비·[네, 허락할게요])을 거쳐야 실행됩니다.
@@ -251,7 +253,8 @@
           title: lr.title || '아라', subtitle: '',
           paragraphs: [txt], bulletLabel: '', bullets: [], money: '', where: '', links: [],
           note: (san && san.guard && san.guard !== 'ok') ? '진단·처방은 담당 의료진에게 확인해 주세요.' : '무료 AI 두뇌가 함께한 답이에요.',
-          chips: lr.chips || [], emergency: false, warm: false, brain: true, callReply: txt
+          /* v3.6.3: 일상 수다 무료 AI 답에는 복지 빠른질문 버튼 6개를 붙이지 않습니다(버튼은 복지·폴백 응답에만). */
+          chips: [], emergency: false, warm: false, brain: true, callReply: txt
         };
       }
       /* 대화 흐름(smalltalk·chatFlow·unknown)일 때만 무료 AI 두뇌에 묻고, 실패·꺼짐이면 로컬 응답으로 이어 대답합니다. */
@@ -1390,8 +1393,12 @@
           resp.bullets.forEach(function (b) { ul.appendChild(api.el('li', null, [api.icon('i-check'), api.el('span', { text: b })])); });
           bubble.appendChild(ul);
         }
-        if (resp.note) bubble.appendChild(api.el('p', { class: 'b-note', text: resp.note }));
-        if (resp.warm) bubble.appendChild(api.el('p', { class: 'b-warm', text: WARM_LINE }));
+        /* v3.6.3: 129 안내가 note 와 따뜻한 1줄에 겹쳐 두 문단으로 보이지 않게 한 줄만 표시합니다. */
+        var noteText = String(resp.note || '').trim();
+        var warmText = resp.warm ? WARM_LINE : '';
+        if (noteText && warmText && /(129\s*[·,]\s*주민센터|주민센터\s*\(129\)|일상을 돕는 도우미이니)/.test(noteText)) warmText = '';
+        if (noteText) bubble.appendChild(api.el('p', { class: 'b-note', text: noteText }));
+        if (warmText) bubble.appendChild(api.el('p', { class: 'b-warm', text: warmText }));
         if (resp.links && resp.links.length) {
           var linksWrap = api.el('div', { class: 'b-links' });
           resp.links.forEach(function (l) {
