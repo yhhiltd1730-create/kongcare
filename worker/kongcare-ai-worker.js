@@ -1,4 +1,4 @@
-/* 콩케어 플러스 v3.6.1 — 무료 AI 대화 두뇌 브릿지 (Cloudflare Worker 1파일 · 배포 즉시 사용)
+/* 콩케어 플러스 v3.6.2 — 무료 AI 대화 두뇌 브릿지 (Cloudflare Worker 1파일 · 배포 즉시 사용)
  * ---------------------------------------------------------------------------
  * 목적: 폰 안 로컬 규칙(js/ara.js)이 못 받아치는 일상 수다·흐린 말·투석 전후 컨디션을
  *       Gemini / NVIDIA NIM / Mistral 무료 한도로 따뜻한 한국어 1~2문장(≤90자 + 짧은 되묻기)로 받아친다.
@@ -23,8 +23,8 @@
  *   wrangler secret put NVIDIA_API_KEY      (무료: https://build.nvidia.com — 선택)
  *   wrangler secret put MISTRAL_API_KEY     (무료: https://console.mistral.ai — 선택)
  *   wrangler secret put BRIDGE_TOKEN        (선택: 앱 설정의 '브리지 토큰'과 같은 값)
- * 그 다음 콩케어 [내 설정 → 비서 이름·목소리 → 아라 무료 AI 대화 두뇌] 에
- *   https://kongcare-ai.<내 workers.dev 하위도메인> 을 넣고 [연결 테스트] → [저장].
+ * v3.6.2부터 콩케어 앱은 이 Worker 주소(https://kongcare-ai.a45871730.workers.dev)를 기본 내장해
+ * 첫 설치부터 자동 연결됩니다. 내 설정 → 아라 무료 AI 대화 두뇌에서 주소를 바꾸거나 끌 수 있어요.
  *
  * 프로토콜:
  *   GET  /health -> { ok, name, version, providers:[...], maxChars, masked }
@@ -32,7 +32,7 @@
  *                -> { ok:true, reply, provider, model, ms, safety:'ok'|'guard' }
  */
 
-const WORKER_VERSION = '3.6.1';
+const WORKER_VERSION = '3.6.2';
 const MAX_BODY_BYTES = 1024;      // 클라이언트와 같은 ≤1KB 마스킹 패킷 계약
 const MAX_TEXT_CHARS = 512;
 const MAX_REPLY_CHARS = 90;          /* v3.6.1: 따뜻한 한국어 1~2문장 ≤90자 */

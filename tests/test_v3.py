@@ -1235,12 +1235,12 @@ V33_SUITE_JS = r"""
     ok(document.getElementById('callTextBtn').hidden, 'callTextBtn hidden by default');
     return true;
   });
-  T('V331-05 앱 버전 3.6.1·블록 매니페스트 버전 3.6.1', () => {
-    eq(document.body.getAttribute('data-version'), '3.6.1');
+  T('V331-05 앱 버전 3.6.2·블록 매니페스트 버전 3.6.2', () => {
+    eq(document.body.getAttribute('data-version'), '3.6.2');
     const man = KongCareCore.getManifest();
-    eq(man && man.core && man.core.version, '3.6.1', 'manifest core version');
+    eq(man && man.core && man.core.version, '3.6.2', 'manifest core version');
     const araBlk = (man.blocks || []).filter(function (b) { return b.id === 'ara-ai'; })[0];
-    eq(araBlk && araBlk.version, '3.6.1', 'ara-ai block version');
+    eq(araBlk && araBlk.version, '3.6.2', 'ara-ai block version');
     return true;
   });
   T('RED-27 (v3.3.1): 아리야를 fallback 으로 떨구면 잡힌다', () => {
@@ -1958,6 +1958,29 @@ async (args) => {
     };
   }
 
+  await TAsync('v362-auto-connect 무료 AI 기본 내장·기본 켜짐 — 주소 설정 없이 기본 Worker 로 /chat 호출·끄면 로컬만', async () => {
+    eq(Aib.DEFAULT_BASE_URL, 'https://kongcare-ai.a45871730.workers.dev');
+    eq(Aib.DEFAULTS.baseUrl, 'https://kongcare-ai.a45871730.workers.dev');
+    eq(Aib.DEFAULTS.enabled, true);
+    eq(Aib.DEFAULTS.timeoutMs, 8000);
+    window.fetch = mkFetch('ok'); calls = [];
+    const bAuto = Aib.create();
+    const rAuto = await bAuto.ask('오늘 좀 힘드네');
+    eq(rAuto.source, 'cloud');
+    eq(calls.length, 1);
+    eq(calls[0].url, 'https://kongcare-ai.a45871730.workers.dev/chat');
+    ok(calls[0].body.indexOf('오늘 좀 힘드네') >= 0, 'body text');
+    const bOff = Aib.create({ enabled: false });
+    calls = [];
+    const rOff = await bOff.ask('오늘 좀 힘드네');
+    eq(rOff.source, 'local'); eq(rOff.reason, 'disabled'); eq(calls.length, 0);
+    const bNoUrl = Aib.create({ baseUrl: '', enabled: true });
+    const rNoUrl = await bNoUrl.ask('오늘 좀 힘드네');
+    eq(rNoUrl.source, 'local'); eq(rNoUrl.reason, 'disabled'); eq(calls.length, 0);
+    window.fetch = realFetch;
+    return true;
+  });
+
   await TAsync('v36-ai-brain 기본 OFF·빈 질문·512자 초과는 서버 호출 0으로 즉시 로컬', async () => {
     window.fetch = mkFetch('ok'); calls = [];
     const b1 = Aib.create({ baseUrl: 'http://ai.test', enabled: false });
@@ -2221,7 +2244,7 @@ async (args) => {
   T('v361-ai-tips ai-brain 클라이언트 — 90자 상한·gemini-flash-lite-latest 권장·max_tokens 512·응급 레드플래그 가드', () => {
     const A = window.KongCareAiBrain;
     eq(A.MAX_REPLY_CHARS, 90);
-    eq(A.VERSION, '3.6.1');
+    eq(A.VERSION, '3.6.2');
     eq(A.RECOMMENDED_GEMINI_MODEL, 'gemini-flash-lite-latest');
     eq(A.WORKER_MAX_OUTPUT_TOKENS, 512);
     const san = A.sanitizeReply('지금 피가 안 멈추고 출혈이 심해요. 지금 바로 119에 전화하세요.');
@@ -2389,9 +2412,17 @@ def run_browser(checks, port, info, rules, knowledge):
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
+        # v3.6.2: 무료 AI 대화 두뇌가 기본 켜짐이므로, AI 전용 시험(ctx_ai)을 뺀 모든 문맥은
+        # 외부 Worker 호출 없이 결정적인 로컬 아라 동작을 검증하도록 kc.aiBrain 을 꺼 둔 상태로 시작합니다.
+        AI_OFF_INIT = "try{localStorage.setItem('kc.aiBrain', JSON.stringify({enabled:false,url:'',token:''}))}catch(e){}"
+        def new_ctx(ai_off=True, **kw):
+            c = browser.new_context(**kw)
+            if ai_off:
+                c.add_init_script(AI_OFF_INIT)
+            return c
 
         # ---------- 1) 메인 페이지: 렌더·탭·접근성·검색 ----------
-        ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", device_scale_factor=2)
+        ctx = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR", device_scale_factor=2)
         ctx.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}")  # v3.1: 익숙한 사용자(첫 자동 안내 시트 숨김) 가정 — 기존 106 단언은 그대로
         page = ctx.new_page()
         page.on("console", lambda m: console_errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
@@ -2768,7 +2799,7 @@ def run_browser(checks, port, info, rules, knowledge):
         p2.close()
 
         # ---------- 5) 데이터 자동 반영(중단 없는 새 정보) ----------
-        ctx_ns = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", service_workers="block")
+        ctx_ns = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR", service_workers="block")
         ctx_ns.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}")
         p3 = ctx_ns.new_page()
         p3.goto(base_url, wait_until="networkidle")
@@ -2819,7 +2850,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_ns.close()
 
         # ---------- 7) 오프라인 PWA (서비스 워커 캐시) ----------
-        ctx2 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx2 = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx2.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}")
         p5 = ctx2.new_page()
         p5.goto(base_url, wait_until="networkidle")
@@ -2863,7 +2894,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
         def sw_cleanup_contract(sw_code, app_code):
             need_sw = [
-                "const VERSION = '3.6.1'", "const CACHE = 'kongcare-v3.6.1'", "await self.skipWaiting()",
+                "const VERSION = '3.6.2'", "const CACHE = 'kongcare-v3.6.2'", "await self.skipWaiting()",
                 "k !== CACHE && k.indexOf('kongcare-') === 0", "caches.delete(k)",
                 "await self.clients.claim()", "type: 'KC_SW_UPDATED'"
             ]
@@ -2882,7 +2913,7 @@ def run_browser(checks, port, info, rules, knowledge):
                      (not sw_cleanup_contract(mut_keep, app_src)) and (not sw_cleanup_contract(mut_none, app_src)) and (not sw_cleanup_contract(sw_src, mut_noguard)),
                      "뮤턴트가 통과했습니다")
 
-        ctx_sw = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_sw = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_sw.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');}catch(e){}; (function(){ try { if (location.search.indexOf('nosw=1') >= 0 && navigator.serviceWorker) { navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; } } catch(e){} })();")
         psw = ctx_sw.new_page()
         sw_errs = []
@@ -2900,9 +2931,9 @@ def run_browser(checks, port, info, rules, knowledge):
         psw.evaluate("navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'KC_SW_UPDATED', version: '3.4.1' } }))")
         psw.wait_for_timeout(420)
         sw_first = psw.evaluate("({alive: window.__firstAlive === 'yes', keys: null})")
-        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.6.1') >= 0 ? await caches.open('kongcare-v3.6.1') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
-        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.6.1 프리캐시 유지",
-                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.6.1" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
+        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.6.2') >= 0 ? await caches.open('kongcare-v3.6.2') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
+        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.6.2 프리캐시 유지",
+                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.6.2" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
                      f"seeded={seeded_keys} after={sw_caches}")
         checks.check("v341-sw-cleanup", "첫 설치(controllerchange·알림)에는 자동 새로고침하지 않음(새 방문자 화면 깜빡임 0)", sw_first["alive"], str(sw_first))
 
@@ -2943,7 +2974,7 @@ def run_browser(checks, port, info, rules, knowledge):
         shot(p6, "10-font-xlarge.png")
         p6.close()
 
-        ctx3 = browser.new_context(viewport={"width": 1024, "height": 900}, locale="ko-KR")
+        ctx3 = new_ctx(viewport={"width": 1024, "height": 900}, locale="ko-KR")
         ctx3.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}")
         p7 = ctx3.new_page()
         p7.goto(base_url, wait_until="networkidle")
@@ -2958,7 +2989,7 @@ def run_browser(checks, port, info, rules, knowledge):
         GS_INIT = "try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}"
 
         # ---------- 9-1) 가족 초대·공유 동의 게이트·아라 큰 동의 창 ----------
-        ctx_f = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_f = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_f.add_init_script(GS_INIT)
         pf = ctx_f.new_page()
         f_errs = []
@@ -3096,7 +3127,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_f.close()
 
         # ---------- 9-2) ?role=family · ?install=1&role=family ----------
-        ctx_r = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_r = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_r.add_init_script(GS_INIT)
         pr = ctx_r.new_page()
         pr.goto(base_url + "?role=family", wait_until="networkidle")
@@ -3110,7 +3141,7 @@ def run_browser(checks, port, info, rules, knowledge):
         pr.close(); pr2.close(); ctx_r.close()
 
         # ---------- 9-3) 병원별 맞춤 안내 ?hosp=hankook · Beta 배지 끄기/켜기 ----------
-        ctx_h = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_h = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_h.add_init_script(GS_INIT)
         ph = ctx_h.new_page()
         ph.goto(base_url, wait_until="networkidle")
@@ -3141,7 +3172,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ph.close(); ph2.close(); ph3.close(); ctx_h.close()
 
         # ---------- 9-4) 첫 오픈 화면 안내 시트 · 1·2·3 번호 이동 · 소리 읽기 · 사용 방법 ----------
-        ctx_g = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_g = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_g.add_init_script("""(()=>{ window.__spoken=''; var fake={ speak:function(u){ window.__spoken += (u.text||'') + '|'; }, cancel:function(){}, getVoices:function(){return [];} }; try{ Object.defineProperty(window,'speechSynthesis',{get:function(){return fake;},configurable:true}); }catch(e){} try{ Object.defineProperty(window,'SpeechSynthesisUtterance',{value:function(t){this.text=t;this.lang='';this.rate=1;this.pitch=1;},configurable:true}); }catch(e2){} })();""")
         pg = ctx_g.new_page()
         g_errs = []
@@ -3289,7 +3320,7 @@ def run_browser(checks, port, info, rules, knowledge):
   try { Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: function(t){ this.text = t; this.lang = ''; this.rate = 1; this.pitch = 1; this.onend = null; this.onerror = null; }, configurable: true }); } catch (e3) {}
 })();"""
 
-        ctx_v = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_v = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_v.add_init_script(V32_INIT)
         pv = ctx_v.new_page()
         v_errs = []
@@ -3777,7 +3808,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_v.close()
 
         # ---- 음성 미지원 브라우저 폴백 ----
-        ctx_u = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_u = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_u.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}; try{ localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true})); }catch(e){}; try{ window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; }catch(e){}")
         pu = ctx_u.new_page()
         u_errs = []
@@ -3798,7 +3829,7 @@ def run_browser(checks, port, info, rules, knowledge):
         # ===================================================================
         # 11) v3.3 최종판 — 5탭·공간 탈수(148px 이하)·키보드·오늘 카드·목소리 3종·초기 세팅·고지·브랜딩
         # ===================================================================
-        ctx_w = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_w = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_w.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}")
         pw = ctx_w.new_page()
         w_errs = []
@@ -3950,7 +3981,7 @@ def run_browser(checks, port, info, rules, knowledge):
           try { Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: function(t){ this.text = t; this.lang = ''; this.rate = 1; this.pitch = 1; this.onend = null; this.onerror = null; }, configurable: true }); } catch (e2) {}
           window.__fireVoices = function(){ window.__vcHandlers.forEach(function (f) { try { f(); } catch (e) {} }); };
         })();"""
-        ctx_o = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_o = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_o.add_init_script(VO_INIT)
         po = ctx_o.new_page()
         o_errs = []
@@ -3987,7 +4018,7 @@ def run_browser(checks, port, info, rules, knowledge):
         # 12) v3.3.1 핫픽스 — 카톡·인앱 안내 바 · Android Chrome 통화/음성 먹통 수리 · 전화기 버튼 복구
         # ===================================================================
         KAKAO_UA = "Mozilla/5.0 (Linux; Android 14; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 KAKAOTALK 11.2.0"
-        ctx_k = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=KAKAO_UA, is_mobile=True, has_touch=True)
+        ctx_k = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=KAKAO_UA, is_mobile=True, has_touch=True)
         ctx_k.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}")
         pk = ctx_k.new_page()
         k_errs = []
@@ -4039,7 +4070,7 @@ def run_browser(checks, port, info, rules, knowledge):
   document.addEventListener('pointerdown', function(){ window.__gestureAt = Date.now(); }, true);
 })();"""
         ANDROID_UA = "Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
-        ctx_a = browser.new_context(viewport={"width": 412, "height": 915}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_a = new_ctx(viewport={"width": 412, "height": 915}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
         ctx_a.add_init_script(V331_SPEECH_INIT)
         pa = ctx_a.new_page()
         a_errs = []
@@ -4104,7 +4135,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_a.close()
 
         # TTS가 onstart/onend 없이 먹통 → 1.5초 짧은 failsafe로 바로 듣기 시작
-        ctx_s = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_s = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
         ctx_s.add_init_script(V331_SPEECH_INIT)
         ctx_s.add_init_script("try{localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}")
         ps = ctx_s.new_page()
@@ -4125,7 +4156,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_s.close()
 
         # 전화기 버튼 긴급 복구 — 아라 블록 첫 로드 실패해도 자동 재로드로 복구
-        ctx_r = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_r = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_r.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         pr = ctx_r.new_page()
         r_errs = []
@@ -4150,7 +4181,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_r.close()
 
         # 블록을 끝내 못 불러와도 전화기 버튼 클릭이 죽지 않고 원인 안내 토스트
-        ctx_f = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_f = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_f.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         pf = ctx_f.new_page()
         f_errs = []
@@ -4166,7 +4197,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_f.close()
 
         # v3.3.1 callName 단위 — 이름을 바꾼 비서('콩이') 호칭도 받는다
-        ctx_b = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_b = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_b.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.assistantName','콩이');}catch(e){}")
         pb = ctx_b.new_page()
         pb.goto(base_url, wait_until="networkidle")
@@ -4216,7 +4247,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ALLOWED_STATES = ["idle", "listening", "thinking", "speaking"]
 
         # ---- A) 통화: 단일 상태기계 + 3턴 연속 티키타카 + 절전 복귀( RED-31 ) + 캐릭터 ----
-        ctx_t = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_t = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
         ctx_t.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         ctx_t.add_init_script(V331_SPEECH_INIT)
         ctx_t.add_init_script(V34_MO_INIT)
@@ -4281,7 +4312,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_t.close()
 
         # ---- B) 말하기 창: 슬림 마이크·본문 20px·대비 7:1+·반응 캐릭터·동작 줄이기 ----
-        ctx_v34 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_v34 = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_v34.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         ctx_v34.add_init_script(V32_INIT)
         ctx_v34.add_init_script(V34_MO_INIT)
@@ -4346,7 +4377,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_v34.close()
 
         # ---- B-2) v3.4.1 말하기 창 연속 티키타카: 답변 speak() 끝 → 250ms 자동 재듣기, [말하기 멈추기]/[닫기]까지 ----
-        ctx_v41 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_v41 = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_v41.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         ctx_v41.add_init_script(V331_SPEECH_INIT)
         ctx_v41.add_init_script(V34_MO_INIT)
@@ -4415,7 +4446,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_v41.close()
 
         # ---- C) 팔레트·국민연금 장애연금(1355) UI ----
-        ctx_n = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_n = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_n.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         pn = ctx_n.new_page()
         n_errs = []
@@ -4464,7 +4495,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_n.close()
 
         # ---- D) [피클 비서에게 바로 부탁하기] 원터치 (문구 복사 → pickle:// → 1.2초 폴백 시트) ----
-        ctx_p = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_p = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_p.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0')}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         pp = ctx_p.new_page()
         p_errs = []
@@ -4514,7 +4545,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_p.close()
 
         # ---- E) RED 결함주입: RED-28(getVoices()===0) · RED-30(권한거부) ----
-        ctx_r = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_r = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
         ctx_r.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         ctx_r.add_init_script(V331_SPEECH_INIT)
         prr = ctx_r.new_page()
@@ -4554,7 +4585,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_r.close()
 
         # ---- F) RED-29(느린 응답): TTS가 onstart/onend 없이 먹통이어도 1.5초 failsafe로 복귀 ----
-        ctx_r2 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_r2 = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
         ctx_r2.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         ctx_r2.add_init_script(V331_SPEECH_INIT)
         pr2 = ctx_r2.new_page()
@@ -4577,7 +4608,7 @@ def run_browser(checks, port, info, rules, knowledge):
         ctx_r2.close()
 
         # ---- G) RED-32(터치지연): pointerdown 후 420ms 늦은 click에서도 클릭 시점 ≤150ms 시작·중복 탭 0 ----
-        ctx_r3 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_r3 = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
         ctx_r3.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         ctx_r3.add_init_script(V331_SPEECH_INIT)
         pr3 = ctx_r3.new_page()
@@ -4620,7 +4651,7 @@ def run_browser(checks, port, info, rules, knowledge):
             return bool(c) and len(c) <= 90 and 1 <= enders <= 2 and c.endswith('?')
 
         # ---------- H-1) 말하기 창(#voiceFull)·통화(#callScreen) 짧은 되묻기 티키타카 ----------
-        ctx_s35 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_s35 = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_s35.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         ctx_s35.add_init_script(V331_SPEECH_INIT)
         ctx_s35.add_init_script(V34_MO_INIT)
@@ -4729,7 +4760,7 @@ def run_browser(checks, port, info, rules, knowledge):
         threading.Thread(target=bsrv.serve_forever, daemon=True).start()
         bridge_url = f"http://127.0.0.1:{bport}"
 
-        ctx_br = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_br = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_br.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         ctx_br.add_init_script(V331_SPEECH_INIT)
         ctx_br.add_init_script(V35_AUDIO_INIT)
@@ -4851,7 +4882,7 @@ def run_browser(checks, port, info, rules, knowledge):
         bsrv.shutdown()
 
         # ---------- H-3) 여수시 장애인 일자리·일일 복지뉴스 (오늘 1줄 띠 + 돈·복지 카드) ----------
-        ctx_nw = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_nw = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_nw.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         pnw = ctx_nw.new_page()
         nw_errs = []
@@ -4912,7 +4943,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
 
         # ---------- H-4) v3.5.1 여수시 장애인 일자리 안내·카드 클릭 안내/전화 연결·18px+ ----------
-        ctx_j = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_j = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_j.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         pj = ctx_j.new_page()
         j_errs = []
@@ -5087,7 +5118,7 @@ def run_browser(checks, port, info, rules, knowledge):
                 self.end_headers()
             def do_GET(self):
                 if self.path.startswith("/health"):
-                    self._send(200, {"ok": True, "name": "kongcare-ai-bridge", "version": "3.6.1", "providers": ["gemini", "nvidia", "mistral"], "maxChars": 90, "masked": True, "tokenRequired": False})
+                    self._send(200, {"ok": True, "name": "kongcare-ai-bridge", "version": "3.6.2", "providers": ["gemini", "nvidia", "mistral"], "maxChars": 90, "masked": True, "tokenRequired": False})
                 else:
                     self._send(404, {"ok": False})
             def do_POST(self):
@@ -5124,7 +5155,7 @@ def run_browser(checks, port, info, rules, knowledge):
         threading.Thread(target=asrv.serve_forever, daemon=True).start()
         aib_url = f"http://127.0.0.1:{aport}"
 
-        ctx_ai = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_ai = new_ctx(ai_off=False, viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_ai.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         ctx_ai.add_init_script(V331_SPEECH_INIT)
         ctx_ai.add_init_script(V34_MO_INIT)
@@ -5136,27 +5167,23 @@ def run_browser(checks, port, info, rules, knowledge):
         pai.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
         pai.wait_for_timeout(320)
 
-        # 1) 설정 기본 OFF + 동의 게이트 + 연결 테스트
+        # 1) v3.6.2 자동 연결 기본값(기본 Worker 주소 미리 채움·켜짐·안내 1줄) + 끄기/켜기 + 연결 테스트
         pai.click("#tab-settings"); pai.wait_for_timeout(220)
         settings_details(pai, True)
-        ai0 = pai.evaluate("({checked: document.getElementById('aiBrainToggle').checked, url: document.getElementById('setAiBrainUrl').value, stored: localStorage.getItem('kc.aiBrain'), consent: localStorage.getItem('kc.aiBrainConsent'), title: document.querySelector('#setAiBrain h3').textContent, active: KongCareCore.getController('ara-ai').getAiBrainState().active, sq: document.getElementById('shadowQueueInfo').textContent, hasTest: !!document.getElementById('aiBrainTestBtn'), hasClear: !!document.getElementById('shadowQueueClearBtn')})")
-        checks.check("v36-ai-brain", "내 설정 '아라 무료 AI 대화 두뇌 (선택)' 칸 — 기본 OFF·주소 비어 있음·저장값/동의 없음·익명 큐 1KB 안내·컨트롤러 비활성", (not ai0["checked"]) and ai0["url"] == "" and ai0["stored"] is None and ai0["consent"] is None and "아라 무료 AI 대화 두뇌 (선택)" in ai0["title"] and ai0["active"] is False and "1KB 이하" in ai0["sq"] and ai0["hasTest"] and ai0["hasClear"], str(ai0))
+        ai0 = pai.evaluate("({checked: document.getElementById('aiBrainToggle').checked, url: document.getElementById('setAiBrainUrl').value, stored: localStorage.getItem('kc.aiBrain'), consent: localStorage.getItem('kc.aiBrainConsent'), title: document.querySelector('#setAiBrain h3').textContent, status: document.getElementById('aiBrainStatus').textContent, notice: document.getElementById('aiBrainPrivacyNote').textContent, active: KongCareCore.getController('ara-ai').getAiBrainState().active, sq: document.getElementById('shadowQueueInfo').textContent, hasTest: !!document.getElementById('aiBrainTestBtn'), hasClear: !!document.getElementById('shadowQueueClearBtn')})")
+        checks.check("v36-ai-brain", "내 설정 '아라 무료 AI 대화 두뇌' 칸 — v3.6.2 기본 자동 연결(체크됨·기본 Worker 주소 미리 채움·컨트롤러 활성·'자동 연결됨 (변경·끄기 가능)') + 1줄 개인정보 가림 안내", ai0["checked"] and ai0["url"] == "https://kongcare-ai.a45871730.workers.dev" and ai0["stored"] is None and ai0["consent"] is None and "아라 무료 AI 대화 두뇌" in ai0["title"] and "자동 연결됨 (변경·끄기 가능)" in ai0["status"] and "개인정보(이름·전화번호·주소)는 자동으로 가려서 보내며, 언제든 끌 수 있어요" in ai0["notice"] and ai0["active"] is True and "1KB 이하" in ai0["sq"] and ai0["hasTest"] and ai0["hasClear"], str(ai0))
         pai.evaluate("document.getElementById('setAiBrain').scrollIntoView({block:'start'}); window.scrollBy(0,-70);"); pai.wait_for_timeout(220)
         shot360(pai, "v360-ai-brain-settings-off.png")
-        pai.fill("#setAiBrainUrl", aib_url)
         pai.click("#aiBrainToggle"); pai.wait_for_timeout(240)
-        ai1 = pai.evaluate("({sheetOpen: document.getElementById('sheetBack').getAttribute('data-open') === '1' && !!document.getElementById('aiBrainConsentAllow'), text: document.body.innerText.indexOf('무료 AI로 질문을 보내도 될까요?') >= 0, checked: document.getElementById('aiBrainToggle').checked, stored: localStorage.getItem('kc.aiBrain'), consent: localStorage.getItem('kc.aiBrainConsent'), active: KongCareCore.getController('ara-ai').getAiBrainState().active, url: document.getElementById('setAiBrainUrl').value})")
-        checks.check("v36-ai-brain", "처음 켤 때 외부 전송 동의 게이트 — '무료 AI로 질문을 보내도 될까요?' 동의 창이 먼저·켜짐/저장 보류·전송 0", ai1["sheetOpen"] and ai1["text"] and (not ai1["checked"]) and (ai1["stored"] is None or '"enabled":false' in ai1["stored"]) and ai1["consent"] is None and (not ai1["active"]) and ai1["url"] == aib_url and len(AIB_STATE["posts"]) == 0, str(ai1))
-        pai.click("#aiBrainConsentDeny"); pai.wait_for_timeout(220)
-        ai2 = pai.evaluate("({checked: document.getElementById('aiBrainToggle').checked, consent: localStorage.getItem('kc.aiBrainConsent'), msg: document.getElementById('aiBrainMsg').textContent, active: KongCareCore.getController('ara-ai').getAiBrainState().active})")
-        checks.check("v36-ai-brain", "동의 거절 → 꺼짐 유지·동의 저장 없음·로컬 아라만 쓴다는 안내", (not ai2["checked"]) and ai2["consent"] is None and "괜찮아요" in ai2["msg"] and (not ai2["active"]), str(ai2))
-        pai.click("#aiBrainToggle"); pai.wait_for_timeout(220)
-        pai.click("#aiBrainConsentAllow"); pai.wait_for_timeout(280)
-        ai3 = pai.evaluate("({checked: document.getElementById('aiBrainToggle').checked, cfg: JSON.parse(localStorage.getItem('kc.aiBrain')||'null'), consent: JSON.parse(localStorage.getItem('kc.aiBrainConsent')||'null'), msg: document.getElementById('aiBrainMsg').textContent, active: KongCareCore.getController('ara-ai').getAiBrainState().active})")
-        checks.check("v36-ai-brain", "동의 허락 → 무료 AI 켜짐 저장(enabled·url·동의) + 컨트롤러 활성", ai3["checked"] and ai3["cfg"] and ai3["cfg"]["enabled"] and ai3["cfg"]["url"] == aib_url and ai3["consent"] and ai3["consent"]["granted"] is True and ai3["active"] and "켰어요" in ai3["msg"], str(ai3))
+        ai1 = pai.evaluate("({checked: document.getElementById('aiBrainToggle').checked, cfg: JSON.parse(localStorage.getItem('kc.aiBrain')||'null'), status: document.getElementById('aiBrainStatus').textContent, msg: document.getElementById('aiBrainMsg').textContent, active: KongCareCore.getController('ara-ai').getAiBrainState().active, sheetOpen: document.getElementById('sheetBack').getAttribute('data-open') === '1'})")
+        checks.check("v36-ai-brain", "v3.6.2 자동 연결 끄기 — 차단 창 없이 바로 꺼짐 저장(enabled=false)·컨트롤러 비활성·'꺼짐' 표시", (not ai1["checked"]) and ai1["cfg"] and ai1["cfg"]["enabled"] is False and "꺼짐" in ai1["status"] and "껐어요" in ai1["msg"] and (not ai1["active"]) and (not ai1["sheetOpen"]), str(ai1))
+        pai.fill("#setAiBrainUrl", aib_url)
+        pai.click("#aiBrainToggle"); pai.wait_for_timeout(300)
+        ai2 = pai.evaluate("({checked: document.getElementById('aiBrainToggle').checked, cfg: JSON.parse(localStorage.getItem('kc.aiBrain')||'null'), status: document.getElementById('aiBrainStatus').textContent, msg: document.getElementById('aiBrainMsg').textContent, active: KongCareCore.getController('ara-ai').getAiBrainState().active, sheetOpen: document.getElementById('sheetBack').getAttribute('data-open') === '1'})")
+        checks.check("v36-ai-brain", "v3.6.2 다시 켜기 — 주소를 바꿔도 차단 창 없이 바로 켜짐(enabled=true·url 저장)·컨트롤러 활성", ai2["checked"] and ai2["cfg"] and ai2["cfg"]["enabled"] is True and ai2["cfg"]["url"] == aib_url and "자동 연결됨" in ai2["status"] and "켰어요" in ai2["msg"] and ai2["active"] and (not ai2["sheetOpen"]), str(ai2))
         pai.click("#aiBrainTestBtn"); pai.wait_for_timeout(650)
         ai4 = pai.evaluate("({msg: document.getElementById('aiBrainMsg').textContent})")
-        checks.check("v36-ai-brain", "[연결 테스트] → /health 응답 확인(연결됐어요·무료 제공자 3종·v3.6.1)", "연결됐어요" in ai4["msg"] and "gemini" in ai4["msg"] and "nvidia" in ai4["msg"] and "3.6.1" in ai4["msg"], str(ai4))
+        checks.check("v36-ai-brain", "[연결 테스트] → /health 응답 확인(연결됐어요·무료 제공자 3종·v3.6.2)", "연결됐어요" in ai4["msg"] and "gemini" in ai4["msg"] and "nvidia" in ai4["msg"] and "3.6.2" in ai4["msg"], str(ai4))
         pai.evaluate("document.getElementById('setAiBrain').scrollIntoView({block:'start'}); window.scrollBy(0,-70);"); pai.wait_for_timeout(220)
         shot360(pai, "v360-ai-brain-settings.png")
 
@@ -5241,7 +5268,7 @@ def run_browser(checks, port, info, rules, knowledge):
         asrv.shutdown()
 
         # 7) 전화 통화 UI (말하기 창 #voiceFull 하단) — 동그란 전화/말하기 버튼 + 동그란 ✕
-        ctx_vc = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR")
+        ctx_vc = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR")
         ctx_vc.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true}));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
         ctx_vc.add_init_script(V331_SPEECH_INIT)
         ctx_vc.add_init_script(V34_MO_INIT)
@@ -5405,14 +5432,14 @@ def main():
                   and ".vf-critter{ width:clamp(132px, 40vw, 168px);" in _css
                   and 'id="vfEq"' not in _h and 'id="vfResult"' not in _h and 'id="vfHeard"' not in _h),
                  "v3.6.1 말하기 CSS 확인")
-    checks.check("v361-call-ui", "버전·캐시 3.6.1 통일 — version.json·sw.js·manifest·index·app·ara·ai-brain·worker",
-                 (_ver.get("appVersion") == "3.6.1" and _ver.get("swVersion") == "kongcare-v3.6.1"
-                  and "const VERSION = '3.6.1'" in _sw and "const CACHE = 'kongcare-v3.6.1'" in _sw
-                  and (_man.get("core") or {}).get("version") == "3.6.1"
-                  and 'data-version="3.6.1"' in _h and "var APP_VERSION = '3.6.1'" in _app
-                  and "var VERSION = '3.6.1'" in _ara and "var VERSION = '3.6.1'" in _aib
-                  and "const WORKER_VERSION = '3.6.1'" in _wrk),
-                 "3.6.1 버전 통일 확인")
+    checks.check("v361-call-ui", "버전·캐시 3.6.2 통일 — version.json·sw.js·manifest·index·app·ara·ai-brain·worker",
+                 (_ver.get("appVersion") == "3.6.2" and _ver.get("swVersion") == "kongcare-v3.6.2"
+                  and "const VERSION = '3.6.2'" in _sw and "const CACHE = 'kongcare-v3.6.2'" in _sw
+                  and (_man.get("core") or {}).get("version") == "3.6.2"
+                  and 'data-version="3.6.2"' in _h and "var APP_VERSION = '3.6.2'" in _app
+                  and "var VERSION = '3.6.2'" in _ara and "var VERSION = '3.6.2'" in _aib
+                  and "const WORKER_VERSION = '3.6.2'" in _wrk),
+                 "3.6.2 버전 통일 확인")
 
     srv, port = start_server()
     base_url = f"http://127.0.0.1:{port}/"
@@ -5420,6 +5447,7 @@ def main():
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.add_init_script("try{localStorage.setItem('kc.aiBrain', JSON.stringify({enabled:false,url:'',token:''}))}catch(e){}")
             page.goto(base_url, wait_until="networkidle")
             page.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
 

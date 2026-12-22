@@ -1,4 +1,4 @@
-/* 콩케어 플러스 v3.6.1 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
+/* 콩케어 플러스 v3.6.2 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
  * - 의존성 없는 Vanilla JS. 모든 텍스트는 textContent 로만 그립니다.
  * - 자가계산기 입력값은 저장하지 않습니다.
  * - v3.4.0: [피클 비서에게 바로 부탁하기] 원터치 연동(문구 복사 → pickle:// → 1.2초 뒤 안내 시트),
@@ -12,7 +12,7 @@
   var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
   var FAMILY_URL = INSTALL_URL + '&role=family';
   var VERSION_URL = 'version.json';
-  var APP_VERSION = '3.6.1';
+  var APP_VERSION = '3.6.2';
   /* v3.3.1: 3.3.0에서 이미 본 3줄 고지는 패치 업로드 때 다시 띄우지 않습니다 */
   var NOTICE_VERSION = '3.3.0';
   var CHROME_INTENT_URL = 'intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end';
@@ -3271,23 +3271,28 @@
     });
   }
 
-  /* ===== v3.6: 아라 무료 AI 대화 두뇌 (선택 · 기본 OFF · 외부 전송 동의 게이트 · PII 마스킹) =====
-     - 켜지 않으면 지금처럼 로컬 아라만 씁니다(외부 전송 0).
-     - 처음 켤 때는 반드시 '무료 AI로 질문을 보내도 될까요?' 동의 창을 거칩니다.
+  /* ===== v3.6.2: 아라 무료 AI 대화 두뇌 (기본 내장·자동 연결·언제든 끄기 · PII 마스킹) =====
+     - 저장된 설정이 없으면 기본 Worker 주소(https://kongcare-ai.a45871730.workers.dev)로 자동 연결(enabled=true)됩니다.
+       어르신이 주소를 붙여 넣거나 동의 창을 넘길 필요 없이 첫 설치부터 무료 AI가 일상 대화를 받아쳐요.
+     - 내 설정에서 체크를 풀면 enabled=false 로 저장되어 휴대폰 안의 로컬 아라만 씁니다.
      - 보내기 전에 이름·전화번호·주소·주민번호를 [이름]·[전화번호]·[주소]·[주민번호]로 가린
-       ≤1KB 패킷(질문 + 최근 대화 3턴)만 내가 적은 주소로 보냅니다. */
+       ≤1KB 패킷(질문 + 최근 대화 3턴)만 무료 AI 주소로 보내며, 내 설정에서 언제든 끌 수 있어요. */
+  var AI_BRAIN_DEFAULT_URL = 'https://kongcare-ai.a45871730.workers.dev';
   function readAiBrainConfig() {
     try {
       var o = JSON.parse(store(LS.aiBrain) || 'null');
-      if (o && typeof o === 'object') return { enabled: !!o.enabled, url: String(o.url || ''), token: String(o.token || '') };
+      if (o && typeof o === 'object') {
+        return {
+          enabled: o.enabled !== false,
+          url: String(o.url || '').trim() || AI_BRAIN_DEFAULT_URL,
+          token: String(o.token || '')
+        };
+      }
     } catch (e) { /* ignore */ }
-    return { enabled: false, url: '', token: '' };
+    return { enabled: true, url: AI_BRAIN_DEFAULT_URL, token: '' };
   }
   function saveAiBrainConfig(cfg) {
-    store(LS.aiBrain, JSON.stringify({ enabled: !!cfg.enabled, url: String(cfg.url || ''), token: String(cfg.token || '') }));
-  }
-  function hasAiBrainConsent() {
-    try { var o = JSON.parse(store(LS.aiBrainConsent) || 'null'); return !!(o && o.granted === true); } catch (e) { return false; }
+    store(LS.aiBrain, JSON.stringify({ enabled: cfg.enabled !== false, url: String(cfg.url || '') || AI_BRAIN_DEFAULT_URL, token: String(cfg.token || '') }));
   }
   function normalizeAiBrainUrl(raw) {
     var u = String(raw || '').trim();
@@ -3308,96 +3313,62 @@
   }
   function renderAiBrainSettings() {
     var cfg = readAiBrainConfig();
+    var on = cfg.enabled !== false;
     var tg = $('#aiBrainToggle'), url = $('#setAiBrainUrl'), tok = $('#setAiBrainToken'), warn = $('#aiBrainWarn'), msg = $('#aiBrainMsg');
-    if (tg) tg.checked = !!cfg.enabled;
-    if (url && document.activeElement !== url && !url.value) url.value = cfg.url || '';
+    if (tg) tg.checked = on;
+    if (url && document.activeElement !== url && !url.value) url.value = cfg.url || AI_BRAIN_DEFAULT_URL;
     if (tok && document.activeElement !== tok && !tok.value) tok.value = cfg.token || '';
-    var u = normalizeAiBrainUrl((url && url.value) || cfg.url || '');
+    var st = $('#aiBrainStatus'), desc = $('#aiBrainAutoDesc');
+    if (st) st.textContent = on ? '자동 연결됨 (변경·끄기 가능)' : '꺼짐 (켜려면 체크)';
+    if (desc) desc.textContent = on ? ' — 따로 설정하지 않아도 무료 AI가 일상 대화를 더 자연스럽게 받아쳐요.' : ' — 휴대폰 안의 로컬 아라만 써요.';
+    var u = normalizeAiBrainUrl((url && url.value) || cfg.url || AI_BRAIN_DEFAULT_URL);
     if (warn) {
       if (u && isMixedContentBlocked(u)) {
         warn.hidden = false;
         warn.textContent = 'HTTPS 화면에서는 http:// 주소를 브라우저가 막아요(혼합 콘텐츠). https:// Worker 주소를 넣어 주세요. http://localhost는 이 기기에서만 열려요.';
       } else { warn.hidden = true; warn.textContent = ''; }
     }
-    if (msg && !msg.textContent) msg.textContent = cfg.enabled ? '무료 AI 두뇌 켜짐 — 일상 대화가 더 자연스러워져요' : '기본 꺼짐 — 휴대폰 안의 로컬 아라만 써요';
+    if (msg && !msg.textContent) msg.textContent = on ? '무료 AI 두뇌가 켜져 있어요 — 끄려면 위 체크를 풀어 주세요' : '휴대폰 안의 로컬 아라만 써요';
     renderShadowQueueInfo();
   }
   function applyAiBrainConfig(patch) {
     var cfg = readAiBrainConfig();
     if (patch) for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) cfg[k] = patch[k];
     saveAiBrainConfig(cfg);
-    if (window.KongCareCore && typeof KongCareCore.emit === 'function') KongCareCore.emit('aiBrain:changed', { enabled: !!cfg.enabled });
+    if (window.KongCareCore && typeof KongCareCore.emit === 'function') KongCareCore.emit('aiBrain:changed', { enabled: cfg.enabled !== false });
     return cfg;
-  }
-  function aiBrainConsentSheet() {
-    var nodes = [
-      el('p', { class: 'small', text: '무료 AI 대화 두뇌를 켜면 질문(최대 512자)과 최근 대화 3턴이 내가 적은 무료 AI 주소(Cloudflare Worker 또는 집 PC)로만 전송돼요. 이름·전화번호·주소·주민번호는 보내기 전에 [이름]·[전화번호]·[주소]·[주민번호]로 가려요.' }),
-      el('p', { class: 'small', text: '켜지 않거나 2.5초 안에 답이 없으면 지금처럼 휴대폰 안의 로컬 아라가 바로 이어 대답해요. 진단·처방·투석량 조절 질문은 보내지 않습니다.' }),
-      el('div', { class: 'btn-row' }, [
-        el('button', { type: 'button', class: 'btn', id: 'aiBrainConsentAllow' }, ['네, 무료 AI로 보낼게요']),
-        el('button', { type: 'button', class: 'btn ghost', id: 'aiBrainConsentDeny' }, ['아니요, 휴대폰 안 아라만 쓸게요'])
-      ])
-    ];
-    openSheet('무료 AI로 질문을 보내도 될까요?', nodes, 'ai-brain-consent');
-    var allow = $('#aiBrainConsentAllow'), deny = $('#aiBrainConsentDeny');
-    if (allow) allow.addEventListener('click', function () {
-      store(LS.aiBrainConsent, JSON.stringify({ granted: true, at: new Date().toISOString() }));
-      var url = normalizeAiBrainUrl((($('#setAiBrainUrl') || {}).value) || '');
-      applyAiBrainConfig({ enabled: true, url: url, token: ((($('#setAiBrainToken') || {}).value) || '').trim() });
-      closeSheet();
-      var tg = $('#aiBrainToggle'); if (tg) tg.checked = true;
-      setAiBrainMsg('무료 AI 두뇌를 켰어요 — 주소를 확인하고 [연결 테스트]를 눌러 보세요');
-      renderAiBrainSettings();
-      toast('무료 AI 대화 두뇌를 켰어요');
-    });
-    if (deny) deny.addEventListener('click', function () {
-      closeSheet();
-      var tg = $('#aiBrainToggle'); if (tg) tg.checked = false;
-      setAiBrainMsg('괜찮아요 — 이 휴대폰 안의 로컬 아라만 써요');
-      renderAiBrainSettings();
-    });
   }
   function onAiBrainToggle() {
     var tg = $('#aiBrainToggle');
     if (!tg) return;
-    var url = normalizeAiBrainUrl((($('#setAiBrainUrl') || {}).value) || '');
+    var url = normalizeAiBrainUrl((($('#setAiBrainUrl') || {}).value) || '') || readAiBrainConfig().url || AI_BRAIN_DEFAULT_URL;
     var tok = ((($('#setAiBrainToken') || {}).value) || '').trim();
     if (tg.checked) {
-      if (!hasAiBrainConsent()) { tg.checked = false; aiBrainConsentSheet(); return; }
-      if (!url) { tg.checked = false; setAiBrainMsg('무료 AI 브릿지 주소를 먼저 적어 주세요'); return; }
       applyAiBrainConfig({ enabled: true, url: url, token: tok });
       renderAiBrainSettings();
-      setAiBrainMsg('무료 AI 두뇌를 켰어요 — [연결 테스트]로 확인해 보세요');
+      setAiBrainMsg('무료 AI 두뇌를 켰어요 — 일상 대화가 더 자연스러워져요');
       toast('무료 AI 대화 두뇌를 켰어요');
     } else {
-      applyAiBrainConfig({ enabled: false });
+      applyAiBrainConfig({ enabled: false, url: url, token: tok });
       renderAiBrainSettings();
       setAiBrainMsg('무료 AI 두뇌를 껐어요 — 휴대폰 안의 로컬 아라만 써요');
       toast('무료 AI 두뇌를 껐어요');
     }
   }
   function onAiBrainSave() {
-    var url = normalizeAiBrainUrl((($('#setAiBrainUrl') || {}).value) || '');
+    var url = normalizeAiBrainUrl((($('#setAiBrainUrl') || {}).value) || '') || AI_BRAIN_DEFAULT_URL;
     var tok = ((($('#setAiBrainToken') || {}).value) || '').trim();
     var tg = $('#aiBrainToggle');
-    var wantOn = tg ? !!tg.checked : false;
-    if (!url) { setAiBrainMsg('무료 AI 브릿지 주소를 적어 주세요(예: https://kongcare-ai.내하위도메인.workers.dev)'); return; }
-    if (!/^https?:\/\//i.test(url)) { setAiBrainMsg('주소는 http:// 또는 https://로 시작해야 해요'); return; }
-    if (wantOn && !hasAiBrainConsent()) {
-      saveAiBrainConfig({ enabled: false, url: url, token: tok });
-      renderAiBrainSettings();
-      aiBrainConsentSheet();
-      return;
-    }
+    var wantOn = tg ? !!tg.checked : true;
     applyAiBrainConfig({ enabled: wantOn, url: url, token: tok });
     renderAiBrainSettings();
     setAiBrainMsg('무료 AI 설정을 저장했어요' + (isMixedContentBlocked(url) ? ' — HTTPS 화면에서는 이 http 주소가 막혀요' : ''));
     toast('무료 AI 설정을 저장했어요');
   }
   function onAiBrainTest() {
-    var url = normalizeAiBrainUrl((($('#setAiBrainUrl') || {}).value) || readAiBrainConfig().url || '');
+    var url = normalizeAiBrainUrl((($('#setAiBrainUrl') || {}).value) || '') || readAiBrainConfig().url || AI_BRAIN_DEFAULT_URL;
     var tok = ((($('#setAiBrainToken') || {}).value) || '').trim();
-    if (!url) { setAiBrainMsg('무료 AI 브릿지 주소를 먼저 적어 주세요'); return; }
+    if (!url) { setAiBrainMsg('무료 AI 연결 주소를 먼저 정해 주세요'); return; }
     if (isMixedContentBlocked(url)) { setAiBrainMsg('HTTPS 화면에서는 http:// 주소가 막혀요. https:// Worker 주소를 넣어 주세요.'); return; }
     setAiBrainMsg('연결을 확인하고 있어요…');
     var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
@@ -3494,7 +3465,7 @@
       { h: '2. 돈·복지는 이렇게 확인해요', p: ['의료비·생활비·연금 안내는 2026~2027년 공개 기준에 따른 참고용 모의 계산이에요. 최종 확정은 복지로와 주민센터(129)에서 함께 확인해 주세요. 기준일: ' + checked] },
       { h: '3. 체중·복약 기록은 이렇게 봐요', p: ['투석 전·후 체중과 복약·생활 기록은 직접 적는 본인 기록이에요. 추이만 보여 주고 판정·경고는 하지 않아요. 몸이 평소와 다르면 병원 선생님과 함께 확인해 주세요.'] },
       { h: '4. 불편한 점 말하기·Beta 안내', p: ['콩케어는 지금 무료 Beta(시험) 버전이에요. 불편한 점은 내 설정 > 불편한 점 말하기에서 남겨 주시면 더 좋게 고칠게요.'] },
-      { h: '5. 개인정보', p: ['내 정보·기록은 휴대폰 안에만 저장돼요(서버 전송 0). 음성 인식·읽어주기는 휴대폰 기본 음성 기능을 이용해요. 회원가입·로그인이 없고 이름·주민등록번호를 수집하지 않아요.'] },
+      { h: '5. 개인정보', p: ['내 정보·기록은 휴대폰 안에만 저장돼요(서버 전송 0). 다만 무료 AI 대화 두뇌(기본 켜짐·끄기 가능)가 일상 대화만 이름·전화번호·주소를 가려서 보내요. 음성 인식·읽어주기는 휴대폰 기본 음성 기능을 이용해요. 회원가입·로그인이 없고 이름·주민등록번호를 수집하지 않아요.'] },
       { h: '6. 출처와 확인한 날', p: ['지원 정보와 기준표는 공공기관 공개 자료를 정리했어요. 출처 목록은 내 설정 > 자세한 설정 > 기준표·공식 출처에서 볼 수 있어요.'] }
     ];
     var nodes = [];

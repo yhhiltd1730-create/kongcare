@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 
-<body data-version="3.6.1">
+<body data-version="3.6.2">
 
 <!-- ===== SVG 아이콘 스프라이트 (이모지 대신 일관된 아이콘) ===== -->
 <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -561,17 +561,18 @@
         <p class="set-msg" id="bridgeMsg" role="status" aria-live="polite"></p>
       </div>
 
-      <!-- v3.6: 아라 무료 AI 대화 두뇌 (선택 · 기본 OFF · 외부 전송 동의 게이트 · PII 마스킹) -->
+      <!-- v3.6.2: 아라 무료 AI 대화 두뇌 (기본 내장·자동 연결·언제든 끄기) -->
       <div class="bridge-box ai-brain-box" id="setAiBrain">
-        <h3><svg class="ico ico-sm" aria-hidden="true"><use href="#i-spark"/></svg> 아라 무료 AI 대화 두뇌 (선택)</h3>
-        <p class="small">무료로 돌아가는 AI 대화 두뇌(Gemini·NVIDIA·Mistral 무료 한도)로 일상 수다와 흐린 말을 더 자연스럽게 받아쳐요. 켜지 않으면 지금처럼 <b>휴대폰 안의 로컬 아라</b>만 써요. 켜면 질문(최대 512자)과 최근 대화 3턴이 <b>내가 적은 주소로만</b> 보내지고, 이름·전화번호·주소·주민번호는 보내기 전에 <b>[이름]·[전화번호]·[주소]·[주민번호]</b>로 가려요. 느리거나 꺼져 있으면 바로 로컬 아라가 이어 대답해요.</p>
+        <h3><svg class="ico ico-sm" aria-hidden="true"><use href="#i-spark"/></svg> 아라 무료 AI 대화 두뇌</h3>
+        <p class="small ai-brain-auto"><strong id="aiBrainStatus">자동 연결됨 (변경·끄기 가능)</strong><span id="aiBrainAutoDesc"> — 따로 설정하지 않아도 무료 AI가 일상 대화를 더 자연스럽게 받아쳐요.</span></p>
+        <p class="small ai-brain-privacy" id="aiBrainPrivacyNote">개인정보(이름·전화번호·주소)는 자동으로 가려서 보내며, 언제든 끌 수 있어요.</p>
         <label class="check-line" for="aiBrainToggle">
-          <input type="checkbox" id="aiBrainToggle">
-          <span>아라 무료 AI 대화 두뇌 켜기 (기본 꺼짐)</span>
+          <input type="checkbox" id="aiBrainToggle" checked>
+          <span>아라 무료 AI 대화 두뇌 켜기 (끄려면 체크를 풀어요)</span>
         </label>
         <div class="field-grid stack">
-          <div class="field"><label for="setAiBrainUrl">무료 AI 브릿지 주소 (Cloudflare Worker 또는 집 PC)</label><input id="setAiBrainUrl" class="text-input" type="url" maxlength="200" placeholder="https://kongcare-ai.내하위도메인.workers.dev" autocomplete="off" spellcheck="false"></div>
-          <div class="field"><label for="setAiBrainToken">브리지 토큰 (선택)</label><input id="setAiBrainToken" class="text-input" type="password" maxlength="200" placeholder="브리지에 토큰을 걸었다면 적어 주세요" autocomplete="off"></div>
+          <div class="field"><label for="setAiBrainUrl">무료 AI 연결 주소 (보통은 그대로 두세요)</label><input id="setAiBrainUrl" class="text-input" type="url" maxlength="200" value="https://kongcare-ai.a45871730.workers.dev" placeholder="https://kongcare-ai.a45871730.workers.dev" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label for="setAiBrainToken">브리지 토큰 (선택 — 보통 비워 두세요)</label><input id="setAiBrainToken" class="text-input" type="password" maxlength="200" placeholder="토큰을 걸었다면 적어 주세요" autocomplete="off"></div>
         </div>
         <p class="bridge-warn" id="aiBrainWarn" role="status" aria-live="polite" hidden></p>
         <div class="btn-row">
@@ -673,9 +674,9 @@
 
     <div class="panel">
       <h2><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> 아라와 계산기는 어떻게 동작하나요?</h2>
-      <p><b>아라(ARA-01)</b>는 <b>신장·투석 환자 전용 AI 에이전트</b>로, 이 앱 안에 들어 있는 규칙과 복지 사전지식으로만 답해요. 질문과 기록을 외부 AI 서버로 보내지 않아요. <b>내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용</b>이에요. 앱에 없는 내용은 지어내지 않고 129·주민센터·의료진을 안내해요.</p>
+      <p><b>아라(ARA-01)</b>는 <b>신장·투석 환자 전용 AI 에이전트</b>로, 이 앱 안에 들어 있는 규칙과 복지 사전지식으로 답해요. 일상 수다는 무료 AI 대화 두뇌(기본 켜짐·끄기 가능)가 이름·전화번호·주소를 가려서 도와요. <b>내 정보·기록은 휴대폰 안에만 저장(서버 전송 0) / 음성 인식·읽어주기는 휴대폰 기본 음성 기능 이용</b>이에요. 앱에 없는 내용은 지어내지 않고 129·주민센터·의료진을 안내해요.</p>
       <p><b>내가 받을 수 있는 지원금 찾기</b>도 기기 안에서만 계산하고, 입력한 소득·재산을 저장하거나 전송하지 않아요.</p>
-      <p class="small">앞으로 무료 AI를 선택적으로 붙이는 방법을 검토한다면: ① 기기 내 소형 모델(WebLLM)은 폰 성능·수백 MB 저장공간이 필요하고, ② 외부 무료 API는 질문이 밖으로 나가므로 개인정보를 넣지 않을 때만 동의 후 사용해야 해요. 현재 버전은 ①·② 모두 꺼 둔 로컬 전용입니다.</p>
+      <p class="small">무료 AI 대화 두뇌는 외부 무료 API(Cloudflare Worker 경유 Gemini·NVIDIA·Mistral 무료 한도)를 씁니다. 이름·전화번호·주소·주민번호를 보내기 전에 가리고 ≤1KB만 보내며, 내 설정에서 언제든 끌 수 있어요. 끄면 휴대폰 안의 로컬 아라만 씁니다.</p>
     </div>
 
     <div class="panel">

@@ -1,4 +1,4 @@
-/* 콩케어 v3.6.1 — 아라(ARA-01) 로컬 복지 도우미 엔진 + 대화 흐름 엔진
+/* 콩케어 v3.6.2 — 아라(ARA-01) 로컬 복지 도우미 엔진 + 대화 흐름 엔진
  * - 신장·투석 환자 전용 AI 에이전트 '아라'. 이 기기 안의 규칙 + 사전지식(data/ara_knowledge.json + data/info.json)으로만 대답합니다.
  * - 외부 LLM·서버 호출 없음. 모르는 것은 지어내지 않고 목록/129를 안내합니다.
  * - 의료 진단·처방·약/수치/물 양 안내는 하지 않습니다(가드레일).
@@ -30,7 +30,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '3.6.1';
+  var VERSION = '3.6.2';
   var DAY_MS = 86400000;
 
   function compact(s) {
