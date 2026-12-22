@@ -2245,6 +2245,44 @@ async (args) => {
     if (blk.replace('function showVfEmergency(', 'function showVfEmergencyOff(').indexOf('function showVfEmergency(') >= 0) return 'mutant anchor not applied';
     return true;
   });
+
+  await TAsync('emergency-119-regex 보강 — 숨이 너무 차요·많이 차서 힘들어요·가빠요·막혀요·가슴이 아파요는 119, 숨이 안 차요·숨이 못 쉴 정돈 아니에요는 아님 (ara·ai-brain·block 3곳)', async () => {
+    const pos = ['숨이 너무 차요', '숨이 많이 차서 힘들어요', '숨이 가빠요', '숨이 막혀요', '가슴이 아파요'];
+    const neg = ['숨이 안 차요', '숨이 못 쉴 정돈 아니에요', '오늘 날씨 어때요'];
+    for (const q of pos) {
+      ok(KongCareAra.isEmergencyText(q) === true, 'ara + ' + q);
+      ok(window.KongCareAiBrain.isEmergencyText(q) === true, 'ai-brain + ' + q);
+    }
+    for (const q of neg) {
+      ok(KongCareAra.isEmergencyText(q) === false, 'ara neg ' + q);
+      ok(window.KongCareAiBrain.isEmergencyText(q) === false, 'ai-brain neg ' + q);
+    }
+    const k2 = JSON.parse(JSON.stringify(knowledge));
+    k2.guardrails.emergency.keywords = [];
+    const e2 = KongCareAra.createEngine(k2, info, { today: '2026-12-22T11:00:00+09:00' });
+    for (const q of pos) {
+      const r = e2.ask(q, {});
+      eq(r.intent, 'emergency', 'regex-only ' + q);
+      eq(r.emergency, true, 'regex-only ' + q);
+      ok((r.chips || []).some(c => c && String(c.tel) === '119'), '119 chip ' + q);
+    }
+    for (const q of neg) {
+      const r = e2.ask(q, {});
+      ok(r.intent !== 'emergency', 'neg must not be emergency: ' + q + ' -> ' + r.intent);
+    }
+    const san = window.KongCareAiBrain.sanitizeReply('숨이 너무 차면 바로 전화하세요.');
+    eq(san.guard, 'emergency');
+    has(san.text, '119');
+    const sanNeg = window.KongCareAiBrain.sanitizeReply('숨이 안 차요? 오늘은 편안히 쉬세요.');
+    ok(sanNeg.guard !== 'emergency', 'sanitizeReply negative leaked: ' + sanNeg.guard);
+    const blkSrc = await (await fetch('blocks/ara-ai/block.js')).text();
+    const m = blkSrc.match(/var EMERGENCY_REDFLAG_RE = \/(.+)\/;/);
+    if (!m) return 'block.js EMERGENCY_REDFLAG_RE literal missing';
+    const brx = new RegExp(m[1]);
+    for (const q of pos) ok(brx.test(q) === true, 'block + ' + q);
+    for (const q of neg) ok(brx.test(q) === false, 'block neg ' + q);
+    return true;
+  });
   return out;
 }
 """
@@ -3282,6 +3320,19 @@ def run_browser(checks, port, info, rules, knowledge):
         prof = json.loads(pv.evaluate("localStorage.getItem('kc.dialysisProfile')") or "{}")
         checks.check("v32-ui", "투석 패턴 저장: 집 주소·화/목/토·09:00·4시간 → kc.dialysisProfile(기기 저장)", prof.get("homeText") == "여수시 쌍봉동 ○○아파트" and sorted(prof.get("days", [])) == ["SAT", "THU", "TUE"] and prof.get("startTime") == "09:00" and prof.get("durationMin") == 240 and prof.get("registrantName") == "테스트", str(prof)[:200])
 
+        # 실제 시각이 투석일(화·목·토) 13:00 이후면 저장 직후 '투석 끝' 선제 팝업이 자동으로 떠서 다음 클릭을 가로챕니다(시계 의존).
+        # 시험은 아래에서 showDuePrompt를 직접 호출해 검증하므로, 지금 뜬 자동 팝업만 '오늘 이미 안내함'으로 정리하고 닫습니다.
+        pv.evaluate("""(() => {
+          const c = KongCareCore.getController('dialysis-taxi');
+          const due = c.checkDuePrompt(new Date());
+          if (due && due.due) {
+            c.markPrompted();
+            const sb = document.getElementById('sheetBack');
+            if (sb && sb.getAttribute('data-open') === '1') { const x = document.getElementById('sheetClose'); if (x) x.click(); }
+          }
+        })()""")
+        pv.wait_for_timeout(120)
+
         # ---- 위치 동의 1탭: 집·병원 좌표 저장 ----
         pv.click("#diaProfileToggle"); pv.wait_for_timeout(120)
         pv.evaluate("window.__geo = { lat: 34.7422, lng: 127.6464, mode: 'ok' };")
@@ -3784,7 +3835,7 @@ def run_browser(checks, port, info, rules, knowledge):
         # ---- 오늘 한 장 카드 (킬러 2) ----
         td0 = pw.inner_text("#todayCard")
         checks.check("v33-today", "🏠 오늘 최상단 오늘 한 장 카드 — 아라 인사·날짜·투석일 미설정 안내·오늘 할 일 3줄 (앱바 브랜딩은 1곳만)", "아라가 오늘을 챙겨 드려요" in td0 and "신장·투석 환자 전용 AI 에이전트 '아라'" not in td0 and "신장·투석 환자 전용 AI 에이전트 '아라'" in pw.inner_text(".brand-text small") and pw.locator("#todayTodo input[type=checkbox]").count() == 3 and "투석 요일" in td0 and "2026." in td0, td0.replace("\n", " | ")[:140])
-        tinfo = pw.evaluate("""(()=>{const W=['SUN','MON','TUE','WED','THU','FRI','SAT']; const d=new Date(); const p=function(n){return (n<10?'0':'')+n;}; const iso=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); const nx=new Date(d.getTime()+2*86400000); const niso=nx.getFullYear()+'-'+p(nx.getMonth()+1)+'-'+p(nx.getDate()); const nw=['일','월','화','수','목','금','토']; let dn=null; for (let i=1;i<=7;i++){ if(['TUE','THU','SAT'].indexOf(W[(d.getDay()+i)%7])>=0){ dn=i; dk=nw[(d.getDay()+i)%7]; break; } } const todayDia=['TUE','THU','SAT'].indexOf(W[d.getDay()])>=0; localStorage.setItem('kc.dialysisProfile', JSON.stringify({homeText:'여수시 쌍봉동 ○○아파트', hospitalText:'여수한국병원', days:['TUE','THU','SAT'], startTime:'09:00', durationMin:240})); localStorage.setItem('kc.transplantSchedule', JSON.stringify([{id:'tp-1', place:'전남대학교병원', date:niso, time:'09:30', kind:'정기검사'}])); return {todayDia: todayDia, dn: dn, dk: dk, iso: iso}; })()""")
+        tinfo = pw.evaluate("""(()=>{const W=['SUN','MON','TUE','WED','THU','FRI','SAT']; const d=new Date(); const p=function(n){return (n<10?'0':'')+n;}; const iso=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); const nx=new Date(d.getTime()+2*86400000); const niso=nx.getFullYear()+'-'+p(nx.getMonth()+1)+'-'+p(nx.getDate()); const nw=['일','월','화','수','목','금','토']; let dn=null; for (let i=1;i<=7;i++){ if(['TUE','THU','SAT'].indexOf(W[(d.getDay()+i)%7])>=0){ dn=i; dk=nw[(d.getDay()+i)%7]; break; } } const todayDia=['TUE','THU','SAT'].indexOf(W[d.getDay()])>=0; localStorage.setItem('kc.dialysisProfile', JSON.stringify({homeText:'여수시 쌍봉동 ○○아파트', hospitalText:'여수한국병원', days:['TUE','THU','SAT'], startTime:'09:00', durationMin:240})); localStorage.setItem('kc.dialysisToday', JSON.stringify({date: iso, startAt:'09:00', endAt:'13:00', startedAt:null, prompted:true, snoozedUntil:null, snoozeCount:0})); localStorage.setItem('kc.transplantSchedule', JSON.stringify([{id:'tp-1', place:'전남대학교병원', date:niso, time:'09:30', kind:'정기검사'}])); return {todayDia: todayDia, dn: dn, dk: dk, iso: iso}; })()""")
         pw.reload(wait_until="networkidle"); pw.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000); pw.wait_for_timeout(400)
         td = pw.evaluate("({headline: document.getElementById('todayHeadline').textContent, sub: document.getElementById('todayDialysis').textContent, tp: document.getElementById('todayTransplant').textContent, acts: Array.from(document.querySelectorAll('.today-acts .today-btn')).map(x=>x.innerText.replace(/\\n/g,' ')), href: document.getElementById('todayCallHosp').getAttribute('href'), emergency: document.getElementById('todayCard').innerText, cardH: Math.round(document.getElementById('todayCard').getBoundingClientRect().height)})")
         exp_head = "오늘은 투석일이에요" if tinfo["todayDia"] else ("투석까지 D-%d (%s요일)" % (tinfo["dn"], tinfo["dk"]))
@@ -5335,6 +5386,19 @@ def main():
                   and 'id="vfEmergencyCall" href="tel:119"' in _h and ".ara-emerg-card{" in _css and ".vf-emerg-call{" in _css
                   and "isEmergencyText" in _aib and "EMERGENCY_RE" in _wrk and _wrk.count("지혈") >= 1),
                  "응급 119 레드플래그 배선 확인")
+    # ---- 응급 119 정규식 보강(4곳 동일) — '숨이 너무 차요'류 부사 간격어·가빠요/막혀요/숨쉬기 힘들어요, 부정('안/못') 제외 ----
+    import re as _re
+    _em_core = (r"숨이?\s*(?:(?!안\s|못\s)[가-힣]{1,5}\s+){0,2}(?:차|참)|숨이?\s*가[파빠프쁘쁩]|숨이?\s*막[혀히]|숨\s*쉬기?가?\s*힘들|"
+                r"가슴\s*(이\s*)?(통증|아[파프])|지혈|출혈|피가?\s*(?:안|못)\s*(?:멈|멎)|쓰러[졌지]|의식이?\s*없|호흡\s*곤란")
+    _em_all4 = all(_em_core in t for t in (_ara, _aib, _blk, _wrk))
+    _em_pos = ["숨이 너무 차요", "숨이 많이 차서 힘들어요", "숨이 가빠요", "숨이 막혀요", "가슴이 아파요", "숨이 차요", "숨참"]
+    _em_neg = ["숨이 안 차요", "숨이 못 쉴 정돈 아니에요", "오늘 날씨 어때요", "안녕하세요"]
+    _wm = _re.search(r"const EMERGENCY_RE = /(.+)/;", _wrk)
+    _wrx = _re.compile(_wm.group(1)) if _wm else None
+    _em_worker_ok = bool(_wrx) and all(_wrx.search(q) for q in _em_pos) and not any(_wrx.search(q) for q in _em_neg)
+    checks.check("emergency-119-regex", "응급 119 정규식 보강 4곳 동일(worker·ara.js·ai-brain.js·block.js) — '숨이 너무 차요'·'많이 차서 힘들어요'·'가빠요'·'막혀요'·'가슴이 아파요' 잡고 '숨이 안 차요'·'숨이 못 쉴 정돈 아니에요'는 안 잡음",
+                 (_em_all4 and _em_worker_ok),
+                 f"all4={_em_all4} worker_ok={_em_worker_ok}")
     checks.check("v361-call-ui", "피클식 보이스콜 CSS — 소프트 세이지 미스트 그라데이션·100dvh·safe-area 하단 패딩·긴 글자함/말하기 이퀄라이저 스타일 0·가운데 큰 캐릭터",
                  ("background:linear-gradient(180deg,#E6F1EE 0%,#E8F0F4 100%)" in _css and "height:100vh; height:100dvh" in _css
                   and "env(safe-area-inset-bottom" in _css and ".vf-result" not in _css and ".vf-eq" not in _css
