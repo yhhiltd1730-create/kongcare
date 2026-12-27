@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 
-<body data-version="3.6.3">
+<body data-version="3.7.0">
 
 <!-- ===== SVG 아이콘 스프라이트 (이모지 대신 일관된 아이콘) ===== -->
 <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -513,6 +513,10 @@
       <button type="button" class="btn ghost set-contrast" id="contrastBtn" aria-pressed="false" aria-label="고대비 화면 켜기">
         <svg class="ico ico-sm" aria-hidden="true"><use href="#i-contrast"/></svg> 고대비 화면 켜기
       </button>
+      <label class="set-toggle holo-toggle" for="setHoloMotion">
+        <input type="checkbox" id="setHoloMotion" checked>
+        <span><b>홀로그램 움직임</b> <small>통화 화면의 빛·반짝임·복귀 연출을 끄거나 켜요</small></span>
+      </label>
     </div>
 
     <!-- 2. 초기 세팅 -->
@@ -903,7 +907,19 @@
 </div>
 
 <!-- ===== 피클식 통화 풀스크린 (어두운 청록 단색 · 중앙 아바타·이름·타이머 · 하단 스피커/종료/음소거) ===== -->
-<div class="call-screen" id="callScreen" data-open="0" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="callName">
+<div class="call-screen" id="callScreen" data-open="0" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="callName" data-voice-state="idle" data-holo-act="none" data-holo-mood="calm">
+  <!-- v3.7 홀로그램 사라 무대: 1막 등장(받침대 빛·링 확산) → 2막 집중(고정 빛줄기만, 반짝임·움직이는 띠·배경음악 0) → 3막 복귀(빛줄기로 빨려 들어가 점이 톡) -->
+  <div class="holo-stage" id="callHolo" data-act="none" aria-hidden="true">
+    <span class="holo-ring holo-ring-1"></span>
+    <span class="holo-ring holo-ring-2"></span>
+    <span class="holo-beam"></span>
+    <span class="holo-pedestal"><span class="holo-pad"></span></span>
+    <span class="holo-dot"></span>
+    <span class="holo-spark holo-spark-1"></span>
+    <span class="holo-spark holo-spark-2"></span>
+    <span class="holo-spark holo-spark-3"></span>
+    <span class="holo-spark holo-spark-4"></span>
+  </div>
   <div class="call-top">
     <button type="button" class="call-round" id="callMin" aria-label="통화 화면 접기 (통화는 계속 이어져요)">
       <svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>

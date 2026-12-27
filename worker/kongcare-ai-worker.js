@@ -1,64 +1,61 @@
-/* 콩케어 플러스 v3.6.3 — 무료 AI 대화 두뇌 브릿지 (Cloudflare Worker 1파일 · 배포 즉시 사용)
+/* 콩케어 플러스 v3.7.0 — 무료 AI 대화 두뇌 브릿지 (Cloudflare Worker 1파일 · 배포 즉시 사용)
  * ---------------------------------------------------------------------------
- * 목적: 폰 안 로컬 규칙(js/ara.js)이 못 받아치는 일상 수다·흐린 말·투석 전후 컨디션을
- *       Gemini / NVIDIA NIM / Mistral 무료 한도로 따뜻한 한국어 1~2문장(≤90자 + 짧은 되묻기)로 받아친다.
- *  - v3.6.1 실측 팁(@kimisag19 2026-12-22 10:00):
- *       · Gemini 모델은 `gemini-flash-lite-latest` — 구버전(2.5-flash-lite·2.0-flash-lite)은 404.
- *       · 추론형 모델은 max_tokens 가 작으면(16 등) 빈 답을 돌려주므로 maxOutputTokens/max_tokens 를 512 로 넉넉히.
- *       · 응급 레드플래그(숨참·숨이 차·가슴 통증·가슴 아파·지혈·출혈·피가 안 멈춰)는 119 안내로 즉시 전환.
+ * 목적: 폰 안 로컬 규칙(js/ara.js)이 못 받아치는 **일상 대화만**(안부·수다·흐린 말·투석 전후 컨디션·여수 생활)을
+ *       Groq 무료 한도로 따뜻한 한국어 1~2문장(≤90자 + 짧은 되묻기)로 받아친다.
  *
- * 안전·비용 원칙:
- *  - 유료 API $0: 무료 티어 키(GEMINI_API_KEY · NVIDIA_API_KEY · MISTRAL_API_KEY)만 사용.
- *  - 개인정보 외부 전송 0: 클라이언트가 이미 가린 질문([이름]·[전화번호]·[주소]·[주민번호])만 받고,
- *    워커에서도 한 번 더 마스킹한다. 받은 내용을 저장·로깅하지 않는다(stateless).
- *  - 의료 가드레일: 진단·처방·약 용량·투석량/시간/횟수 조절·수치 판정은 답하지 않고 병원 안내로 바꾼다.
- *  - 응급 증상은 119 안내. 모르는 사실은 지어내지 않도록 시스템 프롬프트로 제한.
+ * v3.7.0 안전선(뽀리 감사 2026-12-27 수용):
+ *  - 대화 엔진은 Groq 하나만 쓴다 — 약관상 입력을 학습에 쓰지 않는다(비학습). 무료 Gemini 는 입력을 학습에 쓰고
+ *    사람이 볼 수 있어 기본 목록에서 뺐다. PROVIDER_ORDER 기본값은 'groq' 이며, 다른 제공자는 넣지 않는다.
+ *  - 일상 대화만 AI 로 보낸다. 응급(숨참·가슴 통증·지혈 안 되는 출혈 …)은 119 고정 답, 의료·약·투석 조절·수치 판정과
+ *    식단 기준(칼륨·인·나트륨·수분·"먹어도 돼?"·"얼마나 먹어?") 질문은 상류 호출 0으로 검토된 고정 안전 답을 돌려준다.
+ *  - 투석 지표·기억 메모(context.memo)는 폰 밖으로 보내지 않는다. 클라이언트가 보내지 않고, 워커도 받아도 쓰지 않는다.
+ *  - 개인정보 외부 전송 0: 클라이언트가 이미 가린 질문([이름]·[전화번호]·[주소]·[주민번호])만 받고, 워커에서도 한 번 더 마스킹.
+ *    받은 내용을 저장·로깅하지 않는다(stateless).
  *  - 요청 크기 ≤ 1KB(1024바이트, UTF-8) · 질문 512자 · 대화 3턴(6메시지)만 받는다.
  *  - IP당 분당 요청 제한(기본 30회) · BRIDGE_TOKEN 을 설정하면 Authorization: Bearer 토큰 필수.
  *
- * 배포 (무료):
+ * 배포 (무료 · 1월 첫 주 오너 확인 뒤):
  *   npm i -g wrangler
  *   wrangler deploy worker/kongcare-ai-worker.js --name kongcare-ai --compatibility-date 2026-12-01
- *   wrangler secret put GEMINI_API_KEY      (무료: https://aistudio.google.com/apikey)
- *   wrangler secret put NVIDIA_API_KEY      (무료: https://build.nvidia.com — 선택)
- *   wrangler secret put MISTRAL_API_KEY     (무료: https://console.mistral.ai — 선택)
- *   wrangler secret put BRIDGE_TOKEN        (선택: 앱 설정의 '브리지 토큰'과 같은 값)
+ *   wrangler secret put GROQ_API_KEY         (무료: https://console.groq.com/keys)
+ *   wrangler secret put BRIDGE_TOKEN         (선택: 앱 설정의 '브리지 토큰'과 같은 값)
+ *   (선택) GROQ_MODEL 기본 openai/gpt-oss-120b
  * v3.6.2부터 콩케어 앱은 이 Worker 주소(https://kongcare-ai.a45871730.workers.dev)를 기본 내장해
  * 첫 설치부터 자동 연결됩니다. 내 설정 → 아라 무료 AI 대화 두뇌에서 주소를 바꾸거나 끌 수 있어요.
  *
- * v3.6.3 (20턴 실측 수리):
- *  - 제공자별 AbortController 타임아웃 GEMINI_TIMEOUT_MS/NVIDIA_TIMEOUT_MS = 3800ms —
- *    느린 Gemini 는 3.8초에 바로 끊고 무료 NVIDIA 로 즉시 폴백(10~14초 멈춤 0).
- *  - cleanSpacing(): Gemini Flash Lite 가 자주 쪼개는 한국어 띄어쓰기(반 가워요→반가워요,
- *    손 이→손이, 덕 분에→덕분에, 괜찮으신가 요→괜찮으신가요, 드 시고→드시고)를 cleanReply 안에서 정리.
- *  - context.memo(≤120자, 1줄 기억 메모): 어르신이 앞서 말씀한 요일·투석 병원·음식·동행을
- *    마스킹해 시스템 힌트에 함께 넣어 3턴이 지나도 기억한다.
+ * v3.7.0 (초안):
+ *  - 제공자: Groq 단일(비학습). GROQ_TIMEOUT_MS = 3800ms AbortController 하드 데드라인. 실패하면 502 → 앱은 로컬 아라로 이어 답한다.
+ *  - 일상 대화 전용 가드: 응급→119, 의료·약·투석 조절·수치 판정→SAFE_MEDICAL_REPLY, 식단 기준→SAFE_DIET_REPLY (모두 상류 호출 0).
+ *  - contextHint: 기억 메모(context.memo) 제거 — 직전 화제(topic·intent) 힌트만 사용.
+ *  - cleanSpacing() 유지(한국어 띄어쓰기 정리).
  *
  * 프로토콜:
- *   GET  /health -> { ok, name, version, providers:[...], maxChars, masked }
+ *   GET  /health -> { ok, name, version, providers:[...], maxChars, masked, dailyOnly }
  *   POST /chat   <- { text, history:[{role,content}], context:{lastTopic,lastIntent} }
- *                -> { ok:true, reply, provider, model, ms, safety:'ok'|'guard' }
+ *                -> { ok:true, reply, provider, model, ms, safety:'ok'|'guard'|'medical'|'diet'|'emergency' }
  */
 
-const WORKER_VERSION = '3.6.3';
+const WORKER_VERSION = '3.7.0';
 const MAX_BODY_BYTES = 1024;      // 클라이언트와 같은 ≤1KB 마스킹 패킷 계약
 const MAX_TEXT_CHARS = 512;
 const MAX_REPLY_CHARS = 90;          /* v3.6.1: 따뜻한 한국어 1~2문장 ≤90자 */
 const MAX_OUTPUT_TOKENS = 512;       /* v3.6.1: 추론형 모델도 빈 답이 안 나오게 넉넉히 (16 금지) */
-const GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest';
-const DEPRECATED_GEMINI_RE = /^gemini-(2\.5|2\.0)-flash-lite/i;
 const MAX_HISTORY = 6;            // 최근 3턴(user/assistant 3쌍)
 const MAX_HISTORY_CHARS = 160;
 const DEFAULT_RATE_LIMIT = 30;    // IP당 분당 요청 수
-const GEMINI_TIMEOUT_MS = 3800;   /* v3.6.3: 느린 Gemini 는 3.8초에 끊고 무료 NVIDIA 로 즉시 폴백 */
-const NVIDIA_TIMEOUT_MS = 3800;   /* v3.6.3: NVIDIA 무료 폴백 상한 — 클라이언트 8초 데드라인 안에 들어오게 */
-const MISTRAL_TIMEOUT_MS = 3800;  /* v3.6.3: Mistral 도 같은 상한 */
-const MAX_MEMO_CHARS = 120;       /* v3.6.3: 1줄 기억 메모 상한(클라이언트 ≤120자 계약) */
+const GROQ_TIMEOUT_MS = 3800;     /* v3.7.0: Groq 3.8초 AbortController 하드 데드라인 — 클라이언트 8초 안에 들어오게 */
+const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_DEFAULT_MODEL = 'openai/gpt-oss-120b'; /* v3.7.0: Groq 무료 한도 모델(비학습) */
 
 const SAFE_MEDICAL_REPLY = '그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요.';
+const SAFE_DIET_REPLY = '식단 기준은 사람마다 달라요. 담당 의료진이나 영양사에게 확인해 주세요.';
 const SAFE_EMERGENCY_REPLY = '지금 바로 119에 전화하세요. 혼자 계시면 문을 열어 두고 기다려 주세요.';
 
 const FORBIDDEN_RE = /(복용량|용량|투석\s*(량|시간|횟수|주기)|약.{0,6}(늘|줄|끊|바꾸|중단)|투석.{0,6}(늘|줄|바꾸|중단|건너)|진단\s*(해|을|은|이|내)|처방\s*(해|을|은|내)|몇\s*(정|알)\s*(먹|복용)|물.{0,6}(얼마나|몇\s*(리터|잔))|수치.{0,6}(괜찮|위험|정상))/;
+/* v3.7.0 식단 기준 가드 — 칼륨·인·나트륨·수분·단백질 기준/"먹어도 돼?"/"얼마나 먹어?" 류는 AI 로 보내지 않고 고정 안전 답.
+   일상 대화("오늘 된장찌개 먹었어")는 잡지 않도록 '기준·허용·양' 질문 형태만 잡는다. */
+const MEDICINE_RULE_RE = /약.{0,12}(?:먹어도|괜찮|돼\?|되나요|되나\?|빼도|늘려|줄여|끊)/;
+const DIET_RULE_RE = /(?:칼륨|인\s*(?:수치|제한|섭취|많|적|조절)|나트륨|소금\s*(?:얼마|조절|제한)|수분\s*(?:제한|섭취|양|얼마|조절)|단백질\s*(?:얼마|섭취|제한)|먹어도\s*(?:돼|되|괜찮|될까|되나)|마셔도\s*(?:돼|되|괜찮|될까|되나)|얼마나\s*(?:먹|마셔|마실|들어)|몇\s*(?:잔|개|그릇|알|리터|ml|mL)\s*(?:까지|먹|마셔|마실)|식단\s*(?:기준|원칙|추천|짜|표)|(?:바나나|오렌지|토마토|감자|고구마|김치|라면|국물|커피|물).{0,10}(?:먹어도|마셔도|괜찮|되나요|돼요|돼\?))/;
 
 /* ---------- 개인정보 마스킹 (클라이언트와 같은 토큰, 2차 방어) ---------- */
 const NAME_STOP = ['투석','병원','환자','질문','오늘','내일','어제','지금','여기','거기','그것','이것','저것','사람','가족','아내','아들','딸','약국','복지','신청','서류','마감','전화','번호','주소','이름','시간','날짜','요일','점심','저녁','아침','날씨','기분','컨디션','감기','혈압','혈당','약속','일정','확인','안내','설명','답변','문의','상담','도우미','복용','조절','판단','진단','처방','검사','결과','치료','운동','식사','수면','휴식','외출','귀가','출발','도착','변경','예약','접수','지원','혜택','금액','기간','조건','대상','방법','절차','기관','센터','복지관','주민센터','보건소','시청','구청','동사무소','행정복지센터','한국병원','전남대병원','에너지바우처','장애인연금','기초생활','의료급여','주거급여','교육급여','생계급여','문자','통화','소리','목소리','이야기','대화','수다','인사','안부','걱정','걱정거리','기억','생각','마음','하나','부처','선생','어르신','의사','간호','가족','몸','건강','상태','변화','계획','준비','물음','대답','말씀'];
@@ -149,7 +146,7 @@ function systemPrompt() {
     '6) 모르는 사실·복지 제도·금액은 지어내지 않는다. 7) 날씨·주식·정치·연예 등 콩케어 밖 주제는 부드럽게 "그건 제가 도와드리기 어려워요"라고 말한다.',
     '8) 개인정보(이름·전화번호·주소·주민번호)를 묻거나 되풀이하지 않는다. [이름] 같은 가림 표시는 그대로 둔다.',
     '9) 이모지·마크다운·영어·목록 기호를 쓰지 않는다. 10) AI나 모델이라고 말하지 않는다. 11) 숫자는 들어온 대화에 있는 것만 쓴다.',
-    '지금은 어르신의 말에 일상 대화(안부·투석 전후 컨디션·여수 생활·병원 가는 길)로 공감하며 되묻는 차례다.'
+    '지금은 어르신의 말에 일상 대화(안부·수다·투석 전후 컨디션·여수 생활·병원 가는 길)로만 공감하며 되묻는 차례다. 진단·처방·약·식단 기준 질문은 절대 답하지 말고 담당 의료진에게 확인하라고 안내한다.'
   ].join(' ');
 }
 
@@ -174,13 +171,12 @@ function jsonResponse(obj, status, request, env) {
   });
 }
 
+/* v3.7.0: 일상 대화 엔진은 Groq(비학습) 하나만 쓴다. 무료 Gemini·NVIDIA·Mistral 은 기본 목록에서 뺐다. */
 function providerList(env) {
-  const wanted = String(env.PROVIDER_ORDER || 'gemini,nvidia,mistral').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const wanted = String(env.PROVIDER_ORDER || 'groq').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
   const out = [];
   for (const p of wanted) {
-    if (p === 'gemini' && env.GEMINI_API_KEY) out.push('gemini');
-    if (p === 'nvidia' && (env.NVIDIA_API_KEY || env.NVIDIA_NIM_API_KEY)) out.push('nvidia');
-    if (p === 'mistral' && env.MISTRAL_API_KEY) out.push('mistral');
+    if (p === 'groq' && env.GROQ_API_KEY) out.push('groq');
   }
   return out;
 }
@@ -199,74 +195,28 @@ async function fetchJsonWithTimeout(url, init, ms) {
   }
 }
 
-/* v3.6.1: Gemini 모델은 gemini-flash-lite-latest 고정 — 구버전 이름(2.5/2.0-flash-lite)은 404라서 바꿔 부릅니다. */
-function geminiModel(env) {
-  const want = String((env && env.GEMINI_MODEL) || '').trim();
-  if (!want || DEPRECATED_GEMINI_RE.test(want)) return GEMINI_FALLBACK_MODEL;
-  return want;
+/* v3.7.0: Groq(OpenAI 호환) 단일 호출 — 입력을 학습에 쓰지 않는 비학습 제공자. 3.8초 하드 데드라인. */
+function groqModel(env) {
+  const want = String((env && env.GROQ_MODEL) || '').trim();
+  return want || GROQ_DEFAULT_MODEL;
 }
-async function callGeminiOnce(env, messages, model) {
-  const sys = systemPrompt();
-  const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+async function callGroq(env, messages) {
+  const model = groqModel(env);
   const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: sys }] },
-    contents,
-    /* v3.6.1: 추론형 모델도 답이 잘리거나 비지 않게 maxOutputTokens 512 */
-    generationConfig: { temperature: 0.6, maxOutputTokens: MAX_OUTPUT_TOKENS, topP: 0.9 }
-  });
-  const r = await fetchJsonWithTimeout(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-goog-api-key': env.GEMINI_API_KEY }, body },
-    GEMINI_TIMEOUT_MS
-  );
-  if (!r.ok || !r.data) return { error: 'gemini_http_' + r.status, status: r.status };
-  const parts = (((r.data.candidates || [{}])[0].content || {}).parts) || [];
-  const text = parts.map((p) => p.text || '').join(' ').trim();
-  if (!text) return { error: 'gemini_empty', status: 200 };
-  return { text, provider: 'gemini', model };
-}
-async function callGemini(env, messages) {
-  const model = geminiModel(env);
-  const first = await callGeminiOnce(env, messages, model);
-  if (first.text) return first;
-  if (first.status === 404 && model !== GEMINI_FALLBACK_MODEL) {
-    /* 설정이 구버전 모델이어도 404면 최신 flash-lite 로 한 번 더 시도합니다. */
-    const retry = await callGeminiOnce(env, messages, GEMINI_FALLBACK_MODEL);
-    if (retry.text) return retry;
-    throw new Error(retry.error || 'gemini_404');
-  }
-  throw new Error(first.error || 'gemini_failed');
-}
-
-async function callOpenAiCompat(env, messages, which) {
-  let url, key, model, extra;
-  if (which === 'nvidia') {
-    url = 'https://integrate.api.nvidia.com/v1/chat/completions';
-    key = env.NVIDIA_API_KEY || env.NVIDIA_NIM_API_KEY;
-    model = env.NVIDIA_MODEL || 'poolside/laguna-xs-2.1';
-    extra = { chat_template_kwargs: { enable_thinking: false } };
-  } else {
-    url = 'https://api.mistral.ai/v1/chat/completions';
-    key = env.MISTRAL_API_KEY;
-    model = env.MISTRAL_MODEL || 'mistral-small-latest';
-    extra = {};
-  }
-  const body = JSON.stringify(Object.assign({
     model,
     messages: [{ role: 'system', content: systemPrompt() }].concat(messages),
     temperature: 0.6,
-    max_tokens: MAX_OUTPUT_TOKENS /* v3.6.1: 추론형 모델 빈 답 방지 (16 금지) */
-  }, extra));
-  const timeoutMs = which === 'nvidia' ? NVIDIA_TIMEOUT_MS : MISTRAL_TIMEOUT_MS;
-  const r = await fetchJsonWithTimeout(url, {
+    max_tokens: MAX_OUTPUT_TOKENS /* 추론형 모델 빈 답 방지 (16 금지) */
+  });
+  const r = await fetchJsonWithTimeout(GROQ_API_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=utf-8', Authorization: 'Bearer ' + key },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', Authorization: 'Bearer ' + env.GROQ_API_KEY },
     body
-  }, timeoutMs);
-  if (!r.ok || !r.data) throw new Error(which + '_http_' + r.status);
+  }, GROQ_TIMEOUT_MS);
+  if (!r.ok || !r.data) throw new Error('groq_http_' + r.status);
   const text = (((r.data.choices || [{}])[0].message || {}).content) || '';
-  if (!String(text).trim()) throw new Error(which + '_empty');
-  return { text: String(text).trim(), provider: which, model };
+  if (!String(text).trim()) throw new Error('groq_empty');
+  return { text: String(text).trim(), provider: 'groq', model };
 }
 
 function sanitizeHistory(rawHistory) {
@@ -281,16 +231,13 @@ function sanitizeHistory(rawHistory) {
 }
 
 function contextHint(ctx) {
+  /* v3.7.0: 기억 메모(ctx.memo)는 폰 밖으로 보내지 않는다 — 받아도 프롬프트에 넣지 않는다.
+     직전 화제(topic·intent) 힌트만 사용한다. */
   if (!ctx || typeof ctx !== 'object') return '';
   const topic = String(ctx.lastTopic || '').replace(/[^a-zA-Z0-9가-힣_-]/g, '').slice(0, 40);
   const intent = String(ctx.lastIntent || '').replace(/[^a-zA-Z0-9가-힣_-]/g, '').slice(0, 40);
-  /* v3.6.3: 1줄 기억 메모 — 워커에서도 maskPII 를 한 번 더 걸어 원문 개인정보를 막는다. */
-  const memo = maskPII(String(ctx.memo == null ? '' : ctx.memo)).replace(/[\r\n\t]+/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_MEMO_CHARS);
-  const parts = [];
-  if (topic || intent) parts.push(`[직전 화제: ${topic || intent}] 어르신이 말을 이어 가시면 이 화제와 자연스럽게 이어서 답해라.`);
-  if (memo) parts.push(`[기억 메모: ${memo}] 어르신이 앞서 말씀하신 내용이니 기억해서 자연스럽게 이어 답해라. 메모 속 개인정보는 되풀이하지 마라.`);
-  if (!parts.length) return '';
-  return '\n' + parts.join('\n');
+  if (!topic && !intent) return '';
+  return `\n[직전 화제: ${topic || intent}] 어르신이 말을 이어 가시면 이 화제와 자연스럽게 이어서 답해라.`;
 }
 
 export { cleanSpacing, cleanReply, contextHint };
@@ -314,7 +261,9 @@ export default {
         maxChars: MAX_REPLY_CHARS,
         maxBodyBytes: MAX_BODY_BYTES,
         masked: true,
-        tokenRequired: !!env.BRIDGE_TOKEN
+        tokenRequired: !!env.BRIDGE_TOKEN,
+        dailyOnly: true,
+        nonTraining: 'groq'
       }, 200, request, env);
     }
 
@@ -366,8 +315,11 @@ export default {
     if (EMERGENCY_RE.test(maskedText) || /119/.test(maskedText)) {
       return jsonResponse({ ok: true, reply: SAFE_EMERGENCY_REPLY, provider: 'guard', model: 'worker-guard', ms: 0, safety: 'emergency' }, 200, request, env);
     }
-    if (FORBIDDEN_RE.test(maskedText)) {
+    if (FORBIDDEN_RE.test(maskedText) || MEDICINE_RULE_RE.test(maskedText)) {
       return jsonResponse({ ok: true, reply: SAFE_MEDICAL_REPLY, provider: 'guard', model: 'worker-guard', ms: 0, safety: 'medical' }, 200, request, env);
+    }
+    if (DIET_RULE_RE.test(maskedText)) {
+      return jsonResponse({ ok: true, reply: SAFE_DIET_REPLY, provider: 'guard', model: 'worker-guard', ms: 0, safety: 'diet' }, 200, request, env);
     }
 
     const history = sanitizeHistory(body.history);
@@ -379,7 +331,7 @@ export default {
     let lastErr = '';
     for (const p of providers) {
       try {
-        const r = (p === 'gemini') ? await callGemini(env, messages) : await callOpenAiCompat(env, messages, p);
+        const r = await callGroq(env, messages);
         const cleaned = cleanReply(r.text);
         if (!cleaned.text) { lastErr = p + '_bad_reply'; continue; }
         return jsonResponse({

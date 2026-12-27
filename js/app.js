@@ -1,4 +1,4 @@
-/* 콩케어 플러스 v3.6.3 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
+/* 콩케어 플러스 v3.7.0 — 앱 셸 (5탭·오늘 카드·오늘의 복지·일자리 소식·내 설정·목소리 3종·사람 목소리 브리지·키보드 대응·검색·PWA 설치·자동 업데이트·아라 UI·자가계산기 UI·가족/보호자 모드·화면 안내)
  * - 의존성 없는 Vanilla JS. 모든 텍스트는 textContent 로만 그립니다.
  * - 자가계산기 입력값은 저장하지 않습니다.
  * - v3.4.0: [피클 비서에게 바로 부탁하기] 원터치 연동(문구 복사 → pickle:// → 1.2초 뒤 안내 시트),
@@ -12,7 +12,7 @@
   var INSTALL_URL = 'https://kongcare.vercel.app/?install=1';
   var FAMILY_URL = INSTALL_URL + '&role=family';
   var VERSION_URL = 'version.json';
-  var APP_VERSION = '3.6.3';
+  var APP_VERSION = '3.7.0';
   /* v3.3.1: 3.3.0에서 이미 본 3줄 고지는 패치 업로드 때 다시 띄우지 않습니다 */
   var NOTICE_VERSION = '3.3.0';
   var CHROME_INTENT_URL = 'intent://kongcare.vercel.app/#Intent;scheme=https;package=com.android.chrome;end';
@@ -28,7 +28,7 @@
     betaFeedback: 'kc.betaFeedback', assistantName: 'kc.assistantName',
     noticeVer: 'kc.noticeVer', voicePreset: 'kc.voicePreset', todayCheck: 'kc.todayCheck', moneySub: 'kc.moneySub',
     voiceBridge: 'kc.voiceBridge', bridgeConsent: 'kc.bridgeConsent',
-    aiBrain: 'kc.aiBrain', aiBrainConsent: 'kc.aiBrainConsent'
+    aiBrain: 'kc.aiBrain', aiBrainConsent: 'kc.aiBrainConsent', holoMotion: 'kc.holoMotion'
   };
   /* v3.3: 하단 5탭 — 오늘 · 돈·복지 · 차 부르기 · 병원·약 · 내 설정 (+ 탭 밖 가족 화면) */
   var TAB_ORDER = ['home', 'money', 'go', 'hospital', 'settings', 'family'];
@@ -2969,7 +2969,36 @@
       icon('i-people', 'ico-sm'), el('span', null, [el('strong', { text: '가족' }), el('small', { text: '초대·오늘 상태' })])
     ]));
     box.appendChild(acts);
+    /* v3.7.0 보호자 안심 알림 ① — '투석 끝'·'집 도착' 원터치(가족 연락처를 저장한 경우에만 보임 · 문자 문구만 미리 채움, 자동 발송 0) */
+    var famList = readFamilyContacts();
+    if (famList.length) {
+      var safeRow = el('div', { class: 'today-safe', id: 'todaySafe', attrs: { role: 'group', 'aria-label': '가족에게 안심 알림 보내기' } });
+      safeRow.appendChild(el('a', { class: 'today-safe-btn', id: 'todayDoneDialysis', href: safeNoticeUri('done', famList[0]), dataset: { todaySafe: 'done' }, attrs: { 'aria-label': famList[0].name + '에게 투석 끝 안심 알림 문자 보내기' } }, [
+        icon('i-send', 'ico-sm'), el('span', null, [el('strong', { text: '투석 끝 · 가족에게 알리기' }), el('small', { text: famList[0].name + '에게 문자 창이 열려요' })])
+      ]));
+      safeRow.appendChild(el('a', { class: 'today-safe-btn', id: 'todayArrivedHome', href: safeNoticeUri('home', famList[0]), dataset: { todaySafe: 'home' }, attrs: { 'aria-label': famList[0].name + '에게 집 도착 안심 알림 문자 보내기' } }, [
+        icon('i-home', 'ico-sm'), el('span', null, [el('strong', { text: '집 도착 · 가족에게 알리기' }), el('small', { text: '도착했어요 한 번에 알리기' })])
+      ]));
+      box.appendChild(safeRow);
+    }
     box.appendChild(el('p', { class: 'today-emerg' }, ['지금 많이 힘드시면 ', el('a', { href: 'tel:119', text: '119' }), '에 먼저 연락해 주세요']));
+  }
+  /* v3.7.0 보호자 안심 알림 문구 — 진단명·기록 없이 '끝/도착' 사실만 담고, 문자 앱을 여는 방식(SMS 앱 확인 1탭) */
+  var SAFE_NOTICE_TEXT = {
+    done: '[콩케어] 투석 끝났어요. 지금 집으로 출발합니다.',
+    home: '[콩케어] 집에 도착했어요. 오늘도 무사히 잘 왔어요.'
+  };
+  function safeNoticeUri(kind, contact) {
+    var c = contact || readFamilyContacts()[0];
+    if (!c) return '';
+    var msg = SAFE_NOTICE_TEXT[kind] || SAFE_NOTICE_TEXT.done;
+    return 'sms:' + c.tel + '?body=' + encodeURIComponent(msg);
+  }
+  /* 안심 알림은 <a href="sms:..."> 로 문자 앱만 열고(문구 미리 채움) — 자동 발송 0. 누르면 안내 토스트만 띄웁니다. */
+  function sendFamilySafeNotice(kind) {
+    var list = readFamilyContacts();
+    if (!list.length) { openFamilyShareSheet(); return; }
+    toast(list[0].name + '에게 안심 알림 문자를 준비했어요 — 문자 앱에서 [보내기]를 눌러 주세요');
   }
 
   /* ===== v3.3: 비서 목소리 3종 (speechSynthesis $0 · voiceschanged 대기 · ko-KR 1종 폴백) =====
@@ -3457,6 +3486,8 @@
     renderVoiceSettings();
     renderBridgeSettings();
     renderAiBrainSettings();
+    var holoTg = $('#setHoloMotion');
+    if (holoTg) holoTg.checked = store(LS.holoMotion) !== '0';
   }
   function openGuideInfoSheet() {
     var checked = (state.info && state.info.meta && state.info.meta.checkedAt) || '-';
@@ -3658,6 +3689,11 @@
     if (voiceSample) voiceSample.addEventListener('click', playVoiceSample);
     var bridgeToggle = $('#bridgeToggle');
     if (bridgeToggle) bridgeToggle.addEventListener('change', onBridgeToggle);
+    var holoToggle = $('#setHoloMotion');
+    if (holoToggle) holoToggle.addEventListener('change', function () {
+      store(LS.holoMotion, holoToggle.checked ? '1' : '0');
+      toast(holoToggle.checked ? '홀로그램 움직임을 켰어요' : '홀로그램 움직임을 껐어요 — 통화 화면이 조용히 정지 그림으로 보여요');
+    });
     var bridgeSave = $('#bridgeSaveBtn');
     if (bridgeSave) bridgeSave.addEventListener('click', onBridgeSave);
     var bridgeTest = $('#bridgeTestBtn');
@@ -3940,6 +3976,8 @@
         if (qnInput) { qnInput.value = qnVal; try { qnInput.focus(); } catch (e) { /* ignore */ } }
         return;
       }
+      var todaySafe = t.closest('[data-today-safe]');
+      if (todaySafe) { sendFamilySafeNotice(todaySafe.getAttribute('data-today-safe')); return; }
       var todayAct = t.closest('[data-today-act]');
       if (todayAct) {
         var tact = todayAct.getAttribute('data-today-act');

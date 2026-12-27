@@ -1711,6 +1711,13 @@ body.kbd-open .ara-dock.listening .ara-dock-form input{ display:none; }
 .today-btn-home{ background:#ffd400; color:#12202c; }
 .today-btn-hosp{ background:#ffffff; color:#0b4a63; }
 .today-btn-fam{ background:rgba(255,255,255,.18); color:#fff; border:1.5px solid rgba(255,255,255,.55); }
+/* v3.7.0 보호자 안심 알림 — 오늘 카드의 '투석 끝'·'집 도착' 원터치 2버튼 */
+.today-safe{ display:grid; grid-template-columns:1fr 1fr; gap:.45rem; margin-top:.5rem; }
+.today-safe-btn{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.15rem; min-height:3.6rem; padding:.4rem .3rem; border-radius:14px; border:1.5px solid rgba(255,255,255,.55); background:rgba(255,255,255,.14); color:#fff; font-weight:900; cursor:pointer; text-align:center; line-height:1.2; }
+.today-safe-btn strong{ font-size:.9rem; display:block; }
+.today-safe-btn small{ font-size:.7rem; font-weight:700; opacity:.92; display:block; }
+.today-safe-btn .ico{ width:1.25rem; height:1.25rem; }
+html[data-contrast="high"] .today-safe-btn{ background:#000; color:#ffd400; border-color:#ffd400; }
 .today-emerg{ margin:.5rem 0 0; font-size:.76rem; font-weight:700; color:#ffe2a8; text-align:center; }
 .today-emerg a{ color:#ffd400; font-weight:900; text-decoration:underline; padding:.25rem .4rem; display:inline-flex; align-items:center; justify-content:center; min-height:2.5rem; min-width:2.5rem; vertical-align:middle; }
 html[data-contrast="high"] .today-card{ background:#000; border:2.5px solid #ffd400; color:#fff; box-shadow:none; }
@@ -1774,6 +1781,62 @@ html[data-contrast="high"] .today-btn-fam{ background:#000; color:#ffd400; borde
 .call-act.off .call-circle-speaker{ background:#8ea2a8; }
 #callMute.on .call-circle-mute{ background:#ffd400; color:#000; }
 #callSpeaker[aria-pressed="true"] .call-circle-speaker{ box-shadow:0 0 0 4px rgba(255,255,255,.35); }
+
+/* ===== v3.7.0 홀로그램 사라 무대 — 3막(등장→집중→복귀) · 4상태(대기/듣기/말하기/걱정) · 움직임 끄기 ===== */
+.call-screen{ overflow:hidden; --holo:#6ef0d6; --holo-soft:rgba(110,240,214,.30); --holo-dim:rgba(110,240,214,.14); }
+.call-screen[data-holo-mood="care"]{ --holo:#ff9d6c; --holo-soft:rgba(255,157,108,.34); --holo-dim:rgba(255,157,108,.16); }
+.holo-stage{ position:absolute; inset:0; z-index:0; pointer-events:none; }
+.call-screen > .call-top, .call-screen > .call-center, .call-screen > .call-consent, .call-screen > .call-actions{ position:relative; z-index:1; }
+.holo-pedestal{ position:absolute; left:50%; bottom:21%; width:168px; height:34px; transform:translateX(-50%); opacity:0; }
+.holo-pad{ position:absolute; inset:0; border-radius:50%; border:1px solid var(--holo-soft); background:radial-gradient(ellipse at 50% 38%, rgba(255,255,255,.55) 0%, var(--holo-soft) 38%, rgba(13,59,70,0) 72%); box-shadow:0 0 26px var(--holo-soft); transition:box-shadow .4s ease; }
+.holo-beam{ position:absolute; left:50%; bottom:calc(21% + 14px); width:150px; height:46%; transform:translateX(-50%); clip-path:polygon(40% 100%, 60% 100%, 88% 0%, 12% 0%); background:linear-gradient(to top, var(--holo-soft) 0%, var(--holo-dim) 46%, rgba(13,59,70,0) 100%); opacity:0; transition:opacity .5s ease; filter:blur(1.5px); }
+.holo-dot{ position:absolute; left:50%; bottom:calc(21% + 8px); width:8px; height:8px; margin-left:-4px; border-radius:50%; background:#eafffa; box-shadow:0 0 12px var(--holo); opacity:0; transform:scale(.4); }
+.holo-ring{ position:absolute; left:50%; bottom:calc(21% + 10px); width:120px; height:34px; margin-left:-60px; border-radius:50%; border:1.5px solid var(--holo); opacity:0; }
+.holo-spark{ position:absolute; width:4px; height:4px; border-radius:50%; background:var(--holo); box-shadow:0 0 8px var(--holo); opacity:0; }
+.holo-spark-1{ left:36%; bottom:44%; } .holo-spark-2{ left:62%; bottom:52%; } .holo-spark-3{ left:44%; bottom:60%; } .holo-spark-4{ left:58%; bottom:34%; }
+/* 1막 · 등장 (1.2초): 받침대 빛이 켜지고 링이 퍼지며 빛줄기가 올라옴 */
+#callScreen[data-holo-act="enter"] .holo-pedestal{ animation:holoPadIn 1.2s ease-out both; }
+#callScreen[data-holo-act="enter"] .holo-beam{ opacity:.55; animation:holoBeamIn 1.2s ease-out both; }
+#callScreen[data-holo-act="enter"] .holo-ring-1{ animation:holoRing 1.2s ease-out both; }
+#callScreen[data-holo-act="enter"] .holo-ring-2{ animation:holoRing 1.2s ease-out .25s both; }
+#callScreen[data-holo-act="enter"] .holo-spark{ animation:holoSparkIn 1.2s ease-out both; }
+/* 2막 · 집중 (대화 중): 고정된 은은한 빛줄기·받침대만 — 움직이는 띠·반짝임·배경음악 0 */
+#callScreen[data-holo-act="focus"] .holo-beam{ opacity:.42; }
+#callScreen[data-holo-act="focus"] .holo-pedestal{ opacity:.9; }
+#callScreen[data-holo-act="focus"] .holo-ring, #callScreen[data-holo-act="focus"] .holo-spark{ display:none; }
+#callScreen[data-holo-act="focus"][data-voice-state="speaking"] .holo-beam{ opacity:.62; }
+#callScreen[data-holo-act="focus"][data-voice-state="listening"] .holo-pad{ box-shadow:0 0 34px var(--holo-soft); }
+#callScreen[data-holo-act="focus"][data-voice-state="thinking"] .holo-beam{ opacity:.32; }
+/* 3막 · 복귀 (0.9초): 빛줄기가 받침대 안으로 빨려 들어가, 가운데 점이 반짝 맺혔다 톡 터지며 소등 */
+#callScreen[data-holo-act="exit"] .holo-beam{ animation:holoBeamOut .9s ease-in both; }
+#callScreen[data-holo-act="exit"] .holo-pedestal{ animation:holoPadOut .9s ease-in both; }
+#callScreen[data-holo-act="exit"] .holo-dot{ animation:holoDotPop .9s ease-out both; }
+#callScreen[data-holo-act="exit"] .call-top, #callScreen[data-holo-act="exit"] .call-center, #callScreen[data-holo-act="exit"] .call-actions, #callScreen[data-holo-act="exit"] .call-consent{ animation:holoContentOut .9s ease-in both; }
+.call-screen[data-open="0"][data-closing="1"]{ display:flex; pointer-events:none; animation:holoCallClose .9s ease-in both; }
+/* 움직임 끄기 (설정) · 기기 동작 줄이기 — 연출 없이 정지된 받침대만 */
+.call-screen[data-motion="off"] *{ animation:none !important; }
+.call-screen[data-motion="off"] .holo-beam, .call-screen[data-motion="off"] .holo-ring, .call-screen[data-motion="off"] .holo-spark, .call-screen[data-motion="off"] .holo-dot{ display:none; }
+.call-screen[data-motion="off"] .holo-pedestal{ opacity:.85; }
+@media (prefers-reduced-motion: reduce){
+  .call-screen *{ animation:none !important; }
+  .call-screen .holo-beam, .call-screen .holo-ring, .call-screen .holo-spark, .call-screen .holo-dot{ display:none; }
+  .call-screen .holo-pedestal{ opacity:.85; }
+}
+@keyframes holoPadIn{0%{opacity:0; transform:translateX(-50%) scale(.4)}60%{opacity:1; transform:translateX(-50%) scale(1.06)}100%{opacity:.9; transform:translateX(-50%) scale(1)}}
+@keyframes holoBeamIn{0%{opacity:0; transform:translateX(-50%) scaleY(.05)}100%{opacity:.55; transform:translateX(-50%) scaleY(1)}}
+@keyframes holoRing{0%{opacity:.75; transform:scale(.35)}100%{opacity:0; transform:scale(2.1)}}
+@keyframes holoSparkIn{0%{opacity:0; transform:translateY(26px) scale(.4)}45%{opacity:.9}100%{opacity:0; transform:translateY(-18px) scale(1)}}
+@keyframes holoBeamOut{0%{opacity:.55; transform:translateX(-50%) scaleY(1)}100%{opacity:0; transform:translateX(-50%) scaleY(.04)}}
+@keyframes holoPadOut{0%{opacity:.9}70%{opacity:.55}100%{opacity:0}}
+@keyframes holoDotPop{0%,55%{opacity:0; transform:scale(.4)}72%{opacity:1; transform:scale(1.25)}84%{opacity:.95; transform:scale(1)}100%{opacity:0; transform:scale(2.4)}}
+@keyframes holoContentOut{0%{opacity:1}70%{opacity:0}100%{opacity:0}}
+@keyframes holoCallClose{0%{opacity:1}100%{opacity:0}}
+
+/* v3.7.0 내 설정 — 홀로그램 움직임 토글 */
+.set-toggle{ display:flex; align-items:center; gap:.6rem; min-height:2.9rem; margin-top:.6rem; padding:.55rem .7rem; border-radius:14px; border:1.5px solid var(--line-strong, #c9d6d2); cursor:pointer; font-size:.95rem; }
+.set-toggle input{ width:1.4rem; height:1.4rem; flex:0 0 auto; accent-color:#0d7a6e; }
+.set-toggle span{ display:flex; flex-direction:column; gap:.1rem; line-height:1.3; }
+.set-toggle small{ font-size:.8rem; font-weight:600; opacity:.82; }
 
 /* ===== v3.6.1 피클식 보이스콜(말하기) — 소프트 세이지 미스트 그라데이션(#E6F1EE→#E8F0F4) · 가운데 캐릭터 + 상태 한 줄 + 하단 동그란 버튼 =====
    긴 답변 글자함(vfResult)·이퀄라이저 파형함(vfEq) 없음. 100dvh + box-sizing + env(safe-area-inset-bottom)로 S23 Ultra 하단 잘림 방지. */

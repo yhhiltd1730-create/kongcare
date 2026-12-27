@@ -1,46 +1,29 @@
-/* 콩케어 플러스 v3.6.3 — 무료 AI 대화 두뇌 클라이언트 + 개인정보 마스킹 + 익명 1KB 질문 패턴 큐
+/* 콩케어 플러스 v3.7.0 — 무료 AI 대화 두뇌 클라이언트 + 개인정보 마스킹 + 익명 1KB 질문 패턴 큐
  * ---------------------------------------------------------------------------
- * 의존성 0. 전부 기기 안에서 돌며, v3.6.2부터 기본은 켜짐(kc.aiBrain.enabled=true,
- * 무료 Cloudflare Worker 주소가 기본 내장)입니다 — 어르신이 주소를 붙여 넣지 않아도 바로 대화합니다.
+ * 의존성 0. 전부 기기 안에서 돌며, 기본은 켜짐(kc.aiBrain.enabled=true, 무료 Cloudflare Worker 주소 기본 내장)입니다.
  *
- * ① KongCareAiBrain — Cloudflare Worker(worker/kongcare-ai-worker.js) 또는 집 PC 브릿지와 이야기합니다.
- *    - POST {baseUrl}/chat (없으면 /talk 호환) · AbortController timeoutMs(기본 8000ms) 하드 데드라인.
- *    - 보내기 전에 이름·전화번호·주소·주민번호를 [이름]·[전화번호]·[주소]·[주민번호]로 가립니다(원문 전송 0).
- *    - 요청 본문은 UTF-8 1024바이트(≤1KB)를 넘지 않게 오래된 대화부터 줄입니다.
- *    - 받은 답은 sanitizeReply 로 한 번 더 검사합니다: 한국어만, 1~2문장 ≤90자(+ 짧은 되묻기 질문),
- *      진단·처방·약 용량·투석량 조절 문구는 병원 안내로 바꿔 말하고, 응급은 119 안내.
- *    - 꺼짐·오프라인·타임아웃·HTTP 오류·서킷 열림이면 절대 reject 없이 source:'local' 로 돌려줍니다.
- *    - 연속 failThreshold(3)회 실패 시 cooldownMs(60초) 동안 회로를 열어 불필요한 대기를 없앱니다.
+ * v3.7.0 안전선(뽀리 감사 2026-12-27 수용):
+ *  ① 일상 대화만 밖으로 보냅니다. 응급(숨참·가슴 통증·지혈 안 되는 출혈 …)과 의료·약·투석 조절·수치 판정·식단 기준 질문은
+ *     ask() 안에서 네트워크를 타지 않고 즉시 local 로 돌려보내(guard_emergency·guard_medical) 로컬 아라의 고정 안전 답 + 119 로 답합니다.
+ *  ② 대화 엔진은 Groq(비학습) 하나만 씁니다 — 무료 Gemini 는 입력을 학습에 쓰고 사람이 볼 수 있어 기본에서 뺐습니다(워커도 Groq 단일).
+ *  ③ 투석 지표·기억 메모(context.memo)는 폰 밖으로 보내지 않습니다. 기억 메모는 기기 안(state.memo)에만 남기고 요청 패킷에 넣지 않습니다.
+ *  ④ 1KB 패킷·PII 마스킹·응급/의료 가드·회로 차단·로컬 폴백은 v3.6.3 그대로 유지합니다.
+ *     - 요청 패킷은 가린 질문 + 최근 대화(3턴=6메시지) + 직전 화제(lastTopic·lastIntent)만, UTF-8 ≤1024바이트.
+ *     - 받은 답은 sanitizeReply 로 한 번 더 검사합니다: 한국어만, 1~2문장 ≤90자, 진단·처방·용량 문구 → 병원 안내, 응급 → 119 안내.
+ *     - 꺼짐·오프라인·타임아웃·HTTP 오류·서킷 열림이면 절대 reject 없이 source:'local' 로 돌려줍니다.
  *
  * ② maskPII — 이름·전화번호·주소·주민번호(+이메일)를 가립니다. 브릿지 전송과 학습 큐 양쪽에서 사용.
- *
- * ③ KongCareShadowQueue — 로컬/브릿지에서 못 알아들은 질문을 '가린 패턴'으로만 localStorage(kc.shadowQueue)에
- *    모읍니다. 큐 전체·내보내기 패킷 모두 ≤1024바이트. 외부로 자동 전송하지 않습니다(검증된 백신 동기화용 구조만).
- *
- * ⑥ v3.6.3 1줄 기억 메모(2026-12-22): 최근 사용자 발화에서 요일·투석 병원·음식·동행을 결정적으로 뽑아
- *    가림 처리한 context.memo(≤120자)를 요청 패킷에 함께 보냅니다(전체 패킷은 그대로 ≤1024바이트).
- *    최근 3턴(6메시지)이 지나도 앞서 말씀하신 사실을 잊지 않게 합니다. 원문 개인정보는 maskPII 로 가림.
- *
- * ⑤ v3.6.2 어르신 원터치 자동 연결(2026-12-22):
- *    - 기본 Worker 주소 https://kongcare-ai.a45871730.workers.dev 를 기본 내장하고 enabled=true 로 시작합니다.
- *      (공개 Worker 엔드포인트 URL만 내장 — API 키·비밀값은 클라이언트에 0, Cloudflare Worker 비밀값으로만 보관)
- *    - 내 설정에서 언제든 끄거나 주소를 바꿀 수 있고, 119 응급 가드·의료 판단 거부·≤1KB PII 마스킹은 그대로 지킵니다.
- *
- * ④ v3.6.1 실측 팁(@kimisag19 2026-12-22 10:00) 반영:
- *    - Gemini 는 `gemini-flash-lite-latest` 만 동작합니다(구버전 gemini-2.5-flash-lite·2.0-flash-lite 는 404). 기본 Worker 가 그 모델을 부릅니다.
- *    - 추론형 모델은 max_tokens=16 처럼 작으면 빈 문자열을 돌려주므로 Worker 는 넉넉한 maxOutputTokens·max_tokens(512)를 씁니다.
- *    - 응급 레드플래그(숨참·가슴 통증·지혈·출혈·피가 안 멈춰)는 AI 답변에서도 119 안내로 바꿔 말합니다.
-
+ * ③ KongCareShadowQueue — 로컬/브릿지에서 못 알아들은 질문을 '가린 패턴'으로만 localStorage(kc.shadowQueue)에 모읍니다. 외부로 자동 전송하지 않습니다.
  */
 (function (root) {
   'use strict';
 
-  var VERSION = '3.6.3';
+  var VERSION = '3.7.0';
   /* v3.6.2: 무료 AI 브릿지 기본 주소(공개 Worker 엔드포인트 · API 키 없음) — 첫 설치부터 자동 연결 */
   var DEFAULT_BASE_URL = 'https://kongcare-ai.a45871730.workers.dev';
   /* v3.6.1: 따뜻한 한국어 1~2문장 ≤90자 + 짧은 되묻기 질문 (Gemini/NVIDIA/Mistral 실측 팁 반영) */
   var MAX_REPLY_CHARS = 90;
-  var RECOMMENDED_GEMINI_MODEL = 'gemini-flash-lite-latest';
+  var RECOMMENDED_GROQ_MODEL = 'openai/gpt-oss-120b';   /* v3.7.0: Groq 비학습 모델(일상 대화 전용) */
   var WORKER_MAX_OUTPUT_TOKENS = 512;
   var SHADOW_MAX_BYTES = 1024;
   var SHADOW_LS_KEY = 'kc.shadowQueue';
@@ -50,6 +33,11 @@
   var SAFE_MEDICAL_REPLY = '그건 제가 판단할 수 없어요. 담당 의료진에게 확인해 주세요.';
   var SAFE_EMERGENCY_REPLY = '지금 바로 119에 전화하세요. 혼자 계시면 문을 열어 두고 기다려 주세요.';
   var FORBIDDEN_RE = /(복용량|용량|투석\s*(량|시간|횟수|주기)|약.{0,6}(늘|줄|끊|바꾸|중단)|투석.{0,6}(늘|줄|바꾸|중단|건너)|진단\s*(해|을|은|이|내)|처방\s*(해|을|은|내)|몇\s*(정|알)\s*(먹|복용)|물.{0,6}(얼마나|몇\s*(리터|잔))|수치.{0,6}(괜찮|위험|정상))/;
+  /* v3.7.0: 약 복용 가능 여부 + 식단 기준(칼륨·인·나트륨·수분·"먹어도 돼?"·"얼마나 먹어?") — 일상 대화만 밖으로 보내기 위한 기기 안 가드.
+     일상 대화("오늘 된장찌개 먹었어")는 잡지 않도록 '기준·허용·양' 질문 형태만 잡는다. 워커의 같은 가드와 함께 2중 방어. */
+  var MEDICINE_RULE_RE = /약.{0,12}(?:먹어도|괜찮|돼\?|되나요|되나\?|빼도|늘려|줄여|끊)/;
+  var DIET_RULE_RE = /(?:칼륨|인\s*(?:수치|제한|섭취|많|적|조절)|나트륨|소금\s*(?:얼마|조절|제한)|수분\s*(?:제한|섭취|양|얼마|조절)|단백질\s*(?:얼마|섭취|제한)|먹어도\s*(?:돼|되|괜찮|될까|되나)|마셔도\s*(?:돼|되|괜찮|될까|되나)|얼마나\s*(?:먹|마셔|마실|들어)|몇\s*(?:잔|개|그릇|알|리터|ml|mL)\s*(?:까지|먹|마셔|마실)|식단\s*(?:기준|원칙|추천|짜|표)|(?:바나나|오렌지|토마토|감자|고구마|김치|라면|국물|커피|물).{0,10}(?:먹어도|마셔도|괜찮|되나요|돼요|돼\?))/;
+  var MEDICAL_GUARD_RE = new RegExp(FORBIDDEN_RE.source + '|' + MEDICINE_RULE_RE.source + '|' + DIET_RULE_RE.source);
   /* v3.6.1 응급 레드플래그 — 숨참·숨이 차·가슴 통증·가슴 아파·지혈·출혈·피가 안 멈춰 (+ 쓰러짐·의식 없음·호흡곤란)
      2026-12-22 보강: '숨이 너무 차요'처럼 사이에 부사(너무·많이·자꾸…)가 끼어도 잡는다('숨이 안 차요' 같은 부정은 제외).
      '숨이 가빠요·가쁩·막혀요·숨쉬기 힘들어요' 추가. worker/kongcare-ai-worker.js와 같은 정규식. */
@@ -110,7 +98,7 @@
 
   /* ===== v3.6.3 1줄 기억 메모(≤120자) — 최근 사용자 발화에서 결정적으로 뽑아 가림 처리 =====
      - 3턴(6메시지)을 넘어가면 앞서 말한 요일·투석 병원·음식·동행을 잊는 문제를 줄입니다.
-     - 뽑은 값은 maskPII 를 거쳐 context.memo 로만 나가며, 워커에서도 한 번 더 가립니다.
+     - 뽑은 값은 maskPII 를 거쳐 기기 안(state.memo)에만 남습니다. v3.7.0부터 요청 패킷에는 넣지 않습니다(기억 폰 밖 전송 0).
      - 같은 말을 되풀이해도 최신 값으로 덮어씁니다(rolling). */
   var MEMO_ORDER = ['요일', '투석', '장소', '음식', '동행', '산책'];
   var MEMO_WEEKDAY_RE = /(월|화|수|목|금|토|일)\s*요일/;
@@ -265,19 +253,14 @@
       if (context.lastIntent) ctx.lastIntent = String(context.lastIntent).slice(0, 40);
       if (context.memo) prevMemo = String(context.memo).slice(0, MEMO_MAX_CHARS);
     }
-    /* v3.6.3: 1줄 기억 메모(≤120자·가림 처리)를 최근 사용자 발화 + 직전 메모에서 이어 만듭니다. */
+    /* v3.7.0: 1줄 기억 메모(≤120자·가림 처리)는 기기 안에서만 이어 갑니다 — 요청 패킷(context)에 넣지 않습니다(투석 지표·기억 폰 밖 전송 0). */
     var memo = buildMemo(cleanHist, rawText, prevMemo);
-    if (memo) ctx.memo = memo;
     var payload = { text: maskedText, history: cleanHist, context: ctx };
     var json = JSON.stringify(payload);
-    /* ≤1KB 계약: 오래된 대화부터 버리고, 그래도 크면 메모를 빼고, 그래도 크면 질문을 줄입니다. */
+    /* ≤1KB 계약: 오래된 대화부터 버리고, 그래도 크면 질문을 줄입니다. */
     var guard = 0;
     while (byteLen(json) > maxBytes && payload.history.length && guard++ < 12) {
       payload.history.shift();
-      json = JSON.stringify(payload);
-    }
-    if (byteLen(json) > maxBytes && payload.context && payload.context.memo) {
-      delete payload.context.memo;
       json = JSON.stringify(payload);
     }
     guard = 0;
@@ -410,6 +393,9 @@
       if (!t) return Promise.resolve(localResult('empty'));
       if (t.length > cfg.maxChars) return Promise.resolve(localResult('too_long'));
       if (!cfg.enabled || !base()) return Promise.resolve(localResult('disabled'));
+      /* v3.7.0: 응급·의료·약·식단 기준 질문은 밖으로 보내지 않고 기기 안 고정 안전 답(+119)으로 돌려보냅니다. */
+      if (EMERGENCY_RE.test(t)) return Promise.resolve(localResult('guard_emergency'));
+      if (MEDICAL_GUARD_RE.test(t)) return Promise.resolve(localResult('guard_medical'));
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(localResult('offline'));
       if (!circuitAllows()) return Promise.resolve(localResult('circuit_open'));
 
@@ -585,7 +571,8 @@
     DEFAULT_BASE_URL: DEFAULT_BASE_URL,
     DEFAULTS: DEFAULTS,
     MAX_REPLY_CHARS: MAX_REPLY_CHARS,
-    RECOMMENDED_GEMINI_MODEL: RECOMMENDED_GEMINI_MODEL,
+    RECOMMENDED_GROQ_MODEL: RECOMMENDED_GROQ_MODEL,
+    isMedicalText: function (t) { return MEDICAL_GUARD_RE.test(String(t == null ? '' : t)); },
     WORKER_MAX_OUTPUT_TOKENS: WORKER_MAX_OUTPUT_TOKENS,
     MEMO_MAX_CHARS: MEMO_MAX_CHARS,
     buildMemo: buildMemo,

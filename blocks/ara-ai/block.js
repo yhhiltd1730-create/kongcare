@@ -1,4 +1,7 @@
 /* 블록: AI 아라 (ARA-01) — 신장·투석 환자 전용 AI 에이전트 · 로컬 규칙+사전지식 복지 도우미 UI
+ * - v3.7.0 (초안): ① 홀로그램 사라 무대(3막: 등장 1.2초 → 집중 = 고정 빛줄기만 → 복귀 0.9초 빛줄기·점 톡) —
+ *   움직임 끄기(kc.holoMotion) 설정을 따르고, 응급 답에서는 무대 빛이 에메랄드→앰버/코랄(data-holo-mood="care")로 바뀝니다.
+ *   ② 무료 AI 대화 두뇌는 일상 대화만 Groq(비학습)로 — 응급·의료·약·식단 기준은 기기 안 고정 답(+119)으로 답합니다.
  * - v3.6.3: ① 무료 AI(cloud) 일상 대답에는 복지 빠른질문 버튼 6개를 붙이지 않음(슬림화).
  *   ② 같은 말풍선에 129 안내 문단이 두 번 겹치지 않게 한 줄만 표시.
  * - 의존: js/ara.js (window.KongCareAra), data/ara_knowledge.json, data/info.json
@@ -77,6 +80,9 @@
       var VF_WARM_LINE = '확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요.';
       /* v3.3 통화 풀스크린 상태 */
       var callTimerId = null, callSeconds = 0, callSpeakerOn = true, callMuted = false, callMinimized = false;
+      /* v3.7.0 홀로그램 사라 무대(3막 연출) 타이머·움직임 설정 */
+      var holoEnterTimer = null, holoExitTimer = null;
+      var HOLO_MOTION_KEY = 'kc.holoMotion';
       /* v3.3 말하기 전체화면 상태 · v3.4.1 연속 티키타카 세션 */
       var vfOpen = false, vfListening = false, vfRec = null, vfLastQuery = '';
       var vfContinuous = false, vfRestartTimer = null, vfSpeakFailsafe = null, vfSpeakStartFailsafe = null;
@@ -816,6 +822,16 @@
       /* ===== v3.3 피클식 통화 풀스크린 (어두운 청록 단색 · 아바타·이름·타이머 · 스피커/종료/음소거) ===== */
       function callEl(id) { return document.getElementById(id); }
       function setCallStatus(txt) { var s = callEl('callStatus'); if (s) s.textContent = txt; }
+      /* ===== v3.7.0 홀로그램 사라 무대 제어 — 3막(enter 1.2s → focus → exit 0.9s) · 걱정 빛(data-holo-mood) · 움직임 끄기 ===== */
+      function holoMotionOn() {
+        try { var v = api.store(HOLO_MOTION_KEY); return !(v === '0' || v === 'false'); } catch (e) { return true; }
+      }
+      function setHoloAct(act) { var scr = callEl('callScreen'); if (scr) scr.setAttribute('data-holo-act', act || 'none'); }
+      function setHoloMood(mood) { var scr = callEl('callScreen'); if (scr) scr.setAttribute('data-holo-mood', (mood === 'care') ? 'care' : 'calm'); }
+      function clearHoloTimers() {
+        if (holoEnterTimer) { clearTimeout(holoEnterTimer); holoEnterTimer = null; }
+        if (holoExitTimer) { clearTimeout(holoExitTimer); holoExitTimer = null; }
+      }
       function fmtCallTime(sec) { var m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
       function startCallClock() {
         stopCallClock();
@@ -833,6 +849,21 @@
         callMinimized = false;
         scr.setAttribute('data-open', '1'); scr.setAttribute('aria-hidden', 'false');
         document.body.classList.add('in-call');
+        /* v3.7.0 홀로그램 무대: 1막 등장(움직임 켜짐) → 1.3초 뒤 2막 집중 — 움직임 끄기면 연출 없이 정지 */
+        clearHoloTimers();
+        scr.removeAttribute('data-closing');
+        var motion = holoMotionOn();
+        scr.setAttribute('data-motion', motion ? 'on' : 'off');
+        setHoloMood('calm');
+        if (motion) {
+          setHoloAct('enter');
+          holoEnterTimer = setTimeout(function () {
+            holoEnterTimer = null;
+            if (scr.getAttribute('data-open') === '1') setHoloAct('focus');
+          }, 1300);
+        } else {
+          setHoloAct('focus');
+        }
         setCallStatus('연결 중…');
         var sp = callEl('callSpeaker'); if (sp) { sp.setAttribute('aria-pressed', callSpeakerOn ? 'true' : 'false'); sp.classList.toggle('off', !callSpeakerOn); }
         var mu = callEl('callMute'); if (mu) { mu.setAttribute('aria-pressed', callMuted ? 'true' : 'false'); mu.classList.toggle('on', callMuted); }
@@ -840,8 +871,24 @@
       }
       function hideCallScreenOnly() {
         var scr = callEl('callScreen'); if (!scr) return;
+        var wasOpen = scr.getAttribute('data-open') === '1';
+        if (holoEnterTimer) { clearTimeout(holoEnterTimer); holoEnterTimer = null; }
         scr.setAttribute('data-open', '0'); scr.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('in-call');
+        /* v3.7.0 3막 복귀: 빛줄기가 받침대 안으로 빨려 들어가 점이 톡 터지며 소등(0.9초) — 움직임 끄기면 바로 닫힘 */
+        if (wasOpen && holoMotionOn()) {
+          scr.setAttribute('data-closing', '1');
+          setHoloAct('exit');
+          if (holoExitTimer) clearTimeout(holoExitTimer);
+          holoExitTimer = setTimeout(function () {
+            holoExitTimer = null;
+            scr.removeAttribute('data-closing');
+            setHoloAct('none');
+          }, 900);
+        } else {
+          scr.removeAttribute('data-closing');
+          setHoloAct('none');
+        }
       }
       function minimizeCall() {
         if (!callMode) return;
@@ -1377,6 +1424,7 @@
         scrollLog();
       }
       function appendAraBubble(resp) {
+        if (!(resp && resp.emergency)) setHoloMood('calm'); /* v3.7.0: 평소 답에서는 에메랄드 빛으로 되돌림 */
         var bubble = api.el('div', { class: 'bubble' });
         if (resp.title) bubble.appendChild(api.el('div', { class: 'b-title', text: resp.title }));
         if (resp.subtitle) bubble.appendChild(api.el('p', { class: 'b-sub', text: resp.subtitle }));
@@ -1430,6 +1478,7 @@
       /* v3.6.1 응급 119 즉시 카드 — 숨참·가슴 통증·지혈 안 되는 출혈 등 위험 신호가 들어오면 AI 상담 대신 바로 119 버튼을 띄웁니다.
          (안내 문구는 투석실 의료진 검수를 권장합니다.) */
       function appendEmergencyCard(resp) {
+        setHoloMood('care'); /* v3.7.0: 응급 답에서는 홀로그램 무대 빛이 에메랄드→앰버/코랄 */
         var text = (resp && resp.paragraphs && resp.paragraphs[0]) ? resp.paragraphs[0] : '지금 바로 119에 전화하거나 응급실로 가세요. 혼자 계시면 문을 열어 두고 기다리세요.';
         var card = api.el('div', { class: 'ara-emerg-card', attrs: { role: 'alert' } });
         card.appendChild(api.el('p', { class: 'ara-emerg-title', text: '지금 바로 119에 전화해 주세요' }));
