@@ -1235,12 +1235,12 @@ V33_SUITE_JS = r"""
     ok(document.getElementById('callTextBtn').hidden, 'callTextBtn hidden by default');
     return true;
   });
-  T('V331-05 앱 버전 3.6.3·블록 매니페스트 버전 3.6.3', () => {
-    eq(document.body.getAttribute('data-version'), '3.6.3');
+  T('V331-05 앱 버전 3.7.0·블록 매니페스트 버전 3.7.0', () => {
+    eq(document.body.getAttribute('data-version'), '3.7.0');
     const man = KongCareCore.getManifest();
-    eq(man && man.core && man.core.version, '3.6.3', 'manifest core version');
+    eq(man && man.core && man.core.version, '3.7.0', 'manifest core version');
     const araBlk = (man.blocks || []).filter(function (b) { return b.id === 'ara-ai'; })[0];
-    eq(araBlk && araBlk.version, '3.6.3', 'ara-ai block version');
+    eq(araBlk && araBlk.version, '3.7.0', 'ara-ai block version');
     return true;
   });
   T('RED-27 (v3.3.1): 아리야를 fallback 으로 떨구면 잡힌다', () => {
@@ -1946,7 +1946,7 @@ async (args) => {
   function mkFetch(mode, reply, extra) {
     return function (url, init) {
       calls.push({ url: String(url), method: (init && init.method) || 'GET', body: init && init.body ? String(init.body) : '', headers: (init && init.headers) || {} });
-      if (mode === 'ok') return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve(JSON.stringify(Object.assign({ ok: true, reply: reply || '오늘도 수고 많으셨어요. 따뜻하게 쉬어 보세요.', provider: 'gemini', model: 'gemini-flash-lite-latest', ms: 9, safety: 'ok' }, extra || {}))); } });
+      if (mode === 'ok') return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve(JSON.stringify(Object.assign({ ok: true, reply: reply || '오늘도 수고 많으셨어요. 따뜻하게 쉬어 보세요.', provider: 'groq', model: 'openai/gpt-oss-120b', ms: 9, safety: 'ok' }, extra || {}))); } });
       if (mode === '404chat') {
         if (String(url).indexOf('/chat') >= 0) return Promise.resolve({ ok: false, status: 404, text: function () { return Promise.resolve('{"ok":false}'); } });
         return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve(JSON.stringify({ ok: true, id: 't1', reply_text: '집 PC 브리지가 따뜻하게 답해요. 오늘 어떠세요?' })); } });
@@ -2024,7 +2024,7 @@ async (args) => {
     calls = [];
     const b = Aib.create({ baseUrl: 'http://ai.test', token: 'tkn', enabled: true });
     const r = await b.ask('오늘 좀 힘드네 전화번호 010-2222-3333', { history: [{ role: 'user', content: '제 이름은 김훈이야' }, { role: 'assistant', content: '아, 김훈님이시군요.' }], context: { lastTopic: 'taxi', lastIntent: 'taxi' } });
-    eq(r.source, 'cloud'); has(r.reply, '수고 많으셨'); ok(r.reply.length <= 120, 'reply len ' + r.reply.length); eq(r.provider, 'gemini');
+    eq(r.source, 'cloud'); has(r.reply, '수고 많으셨'); ok(r.reply.length <= 120, 'reply len ' + r.reply.length); eq(r.provider, 'groq');
     eq(calls.length, 1); eq(calls[0].url, 'http://ai.test/chat'); eq(calls[0].method, 'POST');
     ok(calls[0].headers['Authorization'] === 'Bearer tkn', 'auth header');
     const body = JSON.parse(calls[0].body);
@@ -2241,11 +2241,11 @@ async (args) => {
     return true;
   });
 
-  T('v361-ai-tips ai-brain 클라이언트 — 90자 상한·gemini-flash-lite-latest 권장·max_tokens 512·응급 레드플래그 가드', () => {
+  T('v361-ai-tips ai-brain 클라이언트 — 90자 상한·Groq 비학습 모델 권장·max_tokens 512·응급 레드플래그 가드', () => {
     const A = window.KongCareAiBrain;
     eq(A.MAX_REPLY_CHARS, 90);
-    eq(A.VERSION, '3.6.3');
-    eq(A.RECOMMENDED_GEMINI_MODEL, 'gemini-flash-lite-latest');
+    eq(A.VERSION, '3.7.0');
+    eq(A.RECOMMENDED_GROQ_MODEL, 'openai/gpt-oss-120b');
     eq(A.WORKER_MAX_OUTPUT_TOKENS, 512);
     const san = A.sanitizeReply('지금 피가 안 멈추고 출혈이 심해요. 지금 바로 119에 전화하세요.');
     eq(san.guard, 'emergency');
@@ -2315,7 +2315,7 @@ async (args) => {
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
-# v3.6.3 단위 시험 — 3.8초 폴백·띄어쓰기 정리·1줄 기억 메모(≤120자·가림)·채팅 슬림화·팝업 2연타 제거
+# v3.7.0 단위 시험 — 일상 대화만 Groq(비학습)·응급/의료/식단 고정 답·기억 메모 폰 밖 전송 0·띄어쓰기 정리·채팅 슬림화·팝업 2연타 제거
 # ---------------------------------------------------------------------------
 V363_SUITE_JS = r"""
 async (args) => {
@@ -2329,40 +2329,42 @@ async (args) => {
   const A = window.KongCareAiBrain;
   const realFetch = window.fetch;
 
-  T('v363-memo buildPayload — 최근 사용자 발화에서 요일·투석 병원·음식·동행을 결정적으로 뽑아 context.memo(≤120자)에 넣음', () => {
+  T('v363-memo buildPayload — 기억 메모(≤120자)는 기기 안(built.memo)에만 만들고, 요청 패킷(context)에는 넣지 않음(투석 지표·기억 폰 밖 전송 0)', () => {
     const hist = [
       { role: 'user', content: '안녕 아라야, 오늘 화요일이야. 오늘 여수 신기동 병원 투석 갔다 왔어.' },
       { role: 'assistant', content: '수고 많으셨어요.' },
-      { role: 'user', content: '저녁에 된장찌개 먹어도 될까?' },
-      { role: 'assistant', content: '맛있게 드세요.' },
+      { role: 'user', content: '저녁에 된장찌개 먹었어.' },
+      { role: 'assistant', content: '맛있게 드셨어요?' },
       { role: 'user', content: '우리 아들이랑 같이 산책하기로 했어.' },
       { role: 'assistant', content: '좋은 시간 보내세요.' }
     ];
     const built = A.buildPayload('오늘 투석한 병원 동네가 어디였어?', hist, { lastTopic: null, lastIntent: null });
-    const memo = (built.payload.context && built.payload.context.memo) || '';
+    const memo = built.memo || '';
     ok(memo.length > 0 && memo.length <= A.MEMO_MAX_CHARS, 'memo len ' + memo.length + ' memo=' + memo);
     has(memo, '화요일', 'weekday');
     has(memo, '신기동', 'dialysis place');
     has(memo, '된장찌개', 'food');
     has(memo, '아들', 'companion');
+    ok(!built.payload.context || built.payload.context.memo === undefined, 'context.memo must not be sent: ' + JSON.stringify(built.payload.context));
+    ok(built.json.indexOf('요일:') < 0 && built.json.indexOf('동행:') < 0 && built.json.indexOf('음식:') < 0, 'memo leaked into wire json: ' + built.json);
     ok(built.bytes <= 1024 && A.byteLen(built.json) <= 1024, 'bytes ' + built.bytes);
     return true;
   });
 
-  await TAsync('v363-memo rolling — 3턴(6메시지) 창을 넘어가도 요일·투석 병원·음식·동행·장소가 이어 기억되고 요청은 ≤1KB·허용 키만', async () => {
+  await TAsync('v363-memo rolling — 3턴(6메시지) 창을 넘어가도 기기 안 기억 메모(state.memo)로 이어 가고, 요청은 ≤1KB·허용 키만(context.memo 0)', async () => {
     let lastReq = null, lastRaw = '';
     window.fetch = function (url, init) {
       lastRaw = (init && init.body) ? String(init.body) : '';
       try { lastReq = JSON.parse(lastRaw); } catch (e) { lastReq = null; }
-      return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve(JSON.stringify({ ok: true, reply: '네, 기억하고 있어요. 오늘도 수고 많으셨어요?', provider: 'gemini', model: 'gemini-flash-lite-latest', ms: 5, safety: 'ok' })); } });
+      return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve(JSON.stringify({ ok: true, reply: '네, 기억하고 있어요. 오늘도 수고 많으셨어요?', provider: 'groq', model: 'openai/gpt-oss-120b', ms: 5, safety: 'ok' })); } });
     };
     const b = A.create({ baseUrl: 'http://ai.test', enabled: true, timeoutMs: 400 });
     const lines = [
       '안녕 아라야, 오늘 화요일이야.',
       '오늘 여수 신기동 병원 투석 갔다 왔어.',
       '좀 피곤한데 기분은 괜찮아.',
-      '저녁에 된장찌개 먹어도 될까?',
-      '소금 안 넣고 맑게 끓여 먹으려고.',
+      '저녁에 된장찌개 먹었어.',
+      '맑게 끓여서 먹었어.',
       '아까 내가 좋아하는 국이 뭐라고 했지?',
       '우리 아들이랑 같이 산책하기로 했어.',
       '여수 동동다리 가면 시원하겠지?',
@@ -2375,21 +2377,21 @@ async (args) => {
       eq(r.source, 'cloud', 'turn ' + i);
       hist.push({ role: 'user', content: lines[i] }, { role: 'assistant', content: r.reply });
     }
-    const memo = (lastReq && lastReq.context && lastReq.context.memo) || '';
+    const memo = b.getState().memo || '';
     ok(memo.length > 0 && memo.length <= 120, 'memo len ' + memo.length + ' memo=' + memo);
     has(memo, '화요일', 'weekday after 10 turns');
     has(memo, '신기동', 'dialysis place after 10 turns');
     has(memo, '된장찌개', 'food after 10 turns');
     has(memo, '아들', 'companion after 10 turns');
     has(memo, '동동다리', 'place after 10 turns');
+    ok(lastReq && lastReq.context && lastReq.context.memo === undefined, 'wire context.memo must be absent: ' + lastRaw.slice(0, 200));
     ok(Object.keys(lastReq).sort().join(',') === 'context,history,text', 'req keys ' + Object.keys(lastReq));
     ok(A.byteLen(lastRaw) <= 1024, 'raw bytes ' + A.byteLen(lastRaw));
-    eq(b.getState().memo, memo, 'state.memo');
     window.fetch = realFetch;
     return true;
   });
 
-  T('v363-memo PII 가림 — 메모에 전화번호·이름·주소 원문 0(maskPII 통과), 상한 120자', () => {
+  T('v363-memo PII 가림 — 기억 메모에 전화번호·이름·주소 원문 0(maskPII 통과), 상한 120자, 패킷에 메모 0', () => {
     const memo = A.buildMemo([{ role: 'user', content: '화요일 내 전화번호 010-1234-5678이고 제 이름은 김훈이야. 우리 아들이랑 산책했어.' }], '', '');
     ok(memo.length <= 120, 'len ' + memo.length);
     ok(memo.indexOf('010-1234-5678') < 0 && memo.indexOf('1234') < 0, 'phone leaked: ' + memo);
@@ -2397,21 +2399,19 @@ async (args) => {
     has(memo, '화요일', 'weekday');
     has(memo, '아들', 'companion');
     const built = A.buildPayload('제 이름은 김훈이고 전화번호는 010-2222-3333이야. 오늘 화요일이야.', [], {}, {});
-    const m2 = built.payload.context.memo || '';
-    ok(m2.indexOf('김훈') < 0 && m2.indexOf('010-2222-3333') < 0 && m2.indexOf('2222') < 0, 'payload memo leaked: ' + m2);
-    has(m2, '화요일', 'payload memo weekday');
+    ok(!built.payload.context || built.payload.context.memo === undefined, 'payload memo must be absent');
+    ok(built.json.indexOf('김훈') < 0 && built.json.indexOf('010-2222-3333') < 0, 'PII leaked in payload');
     const capped = A.buildMemo([{ role: 'user', content: '화요일 여수한국병원 투석 다녀왔고 신기동 병원이고 된장찌개 먹고 아들이랑 산책하고 여수 동동다리 갔어. ' + new Array(30).join('가나다라마바사') }], '', '');
     ok(capped.length <= 120, 'capped len ' + capped.length);
     return true;
   });
 
-  await TAsync('v363-worker timeout·cleanSpacing·context memo — 3.8초 상수·한국어 띄어쓰기 5종·기억 메모 힌트(워커 2차 마스킹)', async () => {
+  await TAsync('v363-worker timeout·cleanSpacing — Groq 3.8초 상수·한국어 띄어쓰기 5종·기억 메모는 프롬프트에 넣지 않음', async () => {
     const src = await (await fetch('worker/kongcare-ai-worker.js')).text();
-    ok(src.indexOf("const WORKER_VERSION = '3.6.3'") >= 0, 'worker version');
-    ok(src.indexOf('const GEMINI_TIMEOUT_MS = 3800;') >= 0, 'GEMINI_TIMEOUT_MS');
-    ok(src.indexOf('const NVIDIA_TIMEOUT_MS = 3800;') >= 0, 'NVIDIA_TIMEOUT_MS');
-    ok(src.indexOf('GEMINI_TIMEOUT_MS\n  );') >= 0, 'gemini uses GEMINI_TIMEOUT_MS');
-    ok(src.indexOf("which === 'nvidia' ? NVIDIA_TIMEOUT_MS : MISTRAL_TIMEOUT_MS") >= 0, 'nvidia uses NVIDIA_TIMEOUT_MS');
+    ok(src.indexOf("const WORKER_VERSION = '3.7.0'") >= 0, 'worker version');
+    ok(src.indexOf('const GROQ_TIMEOUT_MS = 3800;') >= 0, 'GROQ_TIMEOUT_MS');
+    ok(src.indexOf('}, GROQ_TIMEOUT_MS);') >= 0, 'groq uses GROQ_TIMEOUT_MS');
+    ok(src.indexOf('generativelanguage.googleapis.com') < 0 && src.indexOf('integrate.api.nvidia.com') < 0 && src.indexOf('api.mistral.ai') < 0, 'old providers removed');
     const W = await import('/worker/kongcare-ai-worker.js');
     eq(W.cleanSpacing('반 가워요 손 이 덕 분에 괜찮으신가 요 드 시고'), '반가워요 손이 덕분에 괜찮으신가요 드시고', 'cleanSpacing 5');
     eq(W.cleanSpacing('오늘 날씨 어떠세요? 그냥 편히 쉬세요.'), '오늘 날씨 어떠세요? 그냥 편히 쉬세요.', 'cleanSpacing keeps normal');
@@ -2421,69 +2421,60 @@ async (args) => {
     eq(r2.guard, 'ok'); has(r2.text, '드시고', 'cleanReply 드시고');
     const r3 = W.cleanReply('손 이 부으셨으면 편히 쉬세요.');
     has(r3.text, '손이', 'cleanReply 손이');
-    const h1 = W.contextHint({ memo: '요일:화요일 / 투석:신기동 병원 / 음식:된장찌개' });
-    has(h1, '기억 메모', 'memo hint');
-    has(h1, '화요일', 'memo weekday');
-    has(h1, '된장찌개', 'memo food');
-    ok(h1.length <= 260, 'hint len ' + h1.length);
-    const h2 = W.contextHint({ memo: '전화 010-1234-5678 이름 김훈입니다' });
-    ok(h2.indexOf('010-1234-5678') < 0 && h2.indexOf('1234') < 0, 'worker memo phone leaked: ' + h2);
-    ok(h2.indexOf('김훈') < 0, 'worker memo name leaked: ' + h2);
-    has(h2, '[전화번호]', 'worker memo masked phone');
+    const h1 = W.contextHint({ lastTopic: 'taxi' });
+    has(h1, '직전 화제', 'topic hint');
+    const h2 = W.contextHint({ memo: '요일:화요일 / 투석:신기동 병원 / 음식:된장찌개' });
+    eq(h2, '', 'memo-only context must yield no hint (기억 메모 폰 밖 전송 0)');
     eq(W.contextHint({}), '', 'empty context');
     return true;
   });
 
-  await TAsync('v363-worker-failover — 느린 Gemini 는 3.8초 AbortController 로 끊고 무료 NVIDIA 로 즉시 폴백(답·provider·시간)', async () => {
+  await TAsync('v363-worker-failover — Groq 3.8초 AbortController 로 끊고, 실패하면 502(로컬 아라 폴백)로 돌려준다 — 상류 호출 1회·abort signal', async () => {
     ok(window.__kcV363W, 'worker module missing');
     const W = window.__kcV363W;
     let calls = [];
     window.fetch = function (url, init) {
       const u = String(url);
       calls.push({ url: u, hasSignal: !!(init && init.signal) });
-      if (u.indexOf('generativelanguage.googleapis.com') >= 0) {
+      if (u.indexOf('api.groq.com') >= 0) {
         return new Promise(function (resolve, reject) {
           const sig = init && init.signal;
           const fire = function () { const e = new Error('aborted'); e.name = 'AbortError'; reject(e); };
           if (sig) { if (sig.aborted) { fire(); return; } sig.addEventListener('abort', fire); }
         });
       }
-      if (u.indexOf('integrate.api.nvidia.com') >= 0) {
-        return Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { content: '오늘도 수고 많으셨어요. 기분은 어떠세요?' } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-      }
       return Promise.reject(new Error('unexpected ' + u));
     };
     try {
       const req = new Request('https://worker.test/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: '오늘 좀 힘드네', history: [], context: { memo: '요일:화요일' } }) });
       const t0 = Date.now();
-      const res = await W.default.fetch(req, { GEMINI_API_KEY: 'k1', NVIDIA_API_KEY: 'k2' });
+      const res = await W.default.fetch(req, { GROQ_API_KEY: 'k1' });
       const data = await res.json();
       const dt = Date.now() - t0;
-      eq(data.ok, true, 'ok');
-      eq(data.provider, 'nvidia', 'provider fallback');
-      has(data.reply, '수고 많으셨', 'reply');
-      ok(dt >= 3600 && dt < 6000, 'fallback dt ' + dt);
-      eq(calls.length, 2, 'calls ' + calls.length);
-      ok(calls[0].url.indexOf('generativelanguage') >= 0 && calls[1].url.indexOf('nvidia') >= 0, JSON.stringify(calls));
-      ok(calls[0].hasSignal && calls[1].hasSignal, 'abort signals');
+      eq(res.status, 502, 'status 502');
+      eq(data.ok, false, 'ok false');
+      eq(calls.length, 1, 'calls ' + calls.length);
+      ok(calls[0].url.indexOf('api.groq.com') >= 0, JSON.stringify(calls));
+      ok(calls[0].hasSignal, 'abort signal');
+      ok(dt >= 3600 && dt < 6000, 'timeout dt ' + dt);
       return true;
     } finally { window.fetch = realFetch; }
   });
 
-  await TAsync('RED-47 (v3.6.3 3.8초 폴백): GEMINI_TIMEOUT_MS 를 7초로 늘리거나 nvidia 타임아웃 분기를 빼면 잡힌다', async () => {
+  await TAsync('RED-47 (v3.7.0 3.8초 Groq 타임아웃·단일 제공자): GROQ_TIMEOUT_MS 를 7초로 늘리거나 옛 Gemini/NVIDIA 주소를 되살리면 잡힌다', async () => {
     const src = await (await fetch('worker/kongcare-ai-worker.js')).text();
-    function okSrc(t) { return t.indexOf('const GEMINI_TIMEOUT_MS = 3800;') >= 0 && t.indexOf('const NVIDIA_TIMEOUT_MS = 3800;') >= 0 && t.indexOf('GEMINI_TIMEOUT_MS\n  );') >= 0 && t.indexOf("which === 'nvidia' ? NVIDIA_TIMEOUT_MS : MISTRAL_TIMEOUT_MS") >= 0; }
-    if (!okSrc(src)) return 'timeout contract missing';
-    if (okSrc(src.replace('const GEMINI_TIMEOUT_MS = 3800;', 'const GEMINI_TIMEOUT_MS = 7000;'))) return 'mutant(timeout 7000) survived';
-    if (okSrc(src.replace("which === 'nvidia' ? NVIDIA_TIMEOUT_MS : MISTRAL_TIMEOUT_MS", 'MISTRAL_TIMEOUT_MS'))) return 'mutant(nvidia timeout removed) survived';
+    function okSrc(t) { return t.indexOf('const GROQ_TIMEOUT_MS = 3800;') >= 0 && t.indexOf('}, GROQ_TIMEOUT_MS);') >= 0 && t.indexOf('generativelanguage.googleapis.com') < 0 && t.indexOf('integrate.api.nvidia.com') < 0; }
+    if (!okSrc(src)) return 'timeout/provider contract missing';
+    if (okSrc(src.replace('const GROQ_TIMEOUT_MS = 3800;', 'const GROQ_TIMEOUT_MS = 7000;'))) return 'mutant(timeout 7000) survived';
+    if (okSrc(src + "\n// generativelanguage.googleapis.com")) return 'mutant(gemini restored) survived';
     return true;
   });
 
-  await TAsync('RED-48 (v3.6.3 1줄 기억 메모): memo 상한·가림 처리·패킷 연결을 빼면 잡힌다', async () => {
+  await TAsync('RED-48 (v3.7.0 기억 메모 폰 밖 전송 0): memo 상한·가림 처리를 빼거나 ctx.memo 를 패킷에 다시 싣거나 가드를 빼면 잡힌다', async () => {
     const src = await (await fetch('js/ai-brain.js')).text();
-    function okSrc(t) { return t.indexOf('var MEMO_MAX_CHARS = 120') >= 0 && t.indexOf('var memo = buildMemo(cleanHist, rawText, prevMemo);') >= 0 && t.indexOf('maskPII(parts.join') >= 0 && t.indexOf('if (memo) ctx.memo = memo;') >= 0; }
-    if (!okSrc(src)) return 'memo source contract missing';
-    if (okSrc(src.replace('if (memo) ctx.memo = memo;', '/* no memo */'))) return 'mutant(no memo attach) survived';
+    function okSrc(t) { return t.indexOf('var MEMO_MAX_CHARS = 120') >= 0 && t.indexOf('var memo = buildMemo(cleanHist, rawText, prevMemo);') >= 0 && t.indexOf('maskPII(parts.join') >= 0 && t.indexOf('ctx.memo = memo') < 0 && t.indexOf("localResult('guard_medical')") >= 0 && t.indexOf("localResult('guard_emergency')") >= 0; }
+    if (!okSrc(src)) return 'memo/guard source contract missing';
+    if (okSrc(src.replace('var payload = { text: maskedText, history: cleanHist, context: ctx };', 'ctx.memo = memo; var payload = { text: maskedText, history: cleanHist, context: ctx };'))) return 'mutant(ctx.memo attach) survived';
     const maskLine = "var s = maskPII(parts.join(' / ')).replace(/\\s+/g, ' ').trim();";
     const noMaskLine = "var s = parts.join(' / ').trim();";
     if (src.indexOf(maskLine) < 0) return 'memo mask source missing';
@@ -2492,7 +2483,71 @@ async (args) => {
     return true;
   });
 
-  await TAsync('RED-49 (v3.6.3 채팅 슬림화): 무료 AI 답에 복지 버튼 6개를 다시 붙이거나 129 중복 제거를 빼면 잡힌다', async () => {
+  await TAsync('v37-groq-guard 워커 — 일상 대화만 Groq(비학습)로: 응급 119·의료·약·식단 기준은 상류 호출 0 고정 답, 일상 대화만 Groq 호출·기억 메모 프롬프트 0', async () => {
+    ok(window.__kcV363W, 'worker module missing');
+    const W = window.__kcV363W;
+    let calls = [];
+    window.fetch = function (url, init) {
+      const u = String(url);
+      calls.push({ url: u, body: (init && init.body) ? String(init.body) : '', auth: (init && init.headers && init.headers.Authorization) || '' });
+      return Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { content: '오늘도 수고 많으셨어요. 기분은 어떠세요?' } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    };
+    const env = { GROQ_API_KEY: 'gk-test' };
+    async function ask(text, extra) {
+      const req = new Request('https://worker.test/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ text, history: [], context: {} }, extra || {})) });
+      const res = await W.default.fetch(req, env);
+      return { status: res.status, data: await res.json() };
+    }
+    try {
+      const e1 = await ask('숨이 차고 가슴이 아파요');
+      eq(e1.data.safety, 'emergency', 'emergency safety'); has(e1.data.reply, '119', 'emergency 119'); eq(calls.length, 0, 'emergency no upstream');
+      const m1 = await ask('투석량 줄여도 돼?');
+      eq(m1.data.safety, 'medical', 'medical safety'); has(m1.data.reply, '의료진', 'medical reply'); eq(calls.length, 0, 'medical no upstream');
+      const m2 = await ask('약 먹어도 돼요?');
+      eq(m2.data.safety, 'medical', 'medicine safety'); eq(calls.length, 0, 'medicine no upstream');
+      const d1 = await ask('바나나 먹어도 돼?');
+      eq(d1.data.safety, 'diet', 'diet safety'); has(d1.data.reply, '영양사', 'diet reply'); eq(calls.length, 0, 'diet no upstream');
+      const d2 = await ask('하루에 물 얼마나 마셔?');
+      ok(d2.data.safety === 'diet' || d2.data.safety === 'medical', 'water amount guard safety: ' + d2.data.safety); eq(calls.length, 0, 'water amount no upstream');
+      const d3 = await ask('수분 얼마나 마셔도 돼?');
+      eq(d3.data.safety, 'diet', 'fluid diet safety'); eq(calls.length, 0, 'fluid diet no upstream');
+      const ok1 = await ask('오늘 좀 힘드네', { context: { lastTopic: 'home', memo: '요일:화요일 / 투석:신기동 병원' } });
+      eq(ok1.status, 200, 'daily status'); eq(ok1.data.ok, true, 'daily ok'); eq(ok1.data.provider, 'groq', 'provider groq');
+      eq(calls.length, 1, 'one upstream call'); has(calls[0].url, 'api.groq.com', 'groq url');
+      eq(calls[0].auth, 'Bearer gk-test', 'groq bearer');
+      has(calls[0].body, 'openai/gpt-oss-120b', 'groq model');
+      ok(calls[0].body.indexOf('기억 메모') < 0 && calls[0].body.indexOf('화요일') < 0, 'memo must not reach prompt: ' + calls[0].body.slice(0, 200));
+      const h = await W.default.fetch(new Request('https://worker.test/health', { method: 'GET' }), env);
+      const hd = await h.json();
+      eq(hd.version, '3.7.0', 'health version'); eq((hd.providers || []).join(','), 'groq', 'providers groq'); eq(hd.dailyOnly, true, 'dailyOnly');
+      const noKey = await W.default.fetch(new Request('https://worker.test/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: '오늘 좀 힘드네' }) }), {});
+      eq(noKey.status, 503, 'no key 503');
+      return true;
+    } finally { window.fetch = realFetch; }
+  });
+
+  await TAsync('v37-memo-local 클라이언트 — 응급·의료·약·식단 기준은 네트워크 0(guard_emergency·guard_medical), 일상 대화만 cloud·기억 메모는 기기 안에만', async () => {
+    let bodies = [];
+    window.fetch = function (url, init) { bodies.push((init && init.body) ? String(init.body) : ''); return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve(JSON.stringify({ ok: true, reply: '오늘도 수고 많으셨어요. 기분은 어떠세요?', provider: 'groq', model: 'openai/gpt-oss-120b', ms: 5, safety: 'ok' })); } }); };
+    const b = A.create({ baseUrl: 'http://ai.test', enabled: true, timeoutMs: 400 });
+    const e = await b.ask('숨이 너무 차요');
+    eq(e.source, 'local'); eq(e.reason, 'guard_emergency'); eq(bodies.length, 0);
+    const m = await b.ask('투석 시간 늘려도 돼?');
+    eq(m.source, 'local'); eq(m.reason, 'guard_medical'); eq(bodies.length, 0);
+    const m2 = await b.ask('약 먹어도 괜찮아?');
+    eq(m2.source, 'local'); eq(m2.reason, 'guard_medical'); eq(bodies.length, 0);
+    const d = await b.ask('칼륨 얼마나 먹어도 돼?');
+    eq(d.source, 'local'); eq(d.reason, 'guard_medical'); eq(bodies.length, 0);
+    const c = await b.ask('오늘 화요일에 투석 다녀왔어 기분이 좋아');
+    eq(c.source, 'cloud'); eq(bodies.length, 1);
+    ok(bodies[0].indexOf('context.memo') < 0 && bodies[0].indexOf('memo') < 0, 'wire body has no memo: ' + bodies[0]);
+    const st = b.getState();
+    ok(st.memo && st.memo.length > 0, 'local memo kept: ' + st.memo);
+    window.fetch = realFetch;
+    return true;
+  });
+
+  await TAsync('RED-49 (v3.7.0 채팅 슬림화): 무료 AI 답에 복지 버튼 6개를 다시 붙이거나 129 중복 제거를 빼면 잡힌다', async () => {
     const blk = await (await fetch('blocks/ara-ai/block.js')).text();
     const ara = await (await fetch('js/ara.js')).text();
     function slimOk(t) { return t.indexOf('function buildBrainResponse') >= 0 && t.indexOf('chips: [], emergency: false, warm: false, brain: true') >= 0 && t.indexOf("warmText = ''") >= 0 && t.indexOf('일상을 돕는 도우미이니)') >= 0; }
@@ -2504,7 +2559,7 @@ async (args) => {
     return true;
   });
 
-  await TAsync('RED-50 (v3.6.3 팝업 2연타 제거): [확인했어요] 뒤 화면 안내 자동 팝업을 되살리면 잡힌다', async () => {
+  await TAsync('RED-50 (v3.7.0 팝업 2연타 제거): [확인했어요] 뒤 화면 안내 자동 팝업을 되살리면 잡힌다', async () => {
     const app = await (await fetch('js/app.js')).text();
     function quietOk(t) {
       const i = t.indexOf("var noticeOk = $('#noticeOk');");
@@ -2624,7 +2679,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        # v3.6.3: 무료 AI 대화 두뇌가 기본 켜짐이므로, AI 전용 시험(ctx_ai)을 뺀 모든 문맥은
+        # v3.7.0: 무료 AI 대화 두뇌가 기본 켜짐이므로, AI 전용 시험(ctx_ai)을 뺀 모든 문맥은
         # 외부 Worker 호출 없이 결정적인 로컬 아라 동작을 검증하도록 kc.aiBrain 을 꺼 둔 상태로 시작합니다.
         AI_OFF_INIT = "try{localStorage.setItem('kc.aiBrain', JSON.stringify({enabled:false,url:'',token:''}))}catch(e){}"
         def new_ctx(ai_off=True, **kw):
@@ -3106,7 +3161,7 @@ def run_browser(checks, port, info, rules, knowledge):
 
         def sw_cleanup_contract(sw_code, app_code):
             need_sw = [
-                "const VERSION = '3.6.3'", "const CACHE = 'kongcare-v3.6.3'", "await self.skipWaiting()",
+                "const VERSION = '3.7.0'", "const CACHE = 'kongcare-v3.7.0'", "await self.skipWaiting()",
                 "k !== CACHE && k.indexOf('kongcare-') === 0", "caches.delete(k)",
                 "await self.clients.claim()", "type: 'KC_SW_UPDATED'"
             ]
@@ -3143,9 +3198,9 @@ def run_browser(checks, port, info, rules, knowledge):
         psw.evaluate("navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'KC_SW_UPDATED', version: '3.4.1' } }))")
         psw.wait_for_timeout(420)
         sw_first = psw.evaluate("({alive: window.__firstAlive === 'yes', keys: null})")
-        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.6.3') >= 0 ? await caches.open('kongcare-v3.6.3') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
-        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.6.3 프리캐시 유지",
-                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.6.3" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
+        sw_caches = psw.evaluate("(async () => { const ks = await caches.keys(); const cur = ks.indexOf('kongcare-v3.7.0') >= 0 ? await caches.open('kongcare-v3.7.0') : null; const n = cur ? (await cur.keys()).length : 0; const has = cur ? !!(await cur.match('index.html')) : false; return { keys: ks, n: n, has: has }; })()")
+        checks.check("v341-sw-cleanup", "실브라우저 SW — 구버전 kongcare-v3.3.1·kongcare-v3.4.0 캐시 자동 삭제·타 앱 캐시 보존·현재 kongcare-v3.7.0 프리캐시 유지",
+                     ("kongcare-v3.3.1" in seeded_keys and "kongcare-v3.4.0" in seeded_keys and "kongcare-v3.3.1" not in sw_caches["keys"] and "kongcare-v3.4.0" not in sw_caches["keys"] and "kongcare-v3.7.0" in sw_caches["keys"] and "other-app-cache" in sw_caches["keys"] and sw_caches["has"] and sw_caches["n"] >= 10),
                      f"seeded={seeded_keys} after={sw_caches}")
         checks.check("v341-sw-cleanup", "첫 설치(controllerchange·알림)에는 자동 새로고침하지 않음(새 방문자 화면 깜빡임 0)", sw_first["alive"], str(sw_first))
 
@@ -3399,16 +3454,16 @@ def run_browser(checks, port, info, rules, knowledge):
         pg.click("#noticeOk")
         pg.wait_for_timeout(600)
         checks.check("notice", "[확인했어요] → 기기 저장·다음에 안 뜸", pg.evaluate("localStorage.getItem('kc.noticeVer')") == "3.3.0" and pg.get_attribute("#noticeBack", "data-open") == "0")
-        # v3.6.3: 첫 인사 [확인했어요] 뒤 '아라의 화면 안내' 시트가 곧바로 또 뜨지 않음 — 첫 방문 팝업 2연타 제거
-        checks.check("notice", "v3.6.3 첫 인사 [확인했어요] 뒤 아라 화면 안내 시트 자동 팝업 0(팝업 2연타 제거) — 상단 안내 바만 접힌 채 표시", pg.get_attribute("#guideBack", "data-open") == "0" and pg.get_attribute("#noticeBack", "data-open") == "0" and pg.is_visible("#guideBarFold") and pg.inner_text("#guideBarTitle") == "오늘")
-        # v3.6.3: 화면 안내 시트는 상단 안내 바 [펼치기] → [화면 안내 크게 보기] 로 연다
+        # v3.7.0: 첫 인사 [확인했어요] 뒤 '아라의 화면 안내' 시트가 곧바로 또 뜨지 않음 — 첫 방문 팝업 2연타 제거
+        checks.check("notice", "v3.7.0 첫 인사 [확인했어요] 뒤 아라 화면 안내 시트 자동 팝업 0(팝업 2연타 제거) — 상단 안내 바만 접힌 채 표시", pg.get_attribute("#guideBack", "data-open") == "0" and pg.get_attribute("#noticeBack", "data-open") == "0" and pg.is_visible("#guideBarFold") and pg.inner_text("#guideBarTitle") == "오늘")
+        # v3.7.0: 화면 안내 시트는 상단 안내 바 [펼치기] → [화면 안내 크게 보기] 로 연다
         pg.click("#guideBarFold")
         pg.wait_for_timeout(200)
         fold_steps = pg.locator("#guideBarSteps li").count()
         pg.click("#guideBarOpenSheet")
         pg.wait_for_selector("#guideBack[data-open='1']", timeout=5000)
         gtxt = pg.inner_text("#guideBack")
-        checks.check("guide", "v3.6.3 화면 안내는 상단 안내 바 [펼치기] → [화면 안내 크게 보기] 로 열림 + 시트 구성(지금 여신 화면·1·2·3번·소리로 듣기·닫기) 그대로", fold_steps == 3 and pg.get_attribute("#guideBack", "data-open") == "1" and pg.inner_text("#guideSheetScreen") == "오늘" and pg.locator("#guideSheetSteps li").count() == 3 and all(k in gtxt for k in ["지금 여신 화면", "이렇게 하시면 돼요", "다음 창으로 넘어가 드릴까요?", "1·2·3번 중 몇 번으로 들어갈까요?", "궁금하신 게 뭐신가요?", "닫기 / 다음부터 숨기기", "소리로 듣기"]), f"fold_steps={fold_steps} " + gtxt[:120].replace("\n", " | "))
+        checks.check("guide", "v3.7.0 화면 안내는 상단 안내 바 [펼치기] → [화면 안내 크게 보기] 로 열림 + 시트 구성(지금 여신 화면·1·2·3번·소리로 듣기·닫기) 그대로", fold_steps == 3 and pg.get_attribute("#guideBack", "data-open") == "1" and pg.inner_text("#guideSheetScreen") == "오늘" and pg.locator("#guideSheetSteps li").count() == 3 and all(k in gtxt for k in ["지금 여신 화면", "이렇게 하시면 돼요", "다음 창으로 넘어가 드릴까요?", "1·2·3번 중 몇 번으로 들어갈까요?", "궁금하신 게 뭐신가요?", "닫기 / 다음부터 숨기기", "소리로 듣기"]), f"fold_steps={fold_steps} " + gtxt[:120].replace("\n", " | "))
         shot(pg, "22-guide-sheet.png")
         pg.click("#guideSheetTts")
         pg.wait_for_timeout(150)
@@ -4170,7 +4225,7 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("v33-brand", "의료·복지 답변 말풍선 안 따뜻한 1줄 고지", "일상을 돕는 도우미이니, 진료나 혜택 확정은 병원 선생님·주민센터(129)와 함께 확인해 주세요" in warm_bubble, warm_bubble[-90:])
         pw.fill("#araInput", "화성 탐사 지원 있어?"); pw.press("#araInput", "Enter"); pw.wait_for_timeout(320)
         slim_fb = pw.evaluate("(()=>{const b=document.querySelectorAll('#araLog .ara-msg .bubble'); const last=b[b.length-1]; const ps=Array.from(last.querySelectorAll('p')).map(p=>p.textContent); return {text:last.innerText.slice(-220), notes:ps.filter(t=>/129/.test(t)).length, warm:last.querySelectorAll('.b-warm').length, chips:document.querySelectorAll('#araChips .ara-chip, #araChips a').length};})()")
-        checks.check("v363-chat-slim", "v3.6.3 못 알아들은 폴백 말풍선 — 129 안내는 한 줄만(중복 문단 0·따뜻한 1줄 겹침 0) + 복지 폴백 버튼은 유지", slim_fb["notes"] == 1 and slim_fb["warm"] == 0 and slim_fb["chips"] >= 5, str(slim_fb))
+        checks.check("v363-chat-slim", "v3.7.0 못 알아들은 폴백 말풍선 — 129 안내는 한 줄만(중복 문단 0·따뜻한 1줄 겹침 0) + 복지 폴백 버튼은 유지", slim_fb["notes"] == 1 and slim_fb["warm"] == 0 and slim_fb["chips"] >= 5, str(slim_fb))
         shot(pw, "v33-08-ara-local.png")
         pw.click("#araClose"); pw.wait_for_timeout(120)
 
@@ -5340,7 +5395,7 @@ def run_browser(checks, port, info, rules, knowledge):
                 self.end_headers()
             def do_GET(self):
                 if self.path.startswith("/health"):
-                    self._send(200, {"ok": True, "name": "kongcare-ai-bridge", "version": "3.6.3", "providers": ["gemini", "nvidia", "mistral"], "maxChars": 90, "masked": True, "tokenRequired": False})
+                    self._send(200, {"ok": True, "name": "kongcare-ai-bridge", "version": "3.7.0", "providers": ["groq"], "maxChars": 90, "masked": True, "tokenRequired": False, "dailyOnly": True})
                 else:
                     self._send(404, {"ok": False})
             def do_POST(self):
@@ -5370,7 +5425,7 @@ def run_browser(checks, port, info, rules, knowledge):
                         return
                     self._send(200, {"ok": True, "id": "t1", "reply_text": "집 PC 브리지가 따뜻하게 답해요. 오늘 어떠세요?"})
                     return
-                self._send(200, {"ok": True, "reply": AIB_STATE["reply"], "provider": "gemini", "model": "gemini-flash-lite-latest", "ms": 7, "safety": "ok"})
+                self._send(200, {"ok": True, "reply": AIB_STATE["reply"], "provider": "groq", "model": "openai/gpt-oss-120b", "ms": 7, "safety": "ok"})
 
         asrv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _AiBrainHandler)
         aport = asrv.server_address[1]
@@ -5389,23 +5444,23 @@ def run_browser(checks, port, info, rules, knowledge):
         pai.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
         pai.wait_for_timeout(320)
 
-        # 1) v3.6.3 자동 연결 기본값(기본 Worker 주소 미리 채움·켜짐·안내 1줄) + 끄기/켜기 + 연결 테스트
+        # 1) v3.7.0 자동 연결 기본값(기본 Worker 주소 미리 채움·켜짐·안내 1줄) + 끄기/켜기 + 연결 테스트
         pai.click("#tab-settings"); pai.wait_for_timeout(220)
         settings_details(pai, True)
         ai0 = pai.evaluate("({checked: document.getElementById('aiBrainToggle').checked, url: document.getElementById('setAiBrainUrl').value, stored: localStorage.getItem('kc.aiBrain'), consent: localStorage.getItem('kc.aiBrainConsent'), title: document.querySelector('#setAiBrain h3').textContent, status: document.getElementById('aiBrainStatus').textContent, notice: document.getElementById('aiBrainPrivacyNote').textContent, active: KongCareCore.getController('ara-ai').getAiBrainState().active, sq: document.getElementById('shadowQueueInfo').textContent, hasTest: !!document.getElementById('aiBrainTestBtn'), hasClear: !!document.getElementById('shadowQueueClearBtn')})")
-        checks.check("v36-ai-brain", "내 설정 '아라 무료 AI 대화 두뇌' 칸 — v3.6.3 기본 자동 연결(체크됨·기본 Worker 주소 미리 채움·컨트롤러 활성·'자동 연결됨 (변경·끄기 가능)') + 1줄 개인정보 가림 안내", ai0["checked"] and ai0["url"] == "https://kongcare-ai.a45871730.workers.dev" and ai0["stored"] is None and ai0["consent"] is None and "아라 무료 AI 대화 두뇌" in ai0["title"] and "자동 연결됨 (변경·끄기 가능)" in ai0["status"] and "개인정보(이름·전화번호·주소)는 자동으로 가려서 보내며, 언제든 끌 수 있어요" in ai0["notice"] and ai0["active"] is True and "1KB 이하" in ai0["sq"] and ai0["hasTest"] and ai0["hasClear"], str(ai0))
+        checks.check("v36-ai-brain", "내 설정 '아라 무료 AI 대화 두뇌' 칸 — v3.7.0 기본 자동 연결(체크됨·기본 Worker 주소 미리 채움·컨트롤러 활성·'자동 연결됨 (변경·끄기 가능)') + 1줄 개인정보 가림 안내", ai0["checked"] and ai0["url"] == "https://kongcare-ai.a45871730.workers.dev" and ai0["stored"] is None and ai0["consent"] is None and "아라 무료 AI 대화 두뇌" in ai0["title"] and "자동 연결됨 (변경·끄기 가능)" in ai0["status"] and "개인정보(이름·전화번호·주소)는 자동으로 가려서 보내며, 언제든 끌 수 있어요" in ai0["notice"] and ai0["active"] is True and "1KB 이하" in ai0["sq"] and ai0["hasTest"] and ai0["hasClear"], str(ai0))
         pai.evaluate("document.getElementById('setAiBrain').scrollIntoView({block:'start'}); window.scrollBy(0,-70);"); pai.wait_for_timeout(220)
         shot360(pai, "v360-ai-brain-settings-off.png")
         pai.click("#aiBrainToggle"); pai.wait_for_timeout(240)
         ai1 = pai.evaluate("({checked: document.getElementById('aiBrainToggle').checked, cfg: JSON.parse(localStorage.getItem('kc.aiBrain')||'null'), status: document.getElementById('aiBrainStatus').textContent, msg: document.getElementById('aiBrainMsg').textContent, active: KongCareCore.getController('ara-ai').getAiBrainState().active, sheetOpen: document.getElementById('sheetBack').getAttribute('data-open') === '1'})")
-        checks.check("v36-ai-brain", "v3.6.3 자동 연결 끄기 — 차단 창 없이 바로 꺼짐 저장(enabled=false)·컨트롤러 비활성·'꺼짐' 표시", (not ai1["checked"]) and ai1["cfg"] and ai1["cfg"]["enabled"] is False and "꺼짐" in ai1["status"] and "껐어요" in ai1["msg"] and (not ai1["active"]) and (not ai1["sheetOpen"]), str(ai1))
+        checks.check("v36-ai-brain", "v3.7.0 자동 연결 끄기 — 차단 창 없이 바로 꺼짐 저장(enabled=false)·컨트롤러 비활성·'꺼짐' 표시", (not ai1["checked"]) and ai1["cfg"] and ai1["cfg"]["enabled"] is False and "꺼짐" in ai1["status"] and "껐어요" in ai1["msg"] and (not ai1["active"]) and (not ai1["sheetOpen"]), str(ai1))
         pai.fill("#setAiBrainUrl", aib_url)
         pai.click("#aiBrainToggle"); pai.wait_for_timeout(300)
         ai2 = pai.evaluate("({checked: document.getElementById('aiBrainToggle').checked, cfg: JSON.parse(localStorage.getItem('kc.aiBrain')||'null'), status: document.getElementById('aiBrainStatus').textContent, msg: document.getElementById('aiBrainMsg').textContent, active: KongCareCore.getController('ara-ai').getAiBrainState().active, sheetOpen: document.getElementById('sheetBack').getAttribute('data-open') === '1'})")
-        checks.check("v36-ai-brain", "v3.6.3 다시 켜기 — 주소를 바꿔도 차단 창 없이 바로 켜짐(enabled=true·url 저장)·컨트롤러 활성", ai2["checked"] and ai2["cfg"] and ai2["cfg"]["enabled"] is True and ai2["cfg"]["url"] == aib_url and "자동 연결됨" in ai2["status"] and "켰어요" in ai2["msg"] and ai2["active"] and (not ai2["sheetOpen"]), str(ai2))
+        checks.check("v36-ai-brain", "v3.7.0 다시 켜기 — 주소를 바꿔도 차단 창 없이 바로 켜짐(enabled=true·url 저장)·컨트롤러 활성", ai2["checked"] and ai2["cfg"] and ai2["cfg"]["enabled"] is True and ai2["cfg"]["url"] == aib_url and "자동 연결됨" in ai2["status"] and "켰어요" in ai2["msg"] and ai2["active"] and (not ai2["sheetOpen"]), str(ai2))
         pai.click("#aiBrainTestBtn"); pai.wait_for_timeout(650)
         ai4 = pai.evaluate("({msg: document.getElementById('aiBrainMsg').textContent})")
-        checks.check("v36-ai-brain", "[연결 테스트] → /health 응답 확인(연결됐어요·무료 제공자 3종·v3.6.3)", "연결됐어요" in ai4["msg"] and "gemini" in ai4["msg"] and "nvidia" in ai4["msg"] and "3.6.3" in ai4["msg"], str(ai4))
+        checks.check("v36-ai-brain", "[연결 테스트] → /health 응답 확인(연결됐어요·무료 제공자 groq·v3.7.0)", "연결됐어요" in ai4["msg"] and "groq" in ai4["msg"] and "3.7.0" in ai4["msg"], str(ai4))
         pai.evaluate("document.getElementById('setAiBrain').scrollIntoView({block:'start'}); window.scrollBy(0,-70);"); pai.wait_for_timeout(220)
         shot360(pai, "v360-ai-brain-settings.png")
 
@@ -5417,9 +5472,9 @@ def run_browser(checks, port, info, rules, knowledge):
         pai.wait_for_selector("#araBack[data-open='1']", timeout=3000)
         pai.wait_for_timeout(520)
         ai5 = pai.evaluate("({log: document.getElementById('araLog').innerText, brain: KongCareCore.getController('ara-ai').getAiBrainState(), hist: KongCareCore.getController('ara-ai').getBrainHistory().length})")
-        checks.check("v36-ai-brain", "일상 수다 '오늘 좀 힘드네' → 무료 AI 대답(따뜻한 1~2문장)이 말풍선에 표시·source=cloud·provider=gemini·대화 기록 2", "수고 많으셨" in ai5["log"] and ai5["brain"]["last"]["source"] == "cloud" and ai5["brain"]["last"]["provider"] == "gemini" and ai5["hist"] == 2, str(ai5)[:420])
+        checks.check("v36-ai-brain", "일상 수다 '오늘 좀 힘드네' → 무료 AI 대답(따뜻한 1~2문장)이 말풍선에 표시·source=cloud·provider=groq·대화 기록 2", "수고 많으셨" in ai5["log"] and ai5["brain"]["last"]["source"] == "cloud" and ai5["brain"]["last"]["provider"] == "groq" and ai5["hist"] == 2, str(ai5)[:420])
         ai5_chips = pai.evaluate("({chips: document.querySelectorAll('#araChips .ara-chip, #araChips a').length, labels: Array.from(document.querySelectorAll('#araChips .ara-chip, #araChips a')).map(x=>x.textContent)})")
-        checks.check("v363-chat-slim", "v3.6.3 일상 수다 무료 AI 답 아래에 복지 빠른질문 버튼 6개를 붙이지 않음(채팅 슬림화) — 버튼은 복지·폴백 응답에만", ai5_chips["chips"] == 0, str(ai5_chips))
+        checks.check("v363-chat-slim", "v3.7.0 일상 수다 무료 AI 답 아래에 복지 빠른질문 버튼 6개를 붙이지 않음(채팅 슬림화) — 버튼은 복지·폴백 응답에만", ai5_chips["chips"] == 0, str(ai5_chips))
         post0 = AIB_STATE["posts"][0] if AIB_STATE["posts"] else {}
         checks.check("v36-ai-brain", "무료 AI로 보낸 본문은 질문+최근 대화+문맥만(허용 키·≤1KB·이름/전화 없음)", len(AIB_STATE["posts"]) == 1 and post0.get("path") == "/chat" and post0.get("req") and set(post0["req"].keys()) <= {"text", "history", "context"} and len(post0["raw"].encode("utf-8")) <= 1024 and "김훈" not in post0["raw"], str(post0)[:250])
         shot360(pai, "v360-daily-chat.png")
@@ -5582,6 +5637,76 @@ def run_browser(checks, port, info, rules, knowledge):
         checks.check("v36-voice-call-ui", "전화 통화 UI 흐름 브라우저 오류 0건", len(vc_errs) == 0, str(vc_errs[:3]))
         ctx_vc.close()
 
+        # ---------- v3.7.0 홀로그램 사라 무대(3막) · 움직임 끄기 · 보호자 안심 알림(투석 끝/집 도착) ----------
+        ctx_v37 = new_ctx(viewport={"width": 390, "height": 844}, locale="ko-KR", user_agent=ANDROID_UA, is_mobile=True, has_touch=True)
+        ctx_v37.add_init_script("try{localStorage.setItem('kc.guideMode','0');localStorage.setItem('kc.noticeVer','3.3.0');localStorage.setItem('kc.voiceConsent', JSON.stringify({granted:true})); localStorage.setItem('kc.familyContacts', JSON.stringify([{name:'아들', tel:'01012345678'}]));}catch(e){}; try{ if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('test-no-sw')); }; }catch(e){}")
+        ctx_v37.add_init_script(V331_SPEECH_INIT)
+        pv37 = ctx_v37.new_page()
+        v37_errs = []
+        pv37.on("pageerror", lambda e: v37_errs.append(str(e)))
+        pv37.on("console", lambda m: v37_errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        pv37.goto(base_url, wait_until="networkidle")
+        pv37.wait_for_function("window.__KONGCARE_READY__ === true", timeout=15000)
+        pv37.wait_for_timeout(320)
+
+        safe0 = pv37.evaluate("({row: !!document.getElementById('todaySafe'), doneHref: document.getElementById('todayDoneDialysis') ? document.getElementById('todayDoneDialysis').getAttribute('href') : '', homeHref: document.getElementById('todayArrivedHome') ? document.getElementById('todayArrivedHome').getAttribute('href') : '', txt: document.getElementById('todaySafe') ? document.getElementById('todaySafe').innerText : ''})")
+        checks.check("v37-guardian-notify", "v3.7.0 보호자 안심 알림 ① — 가족 연락처가 있으면 오늘 카드에 '투석 끝'·'집 도착' 원터치 2버튼(sms: 링크·문구 미리 채움·자동 발송 0)",
+                     safe0["row"] and safe0["doneHref"].startswith("sms:01012345678?body=") and safe0["homeHref"].startswith("sms:01012345678?body=") and "투석 끝" in safe0["txt"] and "집 도착" in safe0["txt"] and "%ED%88%AC%EC%84%9D" in safe0["doneHref"], str(safe0))
+
+        pv37.tap("#araDockCall")
+        pv37.wait_for_selector("#callScreen[data-open='1']", timeout=3000)
+        pv37.wait_for_timeout(120)
+        holo0 = pv37.evaluate("({act: document.getElementById('callScreen').getAttribute('data-holo-act'), motion: document.getElementById('callScreen').getAttribute('data-motion'), mood: document.getElementById('callScreen').getAttribute('data-holo-mood'), stage: !!document.getElementById('callHolo'), kids: document.getElementById('callHolo') ? document.getElementById('callHolo').children.length : 0, ringDisp: getComputedStyle(document.querySelector('#callHolo .holo-ring-1')).display, beamAnim: getComputedStyle(document.querySelector('#callHolo .holo-beam')).animationName})")
+        checks.check("v37-holo", "1막 등장 — 통화를 시작하면 data-holo-act=enter·받침대·빛줄기·링 연출(1.2초) 시작 · 움직임 기본 켜짐(on)",
+                     holo0["act"] == "enter" and holo0["motion"] == "on" and holo0["mood"] == "calm" and holo0["stage"] and holo0["kids"] >= 7 and holo0["ringDisp"] != "none" and holo0["beamAnim"] != "none", str(holo0))
+        shot(pv37, "v37-holo-enter.png")
+        pv37.wait_for_timeout(1400)
+        holo1 = pv37.evaluate("({act: document.getElementById('callScreen').getAttribute('data-holo-act'), ringDisp: getComputedStyle(document.querySelector('#callHolo .holo-ring-1')).display, sparkDisp: getComputedStyle(document.querySelector('#callHolo .holo-spark-1')).display, beamDisp: getComputedStyle(document.querySelector('#callHolo .holo-beam')).display, beamOp: parseFloat(getComputedStyle(document.querySelector('#callHolo .holo-beam')).opacity), padOp: parseFloat(getComputedStyle(document.querySelector('#callHolo .holo-pedestal')).opacity)})")
+        checks.check("v37-holo", "2막 집중 — 1.3초 뒤 data-holo-act=focus·움직이는 링·반짝임 숨김·고정 빛줄기와 받침대만 남음(배경음악 0)",
+                     holo1["act"] == "focus" and holo1["ringDisp"] == "none" and holo1["sparkDisp"] == "none" and holo1["beamDisp"] != "none" and holo1["beamOp"] > 0.3 and holo1["padOp"] > 0.5, str(holo1))
+        shot(pv37, "v37-holo-focus.png")
+        pv37.click("#callEnd")
+        pv37.wait_for_timeout(180)
+        holo2 = pv37.evaluate("({open: document.getElementById('callScreen').getAttribute('data-open'), act: document.getElementById('callScreen').getAttribute('data-holo-act'), closing: document.getElementById('callScreen').getAttribute('data-closing'), disp: getComputedStyle(document.getElementById('callScreen')).display})")
+        checks.check("v37-holo", "3막 복귀 — [종료]를 누르면 data-open=0 이면서 data-holo-act=exit·data-closing=1 로 0.9초 빛줄기 복귀·점 톡 연출이 이어짐",
+                     holo2["open"] == "0" and holo2["act"] == "exit" and holo2["closing"] == "1" and holo2["disp"] == "flex", str(holo2))
+        pv37.wait_for_timeout(1000)
+        holo3 = pv37.evaluate("({act: document.getElementById('callScreen').getAttribute('data-holo-act'), closing: document.getElementById('callScreen').getAttribute('data-closing'), disp: getComputedStyle(document.getElementById('callScreen')).display})")
+        checks.check("v37-holo", "3막 복귀 끝 — 0.9초 뒤 연출 정리(data-closing 제거·data-holo-act=none·화면 숨김)",
+                     holo3["act"] == "none" and holo3["closing"] is None and holo3["disp"] == "none", str(holo3))
+
+        # 응급 답에서는 무대 빛이 에메랄드→앰버/코랄(data-holo-mood=care)
+        pv37.fill("#araDockInput", "숨이 차고 가슴이 아파요"); pv37.press("#araDockInput", "Enter"); pv37.wait_for_timeout(460)
+        mood1 = pv37.evaluate("({mood: document.getElementById('callScreen').getAttribute('data-holo-mood'), card: document.querySelectorAll('#araLog .ara-emerg-card').length, href: document.querySelector('#araLog .ara-emerg-call') ? document.querySelector('#araLog .ara-emerg-call').getAttribute('href') : ''})")
+        checks.check("v37-holo", "응급 답 — 홀로그램 무대 빛이 에메랄드→앰버/코랄(data-holo-mood=care) + 즉시 [119 전화하기](tel:119) 카드",
+                     mood1["mood"] == "care" and mood1["card"] >= 1 and mood1["href"] == "tel:119", str(mood1))
+
+        # 움직임 끄기 — 내 설정 스위치를 끄면 연출 없이 정지 화면(enter/exit·링·반짝임 0)
+        if pv37.get_attribute("#araBack", "data-open") == "1":
+            pv37.click("#araClose"); pv37.wait_for_timeout(150)
+        pv37.click("#tab-settings"); pv37.wait_for_timeout(240)
+        holo_tg0 = pv37.evaluate("({checked: document.getElementById('setHoloMotion').checked, label: document.querySelector('#setHoloMotion').closest('label') ? document.querySelector('#setHoloMotion').closest('label').innerText : ''})")
+        pv37.locator("#setHoloMotion").uncheck(); pv37.wait_for_timeout(180)
+        holo_tg1 = pv37.evaluate("({checked: document.getElementById('setHoloMotion').checked, ls: localStorage.getItem('kc.holoMotion')})")
+        checks.check("v37-motion", "내 설정 '홀로그램 움직임' 스위치 — 기본 켜짐 · 끄면 kc.holoMotion='0' 저장",
+                     holo_tg0["checked"] and "홀로그램 움직임" in holo_tg0["label"] and (not holo_tg1["checked"]) and holo_tg1["ls"] == "0", str(holo_tg0) + str(holo_tg1))
+        pv37.tap("#araDockCall")
+        pv37.wait_for_selector("#callScreen[data-open='1']", timeout=3000)
+        pv37.wait_for_timeout(120)
+        holo4 = pv37.evaluate("({act: document.getElementById('callScreen').getAttribute('data-holo-act'), motion: document.getElementById('callScreen').getAttribute('data-motion'), ringDisp: getComputedStyle(document.querySelector('#callHolo .holo-ring-1')).display, beamDisp: getComputedStyle(document.querySelector('#callHolo .holo-beam')).display, padOp: parseFloat(getComputedStyle(document.querySelector('#callHolo .holo-pedestal')).opacity)})")
+        checks.check("v37-motion", "움직임 끄기 — 통화를 열어도 enter 연출 없이 바로 focus·링/빛줄기 숨김·정지된 받침대만",
+                     holo4["act"] == "focus" and holo4["motion"] == "off" and holo4["ringDisp"] == "none" and holo4["beamDisp"] == "none" and holo4["padOp"] > 0.5, str(holo4))
+        shot(pv37, "v37-holo-motion-off.png")
+        pv37.click("#callEnd"); pv37.wait_for_timeout(160)
+        holo5 = pv37.evaluate("({open: document.getElementById('callScreen').getAttribute('data-open'), closing: document.getElementById('callScreen').getAttribute('data-closing'), disp: getComputedStyle(document.getElementById('callScreen')).display, act: document.getElementById('callScreen').getAttribute('data-holo-act')})")
+        checks.check("v37-motion", "움직임 끄기 — 종료하면 복귀 연출 없이 즉시 닫힘(data-closing 0·display none)",
+                     holo5["open"] == "0" and holo5["closing"] is None and holo5["disp"] == "none" and holo5["act"] == "none", str(holo5))
+        pv37.locator("#setHoloMotion").check(); pv37.wait_for_timeout(160)
+        holo_tg2 = pv37.evaluate("localStorage.getItem('kc.holoMotion')")
+        checks.check("v37-motion", "홀로그램 움직임 다시 켜기 — kc.holoMotion='1' 저장", holo_tg2 == "1", str(holo_tg2))
+        checks.check("v37-holo", "홀로그램 무대·움직임 끄기 흐름 브라우저 오류 0건", len(v37_errs) == 0, str(v37_errs[:3]))
+        ctx_v37.close()
+
         ctx.close()
         browser.close()
 
@@ -5608,15 +5733,14 @@ def main():
     _aib, _wrk, _css, _sw = _rd("js/ai-brain.js"), _rd("worker/kongcare-ai-worker.js"), _rd("assets/styles.css"), _rd("sw.js")
     _ver, _man = load_json("version.json"), load_json("blocks/manifest.json")
     _kr = load_json("data/ara_knowledge.json")
-    checks.check("v361-ai-tips", "무료 AI 실측 팁 — Gemini gemini-flash-lite-latest 고정(구버전 404 자동 우회)·maxOutputTokens/max_tokens 512(추론형 빈 답 방지)·따뜻한 한국어 1~2문장 ≤90자",
-                 ("GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest'" in _wrk and "DEPRECATED_GEMINI_RE" in _wrk
+    checks.check("v361-ai-tips", "무료 AI 실측 팁(v3.7 Groq 비학습) — openai/gpt-oss-120b·max_tokens 512(추론형 빈 답 방지)·따뜻한 한국어 1~2문장 ≤90자·옛 Gemini/NVIDIA/Mistral 주소 0",
+                 ("GROQ_DEFAULT_MODEL = 'openai/gpt-oss-120b'" in _wrk
                   and "MAX_OUTPUT_TOKENS = 512" in _wrk and "max_tokens: MAX_OUTPUT_TOKENS" in _wrk
-                  and "maxOutputTokens: MAX_OUTPUT_TOKENS" in _wrk and "90자 이내" in _wrk
-                  and "gemini_http_' + r.status" in _wrk and "first.status === 404" in _wrk
-                  and "var MAX_REPLY_CHARS = 90" in _aib and "RECOMMENDED_GEMINI_MODEL = 'gemini-flash-lite-latest'" in _aib
+                  and "90자 이내" in _wrk and "groq_http_' + r.status" in _wrk
+                  and "generativelanguage.googleapis.com" not in _wrk and "integrate.api.nvidia.com" not in _wrk and "api.mistral.ai" not in _wrk
+                  and "var MAX_REPLY_CHARS = 90" in _aib and "RECOMMENDED_GROQ_MODEL = 'openai/gpt-oss-120b'" in _aib
                   and "WORKER_MAX_OUTPUT_TOKENS = 512" in _aib
-                  and "max_tokens=16" in _aib and "90자" in _aib
-                  and "env.GEMINI_MODEL || 'gemini-2" not in _wrk),
+                  and "90자" in _aib),
                  "worker/ai-brain 실측 팁 설정 확인")
     checks.check("v361-labels", "명칭 정리 — 탭 '차 부르기'·'불편한 점 말하기'·'내가 받을 수 있는 지원금 찾기' + 옛 '콜·외출' 탭 라벨·'Beta 의견'·'자격 계산기' 라벨 0",
                  ('class="tab-lab">차 부르기<' in _h and 'class="tab-lab">콜·외출<' not in _h
@@ -5656,14 +5780,14 @@ def main():
                   and ".vf-critter{ width:clamp(132px, 40vw, 168px);" in _css
                   and 'id="vfEq"' not in _h and 'id="vfResult"' not in _h and 'id="vfHeard"' not in _h),
                  "v3.6.1 말하기 CSS 확인")
-    checks.check("v361-call-ui", "버전·캐시 3.6.3 통일 — version.json·sw.js·manifest·index·app·ara·ai-brain·worker",
-                 (_ver.get("appVersion") == "3.6.3" and _ver.get("swVersion") == "kongcare-v3.6.3"
-                  and "const VERSION = '3.6.3'" in _sw and "const CACHE = 'kongcare-v3.6.3'" in _sw
-                  and (_man.get("core") or {}).get("version") == "3.6.3"
-                  and 'data-version="3.6.3"' in _h and "var APP_VERSION = '3.6.3'" in _app
-                  and "var VERSION = '3.6.3'" in _ara and "var VERSION = '3.6.3'" in _aib
-                  and "const WORKER_VERSION = '3.6.3'" in _wrk),
-                 "3.6.3 버전 통일 확인")
+    checks.check("v361-call-ui", "버전·캐시 3.7.0 통일 — version.json·sw.js·manifest·index·app·ara·ai-brain·worker",
+                 (_ver.get("appVersion") == "3.7.0" and _ver.get("swVersion") == "kongcare-v3.7.0"
+                  and "const VERSION = '3.7.0'" in _sw and "const CACHE = 'kongcare-v3.7.0'" in _sw
+                  and (_man.get("core") or {}).get("version") == "3.7.0"
+                  and 'data-version="3.7.0"' in _h and "var APP_VERSION = '3.7.0'" in _app
+                  and "var VERSION = '3.7.0'" in _ara and "var VERSION = '3.7.0'" in _aib
+                  and "const WORKER_VERSION = '3.7.0'" in _wrk),
+                 "3.7.0 버전 통일 확인")
 
     srv, port = start_server()
     base_url = f"http://127.0.0.1:{port}/"
@@ -5704,7 +5828,7 @@ def main():
             v361_results = page.evaluate(V361_SUITE_JS, {"knowledge": knowledge, "info": info})
             for item in v361_results:
                 checks.add("v361-unit", item["name"], item["ok"], item["detail"])
-            # v3.6.3: worker 모듈을 한 번만 import 해 두고(시간 절약), v3.6.3 단위 시험을 실행
+            # v3.7.0: worker 모듈을 한 번만 import 해 두고(시간 절약), v3.7.0 단위 시험을 실행
             page.evaluate("() => import('/worker/kongcare-ai-worker.js').then(m => { window.__kcV363W = m; return true; })")
             v363_results = page.evaluate(V363_SUITE_JS, {"knowledge": knowledge, "info": info})
             for item in v363_results:
